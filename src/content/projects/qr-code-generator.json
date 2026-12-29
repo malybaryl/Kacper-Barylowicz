@@ -1,0 +1,103 @@
+{
+  "slug": "qr-code-generator",
+  "order": 12,
+  "featured": false,
+  "category": "qa-engineering",
+  "startDate": "2024-03-19",
+  "updatedDate": "2024-03-19",
+  "tags": [
+    "python",
+    "customtkinter",
+    "qrcode",
+    "pillow",
+    "desktop-app"
+  ],
+  "title": {
+    "pl": "QR Code Generator — Aplikacja Desktopowa",
+    "en": "QR Code Generator — Desktop Application"
+  },
+  "brief": {
+    "pl": "Aplikacja desktopowa w Pythonie (CustomTkinter, qrcode, Pillow) do generowania kodów QR z podglądem na żywo, eksportem PNG, motywem jasny/ciemny oraz dwujęzycznym interfejsem PL/EN.",
+    "en": "Python desktop utility (CustomTkinter, qrcode, Pillow) generating crisp QR codes with live preview, PNG export, light/dark themes, and a bilingual PL/EN interface."
+  },
+  "description": {
+    "pl": {
+      "overview": "QR Code Generator to lekka aplikacja desktopowa offline zaprojektowana do błyskawicznego tworzenia i zapisywania ostrych, skanowalnych kodów QR dla linków URL oraz dowolnego tekstu — bez przesyłania danych do zewnętrznych serwisów internetowych.",
+      "challenge": "Zapewnienie prostego, natychmiastowego przepływu pracy z wysoką czytelnością wygenerowanego kodu QR także na mniejszych ekranach, przy jednoczesnym wsparciu przełączania motywu i języka bez restartu aplikacji.",
+      "solution": "Wykorzystano CustomTkinter do nowoczesnego UI, bibliotekę qrcode do kodowania macierzy oraz Pillow (PIL) do renderowania podglądu na żywo i bezstratnego zapisu do pliku .png. Interfejs obsługuje dynamiczne przełączanie motywu jasny/ciemny oraz języka PL/EN.",
+      "architecture": "Jednowątkowa aplikacja desktopowa Python oddzielająca warstwę prezentacji CustomTkinter, słownik tłumaczeń PL/EN oraz generator obrazów qrcode + Pillow.",
+      "highlights": [
+        "Podgląd generowanego kodu QR na żywo i natychmiastowy eksport do formatu PNG",
+        "Działanie w 100% offline — pełna prywatność kodowanych danych i linków",
+        "Przełącznik motywu jasny/ciemny oraz dwujęzyczny interfejs polski i angielski"
+      ],
+      "tech": [
+        "Python",
+        "CustomTkinter",
+        "Tkinter",
+        "qrcode",
+        "Pillow (PIL)"
+      ],
+      "outcomes": [
+        "Wygodne narzędzie użytkowe gotowe do codziennego generowania kodów QR bez reklam i zewnętrznych serwerów",
+        "Praktyczne wdrożenie obsługi motywów i i18n w desktopowych aplikacjach Python"
+      ]
+    },
+    "en": {
+      "overview": "QR Code Generator is a lightweight offline desktop utility designed to create and save crisp, scannable QR codes for URLs and plain text without sending data to third-party web services.",
+      "challenge": "Delivering an instant input-to-export workflow with sharp QR rendering even on compact displays, while supporting live theme and language switching without restarting the app.",
+      "solution": "Combined CustomTkinter for a clean desktop UI, qrcode for matrix encoding, and Pillow (PIL) for live preview rendering and lossless PNG export. Added instant light/dark theme and PL/EN language toggles.",
+      "architecture": "Clean desktop Python application separating CustomTkinter UI views, bilingual PL/EN string tables, and qrcode + Pillow image generation helpers.",
+      "highlights": [
+        "Live QR code preview with one-click lossless .png export",
+        "100% offline operation keeping sensitive URLs and payloads private",
+        "Built-in light/dark theme switcher and Polish/English UI localization"
+      ],
+      "tech": [
+        "Python",
+        "CustomTkinter",
+        "Tkinter",
+        "qrcode",
+        "Pillow (PIL)"
+      ],
+      "outcomes": [
+        "Shipped a practical ad-free desktop utility for everyday QR generation",
+        "Practiced theme management and bilingual UX inside Python GUI applications"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/qr-code-generator/application-screenshot-1.png",
+      "alt": {
+        "pl": "Główne okno QR Code Generator w trybie ciemnym z podglądem kodu QR",
+        "en": "QR Code Generator main window in dark mode displaying a live QR preview"
+      }
+    },
+    {
+      "src": "/img/projects/qr-code-generator/application-screenshot-2.png",
+      "alt": {
+        "pl": "QR Code Generator w trybie jasnym z polskim interfejsem użytkownika",
+        "en": "QR Code Generator in light mode with Polish UI"
+      }
+    },
+    {
+      "src": "/img/projects/qr-code-generator/application-screenshot-3.png",
+      "alt": {
+        "pl": "QR Code Generator — wersja anglojęzyczna aplikacji",
+        "en": "QR Code Generator — English interface view"
+      }
+    },
+    {
+      "src": "/img/projects/qr-code-generator/application-screenshot-4.png",
+      "alt": {
+        "pl": "Okno dialogowe eksportu wygenerowanego kodu QR do pliku PNG",
+        "en": "Export dialog saving the generated QR code to a PNG file"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/QRCodeGenerator"
+  }
+}

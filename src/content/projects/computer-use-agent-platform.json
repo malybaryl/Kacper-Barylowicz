@@ -1,0 +1,109 @@
+{
+  "slug": "computer-use-agent-platform",
+  "order": 1,
+  "featured": true,
+  "category": "ai-automation",
+  "startDate": "2025-10-01",
+  "updatedDate": "2026-01-31",
+  "tags": [
+    "python",
+    "flask",
+    "fastapi",
+    "mariadb",
+    "docker",
+    "openai",
+    "anthropic",
+    "fernet",
+    "pyinstaller",
+    "thesis"
+  ],
+  "title": {
+    "pl": "Platforma AI Computer-Use Agentów (Praca inżynierska)",
+    "en": "AI-Driven Computer-Use Agent Platform (B.Eng. Thesis)"
+  },
+  "brief": {
+    "pl": "Komercyjnie finansowana praca inżynierska: dwuczęściowa platforma webowa (Flask + MariaDB) i zdalny mikroserwis budujący (FastAPI + PyInstaller) generujący bezpieczne boty desktopowe AI w formacie .exe bez zaszytych kluczy API.",
+    "en": "Commercially funded B.Eng. thesis: a two-part web platform (Flask + MariaDB) and remote build microservice (FastAPI + PyInstaller) compiling secure standalone .exe AI desktop bots without hardcoded API keys."
+  },
+  "description": {
+    "pl": {
+      "overview": "Komercyjnie finansowana praca inżynierska zrealizowana na Politechnice Śląskiej (tytuł inż.). Platforma pozwala firmom centralnie zarządzać desktopowymi agentami AI typu Computer Use (OpenAI / Anthropic), kontrolować uprawnienia zespołów, scalać firmowe polityki bezpieczeństwa z zadaniami użytkowników końcowych i zdalnie kompilować gotowe pliki wykonywalne .exe.",
+      "challenge": "Wdrażanie autonomicznych botów GUI w środowiskach firmowych stwarza dwa poważne problemy: ryzyko wycieku kluczy API zaszytych w plikach wykonywalnych dystrybuowanych na stacje robocze oraz brak kontroli nad tym, czy użytkownik końcowy nie nadpisze polityk bezpieczeństwa w promptach agenta.",
+      "solution": "System rozdzielono na dwa niezależne komponenty: platformę webową z kontrolą dostępu RBAC (Admin / Manager / User), audytem operacji i szyfrowanym magazynem kluczy Fernet oraz dedykowany mikroserwis budujący (FastAPI + PyInstaller). Wygenerowany plik .exe nigdy nie przechowuje sekretów — pobiera odszyfrowane klucze API dynamicznie w trakcie uruchomienia przez uwierzytelnione tokenem API. Przed kompilacją moduł GPT Prompt Merger łączy nadrzędną politykę managera z instrukcją użytkownika bez łamania reguł bezpieczeństwa.",
+      "architecture": "Platforma webowa działa w kontenerach Docker Compose (Flask, Gunicorn, SQLAlchemy, MariaDB/MySQL przez PyMySQL) i zarządza tabelami użytkowników, przypisań managerów, botów oraz pełnego dziennika audytowego. Zdalny mikroserwis budujący (FastAPI + Uvicorn + PyInstaller) udostępnia endpointy /build, /build-file, /exe/{build_id} oraz /health, kompilując kod bota Python (PyAutoGUI + MSS + klienty OpenAI/Anthropic Computer Use) do pojedynczego pliku wykonywalnego Windows.",
+      "highlights": [
+        "Dwuczęściowa architektura mikroserwisowa: webowa platforma zarządzania (Flask) + zdalny serwer kompilacji (FastAPI + PyInstaller)",
+        "Pełny model uprawnień RBAC (Admin, Manager, User) z przypisaniami zespołów i kompletnym audytem zdarzeń w bazie MariaDB",
+        "Szyfrowanie kluczy API (OpenAI, Anthropic, Extractor) algorytmem Fernet (cryptography) i ich dynamiczne pobieranie w runtime przez token-auth API — zero sekretów zaszytych w .exe",
+        "Automatyczne scalanie promptów przez model GPT: łączenie nadrzędnej polityki managera z instrukcjami użytkownika końcowego",
+        "Samodzielne desktopowe boty GUI (PyAutoGUI + MSS) obsługujące sterowanie ekranem przez modele Computer Use"
+      ],
+      "tech": [
+        "Python",
+        "Flask",
+        "SQLAlchemy",
+        "MariaDB / MySQL",
+        "Gunicorn",
+        "Docker Compose",
+        "FastAPI",
+        "Uvicorn",
+        "PyInstaller",
+        "Fernet (cryptography)",
+        "OpenAI Computer Use",
+        "Anthropic Computer Use",
+        "PyAutoGUI",
+        "MSS"
+      ],
+      "outcomes": [
+        "Ukończona i obroniona komercyjnie finansowana praca inżynierska (inż., Politechnika Śląska)",
+        "Całkowita eliminacja przechowywania kluczy API w dystrybuowanych binarkach .exe",
+        "Powtarzalny, zautomatyzowany pipeline generowania i zdalnego budowania agentów dla nietechnicznych użytkowników końcowych"
+      ]
+    },
+    "en": {
+      "overview": "Commercially funded B.Eng. thesis completed at the Silesian University of Technology. The platform enables organizations to centrally govern AI Computer-Use desktop agents (OpenAI / Anthropic), enforce team permissions, merge corporate policy prompts with end-user tasks, and remotely compile standalone .exe binaries.",
+      "challenge": "Rolling out autonomous GUI desktop bots across enterprise workstations introduces two critical risks: leaking hardcoded API keys embedded in distributed executables, and losing governance when end users override safety or compliance constraints in agent prompts.",
+      "solution": "The system splits responsibilities across two decoupled services: a Flask web platform providing RBAC (Admin / Manager / User), audit logging, and a Fernet-encrypted API key vault, paired with a dedicated FastAPI + PyInstaller remote build microservice. Compiled .exe bots never embed secrets — they fetch API keys dynamically at runtime through a token-authenticated endpoint. Before compilation, a GPT Prompt Merger blends the manager's policy prompt with user instructions without violating corporate rules.",
+      "architecture": "The web platform runs on Docker Compose (Flask, Gunicorn, SQLAlchemy, MariaDB/MySQL via PyMySQL) backed by normalized tables for users, manager assignments, user bots, and audit logs. The remote build microservice (FastAPI + Uvicorn + PyInstaller) exposes /build, /build-file, /exe/{build_id}, and /health endpoints to package Python bot code (PyAutoGUI + MSS + OpenAI/Anthropic Computer Use) into standalone Windows executables.",
+      "highlights": [
+        "Two-service architecture: governance web platform (Flask) + isolated remote compilation microservice (FastAPI + PyInstaller)",
+        "Role-Based Access Control (Admin, Manager, User) with manager assignments and full audit logging in MariaDB",
+        "Fernet-encrypted API key vault (OpenAI, Anthropic, Extractor) with dynamic runtime retrieval via token-auth API — zero secrets hardcoded in .exe",
+        "GPT-powered prompt merging combining mandatory manager policy prompts with end-user task instructions",
+        "Standalone desktop GUI agents (PyAutoGUI + MSS) driving screens via OpenAI and Anthropic Computer-Use models"
+      ],
+      "tech": [
+        "Python",
+        "Flask",
+        "SQLAlchemy",
+        "MariaDB / MySQL",
+        "Gunicorn",
+        "Docker Compose",
+        "FastAPI",
+        "Uvicorn",
+        "PyInstaller",
+        "Fernet (cryptography)",
+        "OpenAI Computer Use",
+        "Anthropic Computer Use",
+        "PyAutoGUI",
+        "MSS"
+      ],
+      "outcomes": [
+        "Successfully completed and defended commercially funded B.Eng. thesis at the Silesian University of Technology",
+        "Eliminated static credential exposure in distributed Windows .exe agent builds",
+        "Delivered a repeatable end-to-end pipeline for generating and compiling desktop AI bots for non-technical end users"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/computer-use-agent-platform/db-schema.png",
+      "alt": {
+        "pl": "Schemat relacyjnej bazy danych MariaDB platformy agentów Computer-Use (tabele users, logs, manager_assignments, user_bots)",
+        "en": "MariaDB relational database schema of the Computer-Use Agent Platform (users, logs, manager_assignments, user_bots tables)"
+      }
+    }
+  ],
+  "showThesisDiagram": true,
+  "links": {}
+}

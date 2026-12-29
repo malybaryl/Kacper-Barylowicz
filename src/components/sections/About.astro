@@ -123,7 +123,7 @@ const { about } = getProfileData(locale);
     </div>
 
     <!-- Key Metrics Grid (PR #5 Count-Up Ready) -->
-    <div class="mt-10 sm:mt-12" aria-label={about.metricsHeading}>
+    <div class="mt-10 sm:mt-12" role="group" aria-label={about.metricsHeading}>
       <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {
           about.metrics.map((metric) => (

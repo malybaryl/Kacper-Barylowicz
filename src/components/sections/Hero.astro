@@ -24,29 +24,25 @@ const initialQuote = quotes[0];
     <video
       class="hero-video hero-video-dark h-full w-full object-cover"
       data-hero-video="dark"
+      data-src={withBase('/media/flow/hero-dark.mp4')}
       playsinline
-      autoplay
       muted
       loop
-      preload="metadata"
+      preload="none"
       tabindex="-1"
       aria-hidden="true"
-    >
-      <source src={withBase('/media/flow/hero-dark.mp4')} type="video/mp4" />
-    </video>
+    ></video>
     <video
       class="hero-video hero-video-light h-full w-full object-cover"
       data-hero-video="light"
+      data-src={withBase('/media/flow/hero-light.mp4')}
       playsinline
-      autoplay
       muted
       loop
-      preload="metadata"
+      preload="none"
       tabindex="-1"
       aria-hidden="true"
-    >
-      <source src={withBase('/media/flow/hero-light.mp4')} type="video/mp4" />
-    </video>
+    ></video>
     <div class="hero-scrim absolute inset-0"></div>
   </div>
 
@@ -253,7 +249,7 @@ const initialQuote = quotes[0];
               <span
                 data-quote-counter
                 class="font-mono text-xs text-[var(--text-muted)]"
-                aria-hidden="true"
+                aria-label={`${hero.quoteCounterPrefix} 1 / ${quotes.length}`}
               >
                 1 / {quotes.length}
               </span>
@@ -411,6 +407,9 @@ const initialQuote = quotes[0];
     heroVideos.forEach((video) => {
       const isMatchingTheme = video.dataset.heroVideo === theme;
       if (canPlay && isMatchingTheme) {
+        if (!video.getAttribute('src') && video.dataset.src) {
+          video.setAttribute('src', video.dataset.src);
+        }
         if (video.paused) {
           video.play().catch(() => {
             // Autoplay may be blocked by browser power-saving settings
@@ -459,6 +458,7 @@ const initialQuote = quotes[0];
     const authorEl = widget.querySelector<HTMLElement>('[data-quote-author]');
     const roleEl = widget.querySelector<HTMLElement>('[data-quote-role]');
     const counterEl = widget.querySelector<HTMLElement>('[data-quote-counter]');
+    const counterPrefix = widget.dataset.counterPrefix ?? '';
 
     let activeIndex = 0;
     let swapTimer: number | undefined;
@@ -472,6 +472,12 @@ const initialQuote = quotes[0];
       roleEl.textContent = `· ${item.role}`;
       if (counterEl) {
         counterEl.textContent = `${index + 1} / ${quotes.length}`;
+        counterEl.setAttribute(
+          'aria-label',
+          counterPrefix
+            ? `${counterPrefix} ${index + 1} / ${quotes.length}`
+            : `${index + 1} / ${quotes.length}`
+        );
       }
     }
 

@@ -113,28 +113,11 @@ export interface UiDictionary {
     };
   };
   home: {
-    badge: string;
-    nameHeading: string;
-    roleSubtitle: string;
-    introParagraph: string;
-    ctaProjects: string;
-    ctaContact: string;
-    foundationCardTitle: string;
-    foundationCardDesc: string;
-    themeIndicators: {
-      darkTitle: string;
-      darkDesc: string;
-      lightTitle: string;
-      lightDesc: string;
-    };
-    sections: {
-      about: { title: string; placeholder: string };
-      skills: { title: string; placeholder: string };
-      experience: { title: string; placeholder: string };
-      projects: { title: string; placeholder: string };
-      education: { title: string; placeholder: string };
-      recommendations: { title: string; placeholder: string };
-      contact: { title: string; placeholder: string };
+    placeholders: {
+      comingSoonBadge: string;
+      projects: { stageNumber: string; stageSlug: string; title: string; placeholder: string };
+      recommendations: { stageNumber: string; stageSlug: string; title: string; placeholder: string };
+      contact: { stageNumber: string; stageSlug: string; title: string; placeholder: string };
     };
   };
   privacy: {
@@ -286,50 +269,28 @@ export const UI: Record<Locale, UiDictionary> = {
       },
     },
     home: {
-      badge: 'Portfolio v3.0 • Fundament architektury',
-      nameHeading: 'inż. Kacper Baryłowicz',
-      roleSubtitle: 'Junior QA Engineer w CKSource (CKEditor) • Automatyzacja i AI',
-      introParagraph:
-        'Łączę rygor inżynierii jakości (SDET) z praktyczną automatyzacją procesów i wdrażaniem rozwiązań AI. Obecnie realizuję studia magisterskie z informatyki na Politechnice Śląskiej.',
-      ctaProjects: 'Zobacz projekty',
-      ctaContact: 'Skontaktuj się',
-      foundationCardTitle: 'Podwójna tożsamość: Dark SDET & Light Enterprise',
-      foundationCardDesc:
-        'Przełącz motyw w górnym pasku, sprawdź panel dostępności WCAG 2.2 AA oraz 3-poziomową kontrolę animacji.',
-      themeIndicators: {
-        darkTitle: 'Dark SDET',
-        darkDesc: 'Ciemny motyw inżynierski z szmaragdowym akcentem (#10B981) i wysoką czytelnością.',
-        lightTitle: 'Light Enterprise',
-        lightDesc: 'Jasny, uporządkowany motyw biznesowy z kobaltowym akcentem (#2563EB).',
-      },
-      sections: {
-        about: {
-          title: 'O mnie',
-          placeholder: 'Sekcja biograficzna i profil inżynierski pojawią się w kolejnym etapie.',
-        },
-        skills: {
-          title: 'Umiejętności',
-          placeholder: 'Matryca kompetencji QA, automatyzacji, Python/TS i AI w przygotowaniu.',
-        },
-        experience: {
-          title: 'Doświadczenie',
-          placeholder: 'Oś czasu CKSource, Devesol, autoMEE i Giganci Programowania w przygotowaniu.',
-        },
+      placeholders: {
+        comingSoonBadge: 'W przygotowaniu',
         projects: {
+          stageNumber: '05',
+          stageSlug: 'e2e',
           title: 'Projekty',
-          placeholder: 'Katalog projektów (w tym praca inżynierska Computer-Use Agent Platform) w przygotowaniu.',
-        },
-        education: {
-          title: 'Edukacja i certyfikaty',
-          placeholder: 'Politechnika Śląska (inż., studia magisterskie w trakcie) i certyfikaty w przygotowaniu.',
+          placeholder:
+            'Katalog projektów (w tym praca inżynierska Computer-Use Agent Platform, systemy DevOps/AI oraz projekty open-source) pojawi się w kolejnym etapie.',
         },
         recommendations: {
+          stageNumber: '07',
+          stageSlug: 'review',
           title: 'Rekomendacje',
-          placeholder: 'Listy referencyjne (Devesol, autoMEE) i opinie współpracowników w przygotowaniu.',
+          placeholder:
+            'Rekomendacje z LinkedIn, podgląd listów referencyjnych (Devesol, autoMEE) oraz opublikowane artykuły pojawią się w kolejnym etapie.',
         },
         contact: {
+          stageNumber: '08',
+          stageSlug: 'deploy',
           title: 'Kontakt',
-          placeholder: 'Formularz kontaktowy i bezpośrednie kanały komunikacji w przygotowaniu.',
+          placeholder:
+            'Formularz kontaktowy, bezpośrednie kanały komunikacji i karta vCard pojawią się w kolejnym etapie.',
         },
       },
     },
@@ -507,50 +468,28 @@ export const UI: Record<Locale, UiDictionary> = {
       },
     },
     home: {
-      badge: 'Portfolio v3.0 • Architecture Foundation',
-      nameHeading: 'Kacper Baryłowicz, B.Eng.',
-      roleSubtitle: 'Junior QA Engineer at CKSource (CKEditor) • Automation & AI',
-      introParagraph:
-        'Combining quality engineering rigor (SDET) with practical workflow automation and AI systems. Currently pursuing an M.Sc. in Computer Science at the Silesian University of Technology.',
-      ctaProjects: 'Explore projects',
-      ctaContact: 'Get in touch',
-      foundationCardTitle: 'Dual Identity: Dark SDET & Light Enterprise',
-      foundationCardDesc:
-        'Switch themes in the top bar, test the WCAG 2.2 AA accessibility panel, and toggle 3-level motion controls.',
-      themeIndicators: {
-        darkTitle: 'Dark SDET',
-        darkDesc: 'Engineering-focused dark palette with emerald accent (#10B981) and crisp contrast.',
-        lightTitle: 'Light Enterprise',
-        lightDesc: 'Clean business-ready light palette with cobalt accent (#2563EB).',
-      },
-      sections: {
-        about: {
-          title: 'About',
-          placeholder: 'Biography and engineering profile section coming in the next milestone.',
-        },
-        skills: {
-          title: 'Skills',
-          placeholder: 'QA automation, Python/TypeScript, and AI engineering matrix coming soon.',
-        },
-        experience: {
-          title: 'Experience',
-          placeholder: 'Career timeline (CKSource, Devesol, autoMEE, Coding Giants) coming soon.',
-        },
+      placeholders: {
+        comingSoonBadge: 'Coming soon',
         projects: {
+          stageNumber: '05',
+          stageSlug: 'e2e',
           title: 'Projects',
-          placeholder: 'Project showcase (including the Computer-Use Agent Platform thesis) coming soon.',
-        },
-        education: {
-          title: 'Education & Certifications',
-          placeholder: 'Silesian University of Technology (B.Eng., M.Sc. in progress) and certificates coming soon.',
+          placeholder:
+            'Project showcase (including the Computer-Use Agent Platform thesis, DevOps/AI systems, and open-source work) is arriving in the next milestone.',
         },
         recommendations: {
+          stageNumber: '07',
+          stageSlug: 'review',
           title: 'Recommendations',
-          placeholder: 'Reference letters (Devesol, autoMEE) and colleague endorsements coming soon.',
+          placeholder:
+            'LinkedIn endorsements, reference letter previews (Devesol, autoMEE), and published articles are arriving in the next milestone.',
         },
         contact: {
+          stageNumber: '08',
+          stageSlug: 'deploy',
           title: 'Contact',
-          placeholder: 'Contact form and direct communication channels coming soon.',
+          placeholder:
+            'Contact form, direct communication channels, and downloadable vCard are arriving in the next milestone.',
         },
       },
     },

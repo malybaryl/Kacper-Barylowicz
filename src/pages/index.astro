@@ -1,8 +1,17 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HomePlaceholder from '../components/HomePlaceholder.astro';
+import Projects from '../components/sections/Projects.astro';
+import Articles from '../components/sections/Articles.astro';
+import Certificates from '../components/sections/Certificates.astro';
 ---
 
 <BaseLayout locale="pl" canonicalPath="/">
-  <HomePlaceholder locale="pl" />
+  <HomePlaceholder locale="pl">
+    <div slot="projects">
+      <Projects locale="pl" />
+      <Articles locale="pl" />
+      <Certificates locale="pl" />
+    </div>
+  </HomePlaceholder>
 </BaseLayout>

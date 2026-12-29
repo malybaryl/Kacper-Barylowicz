@@ -9,14 +9,20 @@ interface Props {
 const { locale } = Astro.props;
 const t = getUi(locale);
 
-const placeholderSections = [
-  { id: 'about', ...t.home.sections.about },
-  { id: 'skills', ...t.home.sections.skills },
-  { id: 'experience', ...t.home.sections.experience },
-  { id: 'projects', ...t.home.sections.projects },
-  { id: 'education', ...t.home.sections.education },
-  { id: 'recommendations', ...t.home.sections.recommendations },
-  { id: 'contact', ...t.home.sections.contact },
+const hasProjectsSlot = Astro.slots.has('projects');
+
+const beforeProjects = [
+  { id: 'about', index: 1, ...t.home.sections.about },
+  { id: 'skills', index: 2, ...t.home.sections.skills },
+  { id: 'experience', index: 3, ...t.home.sections.experience },
+];
+
+const projectsPlaceholder = { id: 'projects', index: 4, ...t.home.sections.projects };
+
+const afterProjects = [
+  { id: 'education', index: 5, ...t.home.sections.education },
+  { id: 'recommendations', index: 6, ...t.home.sections.recommendations },
+  { id: 'contact', index: 7, ...t.home.sections.contact },
 ];
 ---
 
@@ -114,12 +120,60 @@ const placeholderSections = [
 <!-- Anchor Section Placeholders (replaced incrementally in PR #2–#4) -->
 <div class="mx-auto max-w-7xl divide-y divide-[var(--border)] px-4 sm:px-6 lg:px-8">
   {
-    placeholderSections.map((section, idx) => (
+    beforeProjects.map((section) => (
       <section id={section.id} class="py-12 sm:py-16">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
           <h2 class="text-[var(--text)]">
             <span class="mr-2 font-mono text-sm font-semibold text-[var(--accent)]">
-              {String(idx + 1).padStart(2, '0')}.
+              {String(section.index).padStart(2, '0')}.
+            </span>
+            {section.title}
+          </h2>
+          <span class="font-mono text-xs text-[var(--text-muted)]">
+            #{section.id}
+          </span>
+        </div>
+        <p class="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+          {section.placeholder}
+        </p>
+      </section>
+    ))
+  }
+</div>
+
+{
+  hasProjectsSlot ? (
+    <slot name="projects" />
+  ) : (
+    <div class="mx-auto max-w-7xl border-t border-[var(--border)] px-4 sm:px-6 lg:px-8">
+      <section id={projectsPlaceholder.id} class="py-12 sm:py-16">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+          <h2 class="text-[var(--text)]">
+            <span class="mr-2 font-mono text-sm font-semibold text-[var(--accent)]">
+              {String(projectsPlaceholder.index).padStart(2, '0')}.
+            </span>
+            {projectsPlaceholder.title}
+          </h2>
+          <span class="font-mono text-xs text-[var(--text-muted)]">
+            #{projectsPlaceholder.id}
+          </span>
+        </div>
+        <p class="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+          {projectsPlaceholder.placeholder}
+        </p>
+      </section>
+    </div>
+  )
+}
+
+<div class="mx-auto max-w-7xl divide-y divide-[var(--border)] px-4 sm:px-6 lg:px-8">
+  {
+    afterProjects.map((section) => (
+      <section id={section.id} class="py-12 sm:py-16">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+          <h2 class="text-[var(--text)]">
+            <span class="mr-2 font-mono text-sm font-semibold text-[var(--accent)]">
+              {String(section.index).padStart(2, '0')}.
             </span>
             {section.title}
           </h2>

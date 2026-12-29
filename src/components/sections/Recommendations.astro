@@ -1,0 +1,635 @@
+---
+import {
+  RECOMMENDATIONS,
+  getRecommendationsCopy,
+} from '../../data/recommendations';
+import { withBase, type Locale } from '../../utils/paths';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = getRecommendationsCopy(locale);
+
+const avatarStaticSrc = withBase('/media/recommendations/avatar-static.webp');
+const avatarGifSrc = withBase('/media/recommendations/avatar.gif');
+const dotTemplate =
+  locale === 'pl'
+    ? 'Przejdź do strony {page} z {total}'
+    : 'Go to page {page} of {total}';
+---
+
+<section
+  id="recommendations"
+  data-pipeline-stage="review"
+  aria-labelledby="recommendations-heading"
+  class="relative border-t border-[var(--border)] bg-[var(--bg)] py-16 sm:py-24"
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <!-- Stage Header -->
+    <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <div class="max-w-2xl space-y-3">
+        <span
+          class="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-1 font-mono text-xs font-semibold text-[var(--accent)]"
+        >
+          <span class="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
+          {copy.stageBadge}
+        </span>
+
+        <h2 id="recommendations-heading" class="text-[var(--text)]">
+          {copy.heading}
+        </h2>
+
+        <p class="text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+          {copy.subtitle}
+        </p>
+
+        {
+          copy.translationNote && (
+            <p class="flex items-start gap-2 rounded-lg border border-[var(--border)]/80 bg-[var(--bg-elevated)]/70 px-3 py-2 text-xs leading-relaxed text-[var(--text-muted)]">
+              <svg
+                class="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 16v-4"></path>
+                <path d="M12 8h.01"></path>
+              </svg>
+              <span>{copy.translationNote}</span>
+            </p>
+          )
+        }
+      </div>
+
+      <!-- Summary & View Toggle -->
+      <div class="flex flex-wrap items-center gap-3">
+        <span
+          class="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 font-mono text-xs font-medium text-[var(--text-muted)]"
+        >
+          <svg
+            class="h-3.5 w-3.5 text-[var(--accent)]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 6 9 17l-5-5"></path>
+          </svg>
+          {copy.countSummary}
+        </span>
+
+        <button
+          type="button"
+          data-rec-toggle
+          data-carousel-toggle
+          data-show-all={copy.showAllLabel}
+          data-show-carousel={copy.showCarouselLabel}
+          aria-expanded="false"
+          aria-controls="recommendations-track"
+          class="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+        >
+          <svg
+            class="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="7" height="7" x="3" y="3" rx="1"></rect>
+            <rect width="7" height="7" x="14" y="3" rx="1"></rect>
+            <rect width="7" height="7" x="14" y="14" rx="1"></rect>
+            <rect width="7" height="7" x="3" y="14" rx="1"></rect>
+          </svg>
+          <span data-rec-toggle-label>{copy.showAllLabel}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Carousel / Grid Wrapper -->
+    <div
+      class="rec-carousel mt-10"
+      data-rec-carousel
+      data-view="carousel"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={copy.carouselAriaLabel}
+    >
+      <div
+        id="recommendations-track"
+        data-recommendations-track
+        tabindex="0"
+        class="rec-track flex gap-6 overflow-x-auto pb-2 focus-visible:outline-2"
+      >
+        {
+          RECOMMENDATIONS.map((item) => (
+            <article
+              data-recommendation-card
+              class="rec-card flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 shadow-sm transition-colors duration-200 hover:border-[var(--accent)]/60"
+            >
+              <div>
+                <!-- Card Header: Interactive Circular Avatar + First Name + Role -->
+                <div class="flex items-start gap-3.5">
+                  <button
+                    type="button"
+                    data-rec-avatar-trigger
+                    aria-label={copy.avatarPlayLabel(item.firstName)}
+                    class="group relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-[var(--border)] bg-[var(--bg-subtle)] p-0 transition-transform duration-200 hover:scale-105 hover:border-[var(--accent)] focus-visible:scale-105 cursor-pointer"
+                  >
+                    <img
+                      src={avatarStaticSrc}
+                      data-static-src={avatarStaticSrc}
+                      data-gif-src={avatarGifSrc}
+                      width="56"
+                      height="56"
+                      loading="lazy"
+                      decoding="async"
+                      alt=""
+                      class="h-full w-full rounded-full object-cover"
+                    />
+                  </button>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="text-base font-bold text-[var(--text)]">
+                        {item.firstName}
+                      </h3>
+                      <span
+                        class="inline-flex items-center gap-1 rounded-full border border-[var(--accent)]/35 bg-[var(--accent)]/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent)]"
+                      >
+                        <span aria-hidden="true">✓</span>
+                        <span>{copy.verifiedLabel}</span>
+                      </span>
+                    </div>
+
+                    <p class="mt-0.5 text-xs font-medium leading-snug text-[var(--text-muted)]">
+                      {item.role[locale]}
+                    </p>
+
+                    <p class="mt-1 font-mono text-[11px] leading-snug text-[var(--accent)]">
+                      {item.relation[locale]}
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Quote Content -->
+                <blockquote class="mt-5">
+                  <p class="text-sm leading-relaxed text-[var(--text)]">
+                    <span
+                      class="mr-1 font-serif text-lg leading-none font-bold text-[var(--accent)]"
+                      aria-hidden="true"
+                    >
+                      &ldquo;
+                    </span>
+                    {item.quote[locale]}
+                    <span
+                      class="ml-0.5 font-serif text-lg leading-none font-bold text-[var(--accent)]"
+                      aria-hidden="true"
+                    >
+                      &rdquo;
+                    </span>
+                  </p>
+                </blockquote>
+              </div>
+
+              <!-- Card Footer: Date & Source -->
+              <footer class="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border)]/70 pt-3.5 text-xs text-[var(--text-muted)]">
+                <time datetime={item.isoDate} class="font-mono text-[11px]">
+                  {item.displayDate[locale]}
+                </time>
+                <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium">
+                  <svg
+                    class="h-3.5 w-3.5 text-[var(--accent)]"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"></path>
+                  </svg>
+                  LinkedIn
+                </span>
+              </footer>
+            </article>
+          ))
+        }
+      </div>
+
+      <!-- Carousel Navigation Controls -->
+      <div
+        data-carousel-controls
+        class="mt-6 flex flex-wrap items-center justify-between gap-4"
+      >
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            data-rec-prev
+            aria-label={copy.prevLabel}
+            disabled
+            class="touch-target inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          >
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m15 18-6-6 6-6"></path>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            data-rec-next
+            aria-label={copy.nextLabel}
+            class="touch-target inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          >
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m9 18 6-6-6-6"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Pagination Dots (44x44 touch targets) -->
+        <div
+          data-carousel-dots
+          data-dot-template={dotTemplate}
+          class="flex items-center justify-center"
+        >
+          {
+            RECOMMENDATIONS.map((_, idx) => (
+              <button
+                type="button"
+                data-rec-dot
+                data-page-index={idx}
+                aria-label={copy.pageDotLabel(idx + 1, RECOMMENDATIONS.length)}
+                aria-current={idx === 0 ? 'true' : undefined}
+                class="rec-dot touch-target inline-flex items-center justify-center p-0 cursor-pointer"
+              >
+                <span class="rec-dot-pill block h-2.5 w-2.5 rounded-full bg-[var(--border)] transition-transform duration-200" />
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Prominent LinkedIn CTA -->
+    <div class="mt-10 flex justify-center">
+      <a
+        href={copy.linkedinHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="touch-target inline-flex items-center justify-center gap-2.5 rounded-xl border border-[var(--accent)]/50 bg-[var(--bg-elevated)] px-6 py-3 text-sm font-bold text-[var(--text)] shadow-sm transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)]"
+      >
+        <svg
+          class="h-4 w-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"></path>
+        </svg>
+        <span>{copy.linkedinCta}</span>
+        <svg
+          class="h-4 w-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M15 3h6v6"></path>
+          <path d="M10 14 21 3"></path>
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+        </svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .rec-track {
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .rec-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rec-card {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+  }
+
+  @media (min-width: 768px) {
+    .rec-card {
+      flex: 0 0 calc((100% - 1.5rem) / 2);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .rec-card {
+      flex: 0 0 calc((100% - 3rem) / 3);
+    }
+  }
+
+  /* Grid view when "Show all (6)" is toggled */
+  .rec-carousel[data-view='grid'] .rec-track {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: visible;
+    scroll-snap-type: none;
+    padding-bottom: 0;
+  }
+
+  @media (min-width: 768px) {
+    .rec-carousel[data-view='grid'] .rec-track {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .rec-carousel[data-view='grid'] .rec-track {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .rec-carousel[data-view='grid'] .rec-card {
+    flex: initial;
+    scroll-snap-align: none;
+  }
+
+  .rec-carousel[data-view='grid'] [data-carousel-controls] {
+    display: none;
+  }
+
+  /* Active pagination dot */
+  .rec-dot[aria-current='true'] .rec-dot-pill {
+    background-color: var(--accent);
+    transform: scale(1.35);
+  }
+</style>
+
+<script>
+  const GIF_DURATION_MS = 4200;
+
+  function initRecommendations(): void {
+    const section = document.getElementById('recommendations');
+    if (!section) return;
+
+    // 1. Single-play GIF avatars (respects data-motion="off" and guards against overlapping timers)
+    const activeTimers = new Map<HTMLImageElement, number>();
+
+    function stopAvatarGif(img: HTMLImageElement): void {
+      const existing = activeTimers.get(img);
+      if (existing !== undefined) {
+        window.clearTimeout(existing);
+        activeTimers.delete(img);
+      }
+      const staticSrc = img.dataset.staticSrc;
+      if (staticSrc && img.getAttribute('src') !== staticSrc) {
+        img.src = staticSrc;
+      }
+      delete img.dataset.playing;
+    }
+
+    function playAvatarGif(img: HTMLImageElement): void {
+      if (document.documentElement.dataset.motion === 'off') return;
+      if (img.dataset.playing === 'true') return;
+
+      const gifSrc = img.dataset.gifSrc;
+      const staticSrc = img.dataset.staticSrc;
+      if (!gifSrc || !staticSrc) return;
+
+      img.dataset.playing = 'true';
+      img.src = `${gifSrc}?t=${Date.now()}`;
+
+      const timerId = window.setTimeout(() => {
+        activeTimers.delete(img);
+        img.src = staticSrc;
+        delete img.dataset.playing;
+      }, GIF_DURATION_MS);
+
+      activeTimers.set(img, timerId);
+    }
+
+    section
+      .querySelectorAll<HTMLButtonElement>('[data-rec-avatar-trigger]')
+      .forEach((trigger) => {
+        const img = trigger.querySelector<HTMLImageElement>('img');
+        if (!img) return;
+
+        trigger.addEventListener('mouseenter', () => playAvatarGif(img));
+        trigger.addEventListener('focus', () => playAvatarGif(img));
+        trigger.addEventListener('click', () => playAvatarGif(img));
+      });
+
+    window.addEventListener('kb:motion-change', () => {
+      if (document.documentElement.dataset.motion === 'off') {
+        activeTimers.forEach((_timerId, img) => stopAvatarGif(img));
+      }
+    });
+
+    // 2. Responsive carousel + keyboard navigation + "Show all (6)" toggle
+    const carousel = section.querySelector<HTMLElement>('[data-rec-carousel]');
+    const track = section.querySelector<HTMLElement>('[data-recommendations-track]');
+    const prevBtn = section.querySelector<HTMLButtonElement>('[data-rec-prev]');
+    const nextBtn = section.querySelector<HTMLButtonElement>('[data-rec-next]');
+    const toggleBtn = section.querySelector<HTMLButtonElement>('[data-rec-toggle]');
+    const toggleLabel = section.querySelector<HTMLElement>('[data-rec-toggle-label]');
+    const dotsContainer = section.querySelector<HTMLElement>('[data-carousel-dots]');
+    const dots = Array.from(
+      section.querySelectorAll<HTMLButtonElement>('[data-rec-dot]')
+    );
+    const cards = Array.from(
+      section.querySelectorAll<HTMLElement>('[data-recommendation-card]')
+    );
+
+    if (!carousel || !track || cards.length === 0) return;
+
+    const dotTemplate =
+      dotsContainer?.dataset.dotTemplate ?? 'Go to page {page} of {total}';
+
+    let currentPage = 0;
+    let rafId: number | null = null;
+
+    function getVisibleCount(): number {
+      if (window.innerWidth >= 1024) return 3;
+      if (window.innerWidth >= 768) return 2;
+      return 1;
+    }
+
+    function getPageCount(): number {
+      return Math.max(1, Math.ceil(cards.length / getVisibleCount()));
+    }
+
+    function isReducedMotion(): boolean {
+      const motion = document.documentElement.dataset.motion;
+      return motion === 'reduced' || motion === 'off';
+    }
+
+    function syncControls(): void {
+      if (!track) return;
+      const pageCount = getPageCount();
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+
+      if (maxScroll <= 4) {
+        currentPage = 0;
+      } else {
+        const ratio = track.scrollLeft / maxScroll;
+        currentPage = Math.min(
+          pageCount - 1,
+          Math.max(0, Math.round(ratio * (pageCount - 1)))
+        );
+      }
+
+      if (prevBtn) {
+        prevBtn.disabled = track.scrollLeft <= 4;
+      }
+      if (nextBtn) {
+        nextBtn.disabled = track.scrollLeft >= maxScroll - 4;
+      }
+
+      dots.forEach((dot, idx) => {
+        const visible = idx < pageCount;
+        dot.hidden = !visible;
+        if (!visible) {
+          dot.removeAttribute('aria-current');
+          return;
+        }
+        dot.setAttribute(
+          'aria-label',
+          dotTemplate
+            .replace('{page}', String(idx + 1))
+            .replace('{total}', String(pageCount))
+        );
+        if (idx === currentPage) {
+          dot.setAttribute('aria-current', 'true');
+        } else {
+          dot.removeAttribute('aria-current');
+        }
+      });
+    }
+
+    function goToPage(pageIdx: number): void {
+      if (!track) return;
+      const visibleCount = getVisibleCount();
+      const pageCount = getPageCount();
+      const clampedPage = Math.min(pageCount - 1, Math.max(0, pageIdx));
+      const targetCardIdx = Math.min(
+        clampedPage * visibleCount,
+        Math.max(0, cards.length - visibleCount)
+      );
+      const targetCard = cards[targetCardIdx];
+      if (!targetCard) return;
+
+      const left = targetCard.offsetLeft - track.offsetLeft;
+      track.scrollTo({
+        left,
+        behavior: isReducedMotion() ? 'auto' : 'smooth',
+      });
+    }
+
+    prevBtn?.addEventListener('click', () => {
+      goToPage(currentPage - 1);
+    });
+
+    nextBtn?.addEventListener('click', () => {
+      goToPage(currentPage + 1);
+    });
+
+    dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const idx = Number(dot.dataset.pageIndex ?? '0');
+        goToPage(idx);
+      });
+    });
+
+    track.addEventListener(
+      'scroll',
+      () => {
+        if (rafId !== null) return;
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          syncControls();
+        });
+      },
+      { passive: true }
+    );
+
+    carousel.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (carousel.dataset.view === 'grid') return;
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goToPage(currentPage + 1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goToPage(currentPage - 1);
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        goToPage(0);
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        goToPage(getPageCount() - 1);
+      }
+    });
+
+    toggleBtn?.addEventListener('click', () => {
+      const isGrid = carousel.dataset.view === 'grid';
+      const nextView = isGrid ? 'carousel' : 'grid';
+      carousel.dataset.view = nextView;
+      toggleBtn.setAttribute('aria-expanded', nextView === 'grid' ? 'true' : 'false');
+
+      if (toggleLabel) {
+        toggleLabel.textContent =
+          nextView === 'grid'
+            ? (toggleBtn.dataset.showCarousel ?? '')
+            : (toggleBtn.dataset.showAll ?? '');
+      }
+
+      if (nextView === 'carousel') {
+        window.requestAnimationFrame(() => syncControls());
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (carousel.dataset.view === 'carousel') {
+        syncControls();
+      }
+    });
+
+    syncControls();
+  }
+
+  initRecommendations();
+</script>

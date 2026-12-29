@@ -1,0 +1,671 @@
+---
+import type { Locale } from '../utils/paths';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+const copy =
+  locale === 'pl'
+    ? {
+        heading: 'Architektura systemu (dwuczęściowa + zerowa ekspozycja kluczy w .exe)',
+        caption:
+          'Przepływ danych: Użytkownik / Manager / Admin (przeglądarka) → Platforma Webowa Flask (RBAC, Prompt Merger, Fernet Vault, MariaDB) ↔ Mikroserwis Budujący FastAPI (PyInstaller → .exe) → Wygenerowany Bot Desktopowy pobierający klucze API w runtime przez token-auth API.',
+        svgTitle: 'Diagram architektury platformy AI Computer-Use Agentów',
+        svgDesc:
+          'Cztery połączone moduły: przeglądarka użytkowników z rolami RBAC, platforma webowa Flask z bazą MariaDB, modułem łączenia promptów GPT i szyfrowanym magazynem kluczy Fernet, zdalny mikroserwis budujący FastAPI z PyInstallerem kompilujący plik .exe oraz wygenerowany bot desktopowy komunikujący się w runtime po klucze API przez token-auth.',
+        nodes: {
+          browserTitle: 'Użytkownicy (Przeglądarka)',
+          browserRoles: 'Admin · Manager · User',
+          browserProto: 'HTTPS + sesje RBAC',
+          flaskTitle: 'Platforma Webowa Flask',
+          flaskStack: 'Gunicorn · SQLAlchemy · Docker',
+          flaskBox1: 'RBAC & Audit Logs',
+          flaskBox2: 'GPT Prompt Merger',
+          flaskBox3: 'Fernet API Vault',
+          dbLabel: 'MariaDB / MySQL',
+          buildTitle: 'Mikroserwis FastAPI',
+          buildStack: 'Uvicorn + PyInstaller',
+          buildEndpoints: '/build · /exe/{id} · /health',
+          buildNote: 'Kompilacja Python → .exe',
+          botTitle: 'Desktopowy Bot (.exe)',
+          botStack: 'PyAutoGUI · MSS',
+          botModels: 'OpenAI / Anthropic Computer Use',
+          botNote: 'ZERO kluczy zaszytych w pliku',
+        },
+        arrows: {
+          http: '1. Konfiguracja & Prompt',
+          compile: '2. Kod bota (bez sekretów)',
+          exeReturn: '3. Zbudowany .exe',
+          runtimeToken: '4. Token-Auth API (klucze w runtime)',
+          download: 'Pobranie .exe',
+        },
+        legend: [
+          {
+            step: '01',
+            text: 'Manager definiuje polityki i przypisania RBAC; GPT Prompt Merger łączy politykę firmy z zadaniem użytkownika.',
+          },
+          {
+            step: '02',
+            text: 'Platforma wysyła czysty kod Python bota (bez kluczy API) do mikroserwisu FastAPI + PyInstaller.',
+          },
+          {
+            step: '03',
+            text: 'Uruchomiony bot .exe uwierzytelnia się tokenem i dynamicznie pobiera odszyfrowane z Fernet Vault klucze API w pamięci.',
+          },
+        ],
+      }
+    : {
+        heading: 'System Architecture (Two-Service Design + Zero Hardcoded .exe Secrets)',
+        caption:
+          'Data flow: User / Manager / Admin (Browser) → Flask Web Platform (RBAC, Prompt Merger, Fernet Vault, MariaDB) ↔ FastAPI Build Microservice (PyInstaller → .exe) → Generated Desktop Bot fetching API keys at runtime via token-auth API.',
+        svgTitle: 'AI Computer-Use Agent Platform Architecture Diagram',
+        svgDesc:
+          'Four connected blocks: browser users with RBAC roles, Flask web platform with MariaDB, GPT Prompt Merger and Fernet encrypted key vault, remote FastAPI + PyInstaller build microservice compiling standalone .exe bots, and the generated desktop bot fetching decrypted API keys dynamically via token-auth API.',
+        nodes: {
+          browserTitle: 'Users (Browser)',
+          browserRoles: 'Admin · Manager · User',
+          browserProto: 'HTTPS + RBAC Sessions',
+          flaskTitle: 'Flask Web Platform',
+          flaskStack: 'Gunicorn · SQLAlchemy · Docker',
+          flaskBox1: 'RBAC & Audit Logs',
+          flaskBox2: 'GPT Prompt Merger',
+          flaskBox3: 'Fernet API Vault',
+          dbLabel: 'MariaDB / MySQL',
+          buildTitle: 'FastAPI Build Service',
+          buildStack: 'Uvicorn + PyInstaller',
+          buildEndpoints: '/build · /exe/{id} · /health',
+          buildNote: 'Compiles Python → .exe',
+          botTitle: 'Desktop Bot (.exe)',
+          botStack: 'PyAutoGUI · MSS',
+          botModels: 'OpenAI / Anthropic Computer Use',
+          botNote: 'ZERO hardcoded secrets',
+        },
+        arrows: {
+          http: '1. Config & Policy Prompt',
+          compile: '2. Bot Source (no keys)',
+          exeReturn: '3. Standalone .exe',
+          runtimeToken: '4. Token-Auth API (runtime keys)',
+          download: 'Download .exe',
+        },
+        legend: [
+          {
+            step: '01',
+            text: 'Managers define RBAC boundaries and policy prompts; GPT Prompt Merger safely combines them with user tasks.',
+          },
+          {
+            step: '02',
+            text: 'Flask dispatches secret-free Python bot code to the remote FastAPI + PyInstaller build microservice.',
+          },
+          {
+            step: '03',
+            text: 'At runtime, the standalone .exe authenticates with a token and fetches decrypted API keys from the Fernet vault.',
+          },
+        ],
+      };
+
+const titleId = `thesis-arch-title-${locale}`;
+const descId = `thesis-arch-desc-${locale}`;
+---
+
+<figure class="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <h3 class="text-base font-bold text-[var(--text)] sm:text-lg">
+      {copy.heading}
+    </h3>
+    <span class="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-xs font-medium text-[var(--accent)]">
+      Flask + FastAPI + Fernet
+    </span>
+  </div>
+
+  <div class="w-full overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 sm:p-5">
+    <svg
+      viewBox="0 0 1040 430"
+      class="mx-auto h-auto w-full min-w-[680px] max-w-5xl"
+      role="img"
+      aria-labelledby={`${titleId} ${descId}`}
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <title id={titleId}>{copy.svgTitle}</title>
+      <desc id={descId}>{copy.svgDesc}</desc>
+
+      <defs>
+        <marker
+          id={`arrow-accent-${locale}`}
+          viewBox="0 0 10 10"
+          refX="8.5"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker
+          id={`arrow-muted-${locale}`}
+          viewBox="0 0 10 10"
+          refX="8.5"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+        </marker>
+      </defs>
+
+      <!-- Subtle architectural grid backdrop -->
+      <rect
+        x="8"
+        y="8"
+        width="1024"
+        height="414"
+        rx="14"
+        fill="var(--bg)"
+        stroke="var(--border)"
+        stroke-dasharray="4 6"
+        stroke-width="1"
+      />
+
+      <!-- NODE 1: Browser Users -->
+      <g transform="translate(28, 76)">
+        <rect
+          width="206"
+          height="168"
+          rx="14"
+          fill="var(--bg-elevated)"
+          stroke="var(--border)"
+          stroke-width="2"
+        />
+        <rect x="14" y="14" width="178" height="28" rx="7" fill="var(--bg-subtle)" />
+        <text
+          x="103"
+          y="33"
+          text-anchor="middle"
+          fill="var(--accent)"
+          font-family="JetBrains Mono, monospace"
+          font-size="11"
+          font-weight="600"
+        >
+          CLIENT LAYER
+        </text>
+        <text
+          x="103"
+          y="70"
+          text-anchor="middle"
+          fill="var(--text)"
+          font-family="Inter, sans-serif"
+          font-size="15"
+          font-weight="700"
+        >
+          {copy.nodes.browserTitle}
+        </text>
+        <text
+          x="103"
+          y="96"
+          text-anchor="middle"
+          fill="var(--text-muted)"
+          font-family="Inter, sans-serif"
+          font-size="12.5"
+          font-weight="500"
+        >
+          {copy.nodes.browserRoles}
+        </text>
+        <rect
+          x="22"
+          y="114"
+          width="162"
+          height="34"
+          rx="8"
+          fill="var(--bg)"
+          stroke="var(--border)"
+          stroke-width="1.2"
+        />
+        <text
+          x="103"
+          y="135"
+          text-anchor="middle"
+          fill="var(--text)"
+          font-family="JetBrains Mono, monospace"
+          font-size="11"
+        >
+          {copy.nodes.browserProto}
+        </text>
+      </g>
+
+      <!-- NODE 2: Flask Web Platform -->
+      <g transform="translate(310, 34)">
+        <rect
+          width="302"
+          height="268"
+          rx="16"
+          fill="var(--bg-elevated)"
+          stroke="var(--accent)"
+          stroke-width="2.2"
+        />
+        <rect x="16" y="14" width="270" height="28" rx="7" fill="var(--bg-subtle)" />
+        <text
+          x="151"
+          y="33"
+          text-anchor="middle"
+          fill="var(--accent)"
+          font-family="JetBrains Mono, monospace"
+          font-size="11"
+          font-weight="700"
+        >
+          GOVERNANCE &amp; VAULT CORE
+        </text>
+        <text
+          x="151"
+          y="67"
+          text-anchor="middle"
+          fill="var(--text)"
+          font-family="Inter, sans-serif"
+          font-size="16"
+          font-weight="700"
+        >
+          {copy.nodes.flaskTitle}
+        </text>
+        <text
+          x="151"
+          y="87"
+          text-anchor="middle"
+          fill="var(--text-muted)"
+          font-family="JetBrains Mono, monospace"
+          font-size="11"
+        >
+          {copy.nodes.flaskStack}
+        </text>
+
+        <!-- Sub-modules inside Flask -->
+        <rect
+          x="20"
+          y="102"
+          width="262"
+          height="34"
+          rx="8"
+          fill="var(--bg)"
+          stroke="var(--border)"
+          stroke-width="1.2"
+        />
+        <text
+          x="151"
+          y="123"
+          text-anchor="middle"
+          fill="var(--text)"
+          font-family="Inter, sans-serif"
+          font-size="12.5"
+          font-weight="600"
+        >
+          {copy.nodes.flaskBox1}
+        </text>
+
+        <rect
+          x="20"
+          y="144"
+          width="262"
+          height="34"
+          rx="8"
+          fill="var(--bg)"
+          stroke="var(--border)"
+          stroke-width="1.2"
+        />
+        <text
+          x="151"
+          y="165"
+          text-anchor="middle"
+          fill="var(--text)"
+          font-family="Inter, sans-serif"
+          font-size="12.5"
+          font-weight="600"
+        >
+          {copy.nodes.flaskBox2}
+        </text>
+
+        <rect
+          x="20"
+          y="186"
+          width="262"
+          height="34"
+          rx="8"
+          fill="var(--bg)"
+          stroke="var(--accent)"
+          stroke-width="1.5"
+        />
+        <text
+          x="151"
+          y="207"
+          text-anchor="middle"
+          fill="var(--accent)"
+          font-family="JetBrains Mono, monospace"
+          font-size="12"
+          font-weight="700"
+        >
+          {copy.nodes.flaskBox3}
+        </text>
+
+        <!-- MariaDB cylinder-like badge -->
+        <rect
+          x="56"
+          y="228"
+          width="190"
+          height="28"
+          rx="14"
+          fill="var(--bg-subtle)"
+          stroke="var(--border)"
+          stroke-width="1.2"
+        />
+        <text
+          x="151"
+          y="246"
+          text-anchor="middle"
+          fill="var(--text)"
+          font-family="JetBrains Mono, monospace"
+          font-size="11.5"
+          font-weight="600"
+        >
+          {copy.nodes.dbLabel}
+        </text>
+      </g>
+
+      <!-- NODE 3: FastAPI Remote Build Microservice -->
+      <g transform="translate(716, 34)">
+        <rect
+          width="292"
+          height="164"
+          rx="14"
+          fill="var(--bg-elevated)"
+          stroke="var(--border)"
+          stroke-width="2"
+        />
+        <rect x="16" y="14" width="260" height="26" rx="7" fill="var(--bg-subtle)" />
+        <text
+          x="146"
+          y="31"
+          text-anchor="middle"
+          fill="var(--accent)"
+          font-family="JetBrains Mono, monospace"
+          font-size="11"
+          font-weight="600"
+        >
+          REMOTE BUILD MICROSERVICE
+        </text>
+        <text
+          x="146"
+          y="65"
+          text-anchor="middle"
+          fill="var(--text)"
+          font-family="Inter, sans-serif"
+          font-size="15.5"
+          font-weight="700"
+        >
+          {copy.nodes.buildTitle}
+        </text>
+        <text
+          x="146"
+          y="85"
+          text-anchor="middle"
+          fill="var(--text-muted)"
+          font-family="JetBrains Mono, monospace"
+          font-size="11.5"
+        >
+          {copy.nodes.buildStack}
+        </text>
+        <rect
+          x="22"
+          y="98"
+          width="248"
+          height="26"
+          rx="6"
+          fill="var(--bg)"
+          stroke="var(--border)"
+          stroke-width="1"
+        />
+        <text
+          x="146"
+          y="115"
+          text-anchor="middle"
+          fill="var(--text)"
+          font-family="JetBrains Mono, monospace"
+          font-size="11"
+        >
+          {copy.nodes.buildEndpoints}
+        </text>
+        <text
+          x="146"
+          y="148"
+          text-anchor="middle"
+          fill="var(--text-muted)"
+          font-family="Inter, sans-serif"
+          font-size="12"
+          font-weight="600"
+        >
+          {copy.nodes.buildNote}
+        </text>
+      </g>
+
+      <!-- NODE 4: Generated Desktop Bot (.exe) -->
+      <g transform="translate(716, 240)">
+        <rect
+          width="292"
+          height="160"
+          rx="14"
+          fill="var(--bg-elevated)"
+          stroke="var(--accent)"
+          stroke-width="2"
+        />
+        <rect x="16" y="14" width="260" height="26" rx="7" fill="var(--bg-subtle)" />
+        <text
+          x="146"
+          y="31"
+          text-anchor="middle"
+          fill="var(--accent)"
+          font-family="JetBrains Mono, monospace"
+          font-size="11"
+          font-weight="700"
+        >
+          WORKSTATION RUNTIME
+        </text>
+        <text
+          x="146"
+          y="64"
+          text-anchor="middle"
+          fill="var(--text)"
+          font-family="Inter, sans-serif"
+          font-size="15.5"
+          font-weight="700"
+        >
+          {copy.nodes.botTitle}
+        </text>
+        <text
+          x="146"
+          y="85"
+          text-anchor="middle"
+          fill="var(--text-muted)"
+          font-family="JetBrains Mono, monospace"
+          font-size="11.5"
+        >
+          {copy.nodes.botStack}
+        </text>
+        <text
+          x="146"
+          y="107"
+          text-anchor="middle"
+          fill="var(--text)"
+          font-family="Inter, sans-serif"
+          font-size="12"
+          font-weight="600"
+        >
+          {copy.nodes.botModels}
+        </text>
+        <rect
+          x="26"
+          y="120"
+          width="240"
+          height="26"
+          rx="13"
+          fill="var(--bg)"
+          stroke="var(--accent)"
+          stroke-width="1.2"
+        />
+        <text
+          x="146"
+          y="137"
+          text-anchor="middle"
+          fill="var(--accent)"
+          font-family="JetBrains Mono, monospace"
+          font-size="11"
+          font-weight="700"
+        >
+          {copy.nodes.botNote}
+        </text>
+      </g>
+
+      <!-- CONNECTOR 1: Browser -> Flask -->
+      <line
+        x1="234"
+        y1="158"
+        x2="306"
+        y2="158"
+        stroke="var(--accent)"
+        stroke-width="2.2"
+        marker-end={`url(#arrow-accent-${locale})`}
+      />
+      <text
+        x="270"
+        y="146"
+        text-anchor="middle"
+        fill="var(--text-muted)"
+        font-family="Inter, sans-serif"
+        font-size="10.5"
+        font-weight="600"
+      >
+        HTTPS
+      </text>
+
+      <!-- CONNECTOR 2: Flask -> FastAPI Build -->
+      <line
+        x1="612"
+        y1="96"
+        x2="712"
+        y2="96"
+        stroke="var(--accent)"
+        stroke-width="2.2"
+        marker-end={`url(#arrow-accent-${locale})`}
+      />
+      <text
+        x="662"
+        y="84"
+        text-anchor="middle"
+        fill="var(--text)"
+        font-family="JetBrains Mono, monospace"
+        font-size="10"
+      >
+        POST /build
+      </text>
+
+      <!-- CONNECTOR 3: FastAPI Build -> Flask (.exe artifact) -->
+      <line
+        x1="712"
+        y1="142"
+        x2="616"
+        y2="142"
+        stroke="var(--text-muted)"
+        stroke-width="2"
+        stroke-dasharray="5 4"
+        marker-end={`url(#arrow-muted-${locale})`}
+      />
+      <text
+        x="662"
+        y="158"
+        text-anchor="middle"
+        fill="var(--text-muted)"
+        font-family="JetBrains Mono, monospace"
+        font-size="10"
+      >
+        .exe artifact
+      </text>
+
+      <!-- CONNECTOR 4: FastAPI Build -> Desktop Bot (packaging output) -->
+      <line
+        x1="862"
+        y1="198"
+        x2="862"
+        y2="236"
+        stroke="var(--text-muted)"
+        stroke-width="2"
+        marker-end={`url(#arrow-muted-${locale})`}
+      />
+
+      <!-- CONNECTOR 5: Desktop Bot <-> Flask Fernet Vault (Runtime Token-Auth API) -->
+      <path
+        d="M 716 334 L 461 334 L 461 306"
+        fill="none"
+        stroke="var(--accent)"
+        stroke-width="2.4"
+        marker-start={`url(#arrow-accent-${locale})`}
+        marker-end={`url(#arrow-accent-${locale})`}
+      />
+      <rect
+        x="430"
+        y="344"
+        width="280"
+        height="28"
+        rx="8"
+        fill="var(--bg-elevated)"
+        stroke="var(--accent)"
+        stroke-width="1.2"
+      />
+      <text
+        x="570"
+        y="362"
+        text-anchor="middle"
+        fill="var(--accent)"
+        font-family="JetBrains Mono, monospace"
+        font-size="11"
+        font-weight="600"
+      >
+        {copy.arrows.runtimeToken}
+      </text>
+
+      <!-- CONNECTOR 6: Browser download .exe note -->
+      <path
+        d="M 131 244 L 131 358 L 418 358"
+        fill="none"
+        stroke="var(--border)"
+        stroke-width="1.5"
+        stroke-dasharray="4 4"
+      />
+      <text
+        x="265"
+        y="350"
+        text-anchor="middle"
+        fill="var(--text-muted)"
+        font-family="Inter, sans-serif"
+        font-size="11"
+      >
+        {copy.arrows.http} · {copy.arrows.download}
+      </text>
+    </svg>
+  </div>
+
+  <figcaption class="mt-4 space-y-3">
+    <p class="sr-only">{copy.caption}</p>
+    <ol class="grid grid-cols-1 gap-3 md:grid-cols-3">
+      {
+        copy.legend.map((item) => (
+          <li class="flex gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+            <span class="font-mono text-xs font-bold text-[var(--accent)]">
+              {item.step}
+            </span>
+            <span class="text-xs leading-relaxed text-[var(--text-muted)] sm:text-sm">
+              {item.text}
+            </span>
+          </li>
+        ))
+      }
+    </ol>
+  </figcaption>
+</figure>

@@ -1,0 +1,136 @@
+{
+  "slug": "warehouse-management-support-system",
+  "order": 4,
+  "featured": false,
+  "category": "qa-engineering",
+  "startDate": "2024-10-12",
+  "updatedDate": "2025-01-28",
+  "tags": [
+    "java",
+    "spring-boot",
+    "mysql",
+    "bootstrap",
+    "rbac",
+    "rest-api"
+  ],
+  "title": {
+    "pl": "System Wspierania Pracy Magazynu",
+    "en": "Warehouse Management Support System"
+  },
+  "brief": {
+    "pl": "Webowy system magazynowy w Javie i Spring Boot z bazą MySQL, czteropoziomowym modelem ról RBAC, kontrolą stanów i blokad towarów oraz generowaniem raportów.",
+    "en": "Java and Spring Boot web warehouse management system backed by MySQL with 4-tier RBAC roles, stock and lock workflows, and report generation."
+  },
+  "description": {
+    "pl": {
+      "overview": "Lokalny system webowy wspierający codzienne operacje na hali magazynowej — od rejestracji przyjęć i wydań towarów, przez kontrolę stanów magazynowych i blokad jakościowych, po generowanie tekstowych zestawień operacyjnych.",
+      "challenge": "Różne stanowiska w magazynie (administrator, kierownik, magazynier, użytkownik) wymagają ściśle rozdzielonych uprawnień oraz spójnego stanu danych przy równoczesnych operacjach na towarach.",
+      "solution": "Zaprojektowano wielowarstwową aplikację w Javie ze Spring Boot i relacyjną bazą MySQL. Interfejs oparto o Bootstrap z komunikacją JSON między frontendem i backendem, zapewniając walidację uprawnień dla każdej roli oraz eksport raportów stanów.",
+      "architecture": "Klasyczna architektura warstwowa Spring Boot (kontrolery REST, serwisy domenowe, repozytoria danych, warstwa bezpieczeństwa ról) połączona z bazą MySQL oraz widokami webowymi opartymi o Bootstrap.",
+      "highlights": [
+        "Cztery rozdzielone role użytkowników: Administrator, Kierownik, Magazynier i Użytkownik",
+        "Pełny cykl zarządzania towarami: dodawanie, edycja, usuwanie, przyjęcia i zmiany stanów",
+        "Obsługa blokad towarów (np. kwarantanna lub kontrola jakości) zapobiegająca błędnym wydaniom",
+        "Automatyczne generowanie raportów tekstowych ze stanu magazynu"
+      ],
+      "tech": [
+        "Java",
+        "Spring Boot",
+        "MySQL",
+        "REST API / JSON",
+        "Bootstrap",
+        "Git"
+      ],
+      "outcomes": [
+        "Kompletny, działający prototyp systemu WMS z pełnym podziałem uprawnień RBAC",
+        "Utrwalenie praktyk projektowania warstwowego backendu w ekosystemie Java/Spring"
+      ]
+    },
+    "en": {
+      "overview": "A local web application streamlining daily warehouse floor operations — from goods receipts and inventory updates to quality holds and textual operational reporting.",
+      "challenge": "Warehouse teams span multiple operational roles (administrator, manager, warehouse worker, user) that demand strict permission boundaries and consistent inventory records during concurrent operations.",
+      "solution": "Engineered a layered Java/Spring Boot application backed by MySQL with a responsive Bootstrap frontend communicating via JSON endpoints. Enforced role-based permissions across every workflow and added one-click text report generation.",
+      "architecture": "Standard layered Spring Boot backend (REST controllers, business services, persistence repositories, role-based access controls) paired with a relational MySQL database and Bootstrap UI.",
+      "highlights": [
+        "Four distinct RBAC roles: Administrator, Manager, Warehouse Worker, and User",
+        "End-to-end inventory management: create, update, remove, and adjust stock quantities",
+        "Stock lock states preventing shipment of quarantined or audited items",
+        "On-demand textual inventory report export"
+      ],
+      "tech": [
+        "Java",
+        "Spring Boot",
+        "MySQL",
+        "REST API / JSON",
+        "Bootstrap",
+        "Git"
+      ],
+      "outcomes": [
+        "Delivered a full end-to-end WMS prototype enforcing role-based access control",
+        "Strengthened backend architecture and relational data modeling practices in Java/Spring"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/warehouse-management-support-system/screenshot-program-1.png",
+      "alt": {
+        "pl": "Ekran logowania i panel startowy Systemu Wspierania Pracy Magazynu",
+        "en": "Login screen and dashboard of Warehouse Management Support System"
+      }
+    },
+    {
+      "src": "/img/projects/warehouse-management-support-system/screenshot-program-2.png",
+      "alt": {
+        "pl": "Widok listy towarów i bieżących stanów magazynowych",
+        "en": "Inventory table displaying warehouse items and stock levels"
+      }
+    },
+    {
+      "src": "/img/projects/warehouse-management-support-system/screenshot-program-3.png",
+      "alt": {
+        "pl": "Formularz dodawania i edycji pozycji magazynowej",
+        "en": "Form for adding and editing warehouse inventory items"
+      }
+    },
+    {
+      "src": "/img/projects/warehouse-management-support-system/screenshot-program-4.png",
+      "alt": {
+        "pl": "Zarządzanie blokadami towarów i statusami dostępności",
+        "en": "Item lock states and availability status management view"
+      }
+    },
+    {
+      "src": "/img/projects/warehouse-management-support-system/screenshot-program-5.png",
+      "alt": {
+        "pl": "Panel zarządzania kontami użytkowników i rolami RBAC",
+        "en": "User account and RBAC role management panel"
+      }
+    },
+    {
+      "src": "/img/projects/warehouse-management-support-system/screenshot-program-6.png",
+      "alt": {
+        "pl": "Widok operacji magazynowych dostępnych dla roli magazyniera",
+        "en": "Warehouse worker floor operations view"
+      }
+    },
+    {
+      "src": "/img/projects/warehouse-management-support-system/screenshot-program-7.png",
+      "alt": {
+        "pl": "Moduł wyszukiwania i filtrowania asortymentu",
+        "en": "Inventory search and filtering view"
+      }
+    },
+    {
+      "src": "/img/projects/warehouse-management-support-system/screenshot-program-8.png",
+      "alt": {
+        "pl": "Generowanie raportu tekstowego ze stanów magazynowych",
+        "en": "Textual inventory report generation screen"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/Warehouse-Management-Support-System"
+  }
+}

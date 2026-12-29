@@ -1,0 +1,120 @@
+---
+import SectionHeader from './SectionHeader.astro';
+import { getEducationData, type EducationStatus } from '../../data/education';
+import type { Locale } from '../../utils/paths';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const education = getEducationData(locale);
+
+function getStatusBadgeClass(status: EducationStatus): string {
+  switch (status) {
+    case 'in_progress':
+      return 'bg-[var(--accent)] text-[var(--accent-contrast)] font-bold';
+    case 'completed':
+      return 'border border-[var(--accent)] bg-[var(--bg)] text-[var(--text)] font-bold';
+    case 'planned':
+      return 'border border-dashed border-[var(--border)] bg-[var(--bg-subtle)]/50 text-[var(--text)] font-semibold';
+  }
+}
+---
+
+<section
+  id="education"
+  data-pipeline-stage={education.stageSlug}
+  aria-labelledby="education-heading"
+  class="border-t border-[var(--border)] bg-[var(--bg-subtle)]/35 py-16 sm:py-24"
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <SectionHeader
+      stageNumber={education.stageNumber}
+      stageSlug={education.stageSlug}
+      title={education.title}
+      subtitle={education.subtitle}
+      headingId="education-heading"
+    />
+
+    <ol class="grid grid-cols-1 gap-6 md:grid-cols-3">
+      {
+        education.items.map((item) => (
+          <li class="flex">
+            <article class="flex w-full min-w-0 flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 shadow-sm sm:p-6">
+              <div>
+                <!-- Period & Status Badge -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-mono text-xs font-semibold text-[var(--text-muted)]">
+                    {item.period}
+                  </span>
+
+                  <span
+                    class:list={[
+                      'inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px]',
+                      getStatusBadgeClass(item.status),
+                    ]}
+                  >
+                    {item.status === 'in_progress' && (
+                      <span
+                        class="h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+                        aria-hidden="true"
+                      ></span>
+                    )}
+                    {item.status === 'completed' && (
+                      <svg
+                        class="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                    )}
+                    {item.status === 'planned' && (
+                      <svg
+                        class="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                      </svg>
+                    )}
+                    <span>{item.statusLabel}</span>
+                  </span>
+                </div>
+
+                <!-- Institution & Degree -->
+                <h3 class="mt-4 text-[var(--text)]">{item.institution}</h3>
+
+                <p class="mt-1.5 text-sm font-semibold text-[var(--accent)]">
+                  {item.field} · {item.degreeLine}
+                </p>
+
+                {item.faculty && (
+                  <p class="mt-1 text-xs font-medium text-[var(--text-muted)]">
+                    {item.faculty}
+                  </p>
+                )}
+
+                <p class="mt-4 text-sm leading-relaxed text-[var(--text-muted)]">
+                  {item.note}
+                </p>
+              </div>
+            </article>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>

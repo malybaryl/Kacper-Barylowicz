@@ -1,0 +1,87 @@
+{
+  "slug": "portfolio-v3",
+  "order": 5,
+  "featured": false,
+  "category": "qa-engineering",
+  "startDate": "2024-11-12",
+  "updatedDate": "2026-08-31",
+  "tags": [
+    "astro",
+    "typescript",
+    "tailwindcss",
+    "gsap",
+    "wcag",
+    "i18n",
+    "github-pages"
+  ],
+  "title": {
+    "pl": "Portfolio v3.0 — Ewolucja v1 → v2 → v3",
+    "en": "Portfolio v3.0 — Evolution v1 → v2 → v3"
+  },
+  "brief": {
+    "pl": "Trzecia odsłona strony osobistej: od ręcznie pisanej v1 (vanilla HTML/CSS/JS) i v2 (Bootstrap) bez użycia AI, do v3 w Astro 5 + TypeScript + Tailwind + GSAP/Lenis łączącej doświadczenie inżynierskie z narzędziami AI.",
+    "en": "Third generation of my personal portfolio: evolving from hand-coded v1 (vanilla HTML/CSS/JS) and v2 (Bootstrap) built without AI, to v3 in Astro 5 + TypeScript + Tailwind + GSAP/Lenis pairing engineering craft with AI tooling."
+  },
+  "description": {
+    "pl": {
+      "overview": "Ten projekt dokumentuje realną ewolucję mojego warsztatu inżynierskiego. Wersja v1 (2024, czysty HTML/CSS/JS) oraz v2 (2025, obiektowy JavaScript, Bootstrap 5, JSON i18n) zostały napisane w 100% ręcznie, bez wsparcia AI. Wersja v3.0 (2026) to świadomy krok naprzód: wobec gwałtownego rozwoju sztucznej inteligencji łączę nowoczesne narzędzia AI z solidnymi podstawami, architekturą i dyscypliną QA zbudowanymi przez lata samodzielnego pisania kodu.",
+      "challenge": "Przekształcenie klasycznej wizytówki statycznej w architekturę gotową na wymagania rekruterów technicznych i klientów biznesowych — z rygorystyczną dostępnością WCAG 2.2 AA, pełną dwujęzycznością PL/EN, statyczną wydajnością i dedykowanymi podstronami case study dla każdego projektu.",
+      "solution": "Przepisano serwis na Astro 5 z typowanymi Content Collections, ścisłym TypeScriptem, Tailwind CSS v4 oraz podwójną tożsamością wizualną (Dark SDET & Light Enterprise). Wdrożono panel dostępności (skala fontu, wysoki kontrast, tryb dysleksji, 3-poziomowa kontrola animacji), lekkie cookies funkcjonalne bez trackerów oraz pełny pipeline jakościowy (Playwright, axe-core, Lighthouse).",
+      "architecture": "Statyczny generator Astro 5 budujący niezależne trasy PL (/) i EN (/en/) z konfigurowalnym base path pod GitHub Pages, pełnymi tagami canonical/hreflang/JSON-LD oraz modułowymi sekcjami danych. Warstwa animacji (GSAP + Lenis) ładowana jest progresywnie i w pełni respektuje prefers-reduced-motion oraz przełącznik użytkownika.",
+      "highlights": [
+        "Przejrzysta historia rozwoju: v1 (vanilla) i v2 (Bootstrap) pisane ręcznie bez AI → v3 łączące wieloletni warsztat z narzędziami AI",
+        "Podwójna tożsamość wizualna: Dark SDET (#0F172A / #10B981) oraz Light Enterprise (#F8FAFC / #2563EB)",
+        "Panel dostępności WCAG 2.2 AA: skala tekstu, wysoki kontrast, tryb dysleksji, podkreślanie linków i 3-poziomowa kontrola ruchu",
+        "Typowane Astro 5 Content Collections generujące osobne strony szczegółowe PL/EN z galerią lightbox i podobnymi projektami",
+        "Zero trackerów reklamowych, klikalne fasady YouTube oraz pełna automatyzacja wdrożeń na GitHub Pages"
+      ],
+      "tech": [
+        "Astro 5",
+        "TypeScript",
+        "Tailwind CSS v4",
+        "GSAP",
+        "Lenis",
+        "WCAG 2.2 AA",
+        "GitHub Actions",
+        "GitHub Pages"
+      ],
+      "outcomes": [
+        "Szybki, statyczny build z natywnym SEO (sitemap, canonical, hreflang, JSON-LD) dla obu wersji językowych",
+        "Spójna prezentacja dorobku QA, DevOps, AI i projektów akademickich w jednym utrzymywalnym repozytorium open-source"
+      ]
+    },
+    "en": {
+      "overview": "This project captures the real evolution of my engineering craft. Versions v1 (2024, vanilla HTML/CSS/JS) and v2 (2025, OOP JavaScript, Bootstrap 5, JSON i18n) were written entirely by hand without AI. Version v3.0 (2026) represents a deliberate next step: as AI rapidly reshapes software engineering, I combine modern AI tooling with the fundamentals, architecture instincts, and QA rigor built through years of writing code myself.",
+      "challenge": "Upgrading a traditional static personal site into an engineering-grade portfolio tailored to both technical hiring managers and enterprise clients — delivering strict WCAG 2.2 AA accessibility, full PL/EN localization, top-tier performance, and dedicated project case-study pages.",
+      "solution": "Rebuilt the site on Astro 5 with typed Content Collections, strict TypeScript, Tailwind CSS v4, and a dual visual identity (Dark SDET & Light Enterprise). Added a full accessibility panel (font scaling, high contrast, dyslexia-friendly typography, 3-level motion controls), tracker-free functional cookies, and automated QA gates.",
+      "architecture": "Static Astro 5 build generating dedicated PL (/) and EN (/en/) routes with configurable base path for GitHub Pages, complete canonical/hreflang/JSON-LD metadata, and modular data layers. Progressive GSAP + Lenis motion enhancements strictly respect prefers-reduced-motion and user preferences.",
+      "highlights": [
+        "Authentic evolution story: hand-coded v1 (vanilla) & v2 (Bootstrap) without AI → v3 uniting years of coding experience with AI tools",
+        "Dual theme identity: Dark SDET (#0F172A / #10B981) and Light Enterprise (#F8FAFC / #2563EB)",
+        "WCAG 2.2 AA accessibility panel: font scaling, high contrast, dyslexia mode, forced link underlines, and 3-tier motion control",
+        "Typed Astro 5 Content Collections powering dedicated bilingual project detail pages with lightbox gallery and similar projects",
+        "Zero advertising trackers, click-to-load YouTube facades, and automated GitHub Pages deployment"
+      ],
+      "tech": [
+        "Astro 5",
+        "TypeScript",
+        "Tailwind CSS v4",
+        "GSAP",
+        "Lenis",
+        "WCAG 2.2 AA",
+        "GitHub Actions",
+        "GitHub Pages"
+      ],
+      "outcomes": [
+        "Fast static build with first-class bilingual SEO (sitemap, canonical, hreflang, JSON-LD)",
+        "Maintainable open-source showcase unifying QA, DevOps, AI, and academic engineering work"
+      ]
+    }
+  },
+  "images": [],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/Kacper-Barylowicz",
+    "demo": "https://malybaryl.github.io/Kacper-Barylowicz/"
+  }
+}

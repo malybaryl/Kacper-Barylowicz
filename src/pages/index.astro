@@ -1,12 +1,28 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HomePlaceholder from '../components/HomePlaceholder.astro';
+import Hero from '../components/sections/Hero.astro';
+import About from '../components/sections/About.astro';
+import Skills from '../components/sections/Skills.astro';
+import Experience from '../components/sections/Experience.astro';
+import Projects from '../components/sections/Projects.astro';
+import Education from '../components/sections/Education.astro';
+import Articles from '../components/sections/Articles.astro';
+import Certificates from '../components/sections/Certificates.astro';
 import Recommendations from '../components/sections/Recommendations.astro';
 import Contact from '../components/sections/Contact.astro';
+
+const locale = 'pl';
 ---
 
-<BaseLayout locale="pl" canonicalPath="/">
-  <HomePlaceholder locale="pl" excludeSections={['recommendations', 'contact']} />
-  <Recommendations locale="pl" />
-  <Contact locale="pl" />
+<BaseLayout locale={locale} canonicalPath="/">
+  <Hero locale={locale} />
+  <About locale={locale} />
+  <Skills locale={locale} />
+  <Experience locale={locale} />
+  <Projects locale={locale} />
+  <Education locale={locale} />
+  <Articles locale={locale} />
+  <Certificates locale={locale} />
+  <Recommendations locale={locale} />
+  <Contact locale={locale} />
 </BaseLayout>

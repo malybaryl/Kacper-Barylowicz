@@ -1,0 +1,76 @@
+{
+  "slug": "registered-vehicles-registry",
+  "order": 15,
+  "featured": false,
+  "category": "qa-engineering",
+  "startDate": "2023-09-07",
+  "updatedDate": "2023-10-22",
+  "tags": [
+    "c++",
+    "cli",
+    "crud",
+    "file-io"
+  ],
+  "title": {
+    "pl": "Rejestr Zarejestrowanych Pojazdów (C++ CLI)",
+    "en": "Registered Vehicles Registry (C++ CLI)"
+  },
+  "brief": {
+    "pl": "Konsolowa aplikacja C++ do zarządzania rejestrem pojazdów z pełnymi operacjami CRUD, wielokryterialnym filtrowaniem, utrwalaniem w plikach oraz eksportem zestawień.",
+    "en": "C++ command-line vehicle registry system featuring full CRUD operations, multi-criteria filtering, file persistence, and formatted text report export."
+  },
+  "description": {
+    "pl": {
+      "overview": "Rejestr Zarejestrowanych Pojazdów to projekt w języku C++ demonstrujący budowę przewidywalnego systemu CRUD działającego na plikach tekstowych — wraz z interaktywnym menu konsolowym, walidacją danych i pełną dokumentacją projektu.",
+      "challenge": "Zapewnienie spójnego zapisu, wyszukiwania i edycji rekordów bez użycia bazy danych SQL, przy zachowaniu odporności na niepoprawne dane wejściowe w terminalu.",
+      "solution": "Zaimplementowano uporządkowane struktury danych i operacje plikowe obsługujące dodawanie, edycję, usuwanie i filtrowanie pojazdów (po numerze rejestracyjnym, typie i właścicielu) oraz eksport czytelnych raportów do pliku wydruk.txt.",
+      "architecture": "Modularny program konsolowy C++ oparty na standardowej bibliotece STL (strumienie plików, kontenery, walidacja wejścia) z automatycznie wygenerowaną dokumentacją online.",
+      "highlights": [
+        "Pełny cykl CRUD (dodawanie, odczyt, edycja, usuwanie) na rekordach pojazdów",
+        "Wyszukiwanie i filtrowanie po numerze rejestracyjnym, typie pojazdu oraz właścicielu",
+        "Eksport sformatowanych zestawień do pliku tekstowego wydruk.txt",
+        "Dedykowana dokumentacja techniczna opublikowana na GitHub Pages"
+      ],
+      "tech": [
+        "C++",
+        "STL",
+        "CLI",
+        "File I/O",
+        "Documentation"
+      ],
+      "outcomes": [
+        "Przejrzysty, dobrze udokumentowany projekt C++ z publiczną dokumentacją na GitHub Pages",
+        "Solidne podstawy zarządzania pamięcią, struktur danych i operacji wejścia/wyjścia w C++"
+      ]
+    },
+    "en": {
+      "overview": "Registered Vehicles Registry is a C++ CLI application demonstrating a predictable text-file CRUD workflow — complete with an interactive menu, input validation, search filters, and published documentation.",
+      "challenge": "Maintaining reliable record persistence, editing, and querying over plain text files without a database engine while safely validating terminal user input.",
+      "solution": "Built structured data models and file-I/O routines supporting create, update, delete, and search operations (by license plate, vehicle type, or owner) plus formatted report export to wydruk.txt.",
+      "architecture": "Modular C++ console application leveraging the C++ Standard Library (file streams, containers, input sanitization) accompanied by generated online technical documentation.",
+      "highlights": [
+        "Full CRUD operations over persisted vehicle records",
+        "Filtering and search by registration plate, vehicle category, and owner",
+        "One-step formatted text report export to wydruk.txt",
+        "Dedicated technical documentation hosted on GitHub Pages"
+      ],
+      "tech": [
+        "C++",
+        "STL",
+        "CLI",
+        "File I/O",
+        "Documentation"
+      ],
+      "outcomes": [
+        "Delivered a clean, well-documented C++ CLI tool with public GitHub Pages docs",
+        "Built strong fundamentals in C++ data structures, file streams, and input validation"
+      ]
+    }
+  },
+  "images": [],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/RejestrZarejestrownychPojazdow",
+    "documentation": "https://malybaryl.github.io/RejestrZarejestrownychPojazdow/"
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "slug": "st-nicholas-day-drawing-program",
+  "order": 16,
+  "featured": false,
+  "category": "games-hacks",
+  "startDate": "2023-10-11",
+  "updatedDate": "2023-10-11",
+  "tags": [
+    "c++",
+    "cli",
+    "algorithms",
+    "console-app"
+  ],
+  "title": {
+    "pl": "Program do Losowania Mikołajkowego (C++ CLI)",
+    "en": "St. Nicholas Day Drawing Program (C++ CLI)"
+  },
+  "brief": {
+    "pl": "Konsolowe narzędzie C++ do losowania par prezentowych na Mikołajki i Święta z walidacją braku samolosowania (derangement) oraz losową kolejnością ujawniania wyników.",
+    "en": "C++ console utility for gift-exchange pair drawing with strict no-self-assignment validation (derangement) and randomized step-by-step reveal order."
+  },
+  "description": {
+    "pl": {
+      "overview": "St. Nicholas Day Drawing Program automatyzuje tradycyjne losowanie par prezentowych w grupach rodzinnych, szkolnych lub zespołowych. Narzędzie gwarantuje brak wylosowania samego siebie i prowadzi uczestników przez czytelny proces ujawniania par.",
+      "challenge": "Zapewnienie losowej permutacji bez punktów stałych (żaden uczestnik nie może wylosować samego siebie) oraz prywatnego odczytu wyników na jednym urządzeniu bez podglądania cudzych par.",
+      "solution": "Zaimplementowano w C++ algorytm losowania z walidacją ograniczeń oraz sekwencyjnym, losowym odsłanianiem wyniku dla każdej osoby z czyszczeniem ekranu pomiędzy kolejnymi uczestnikami.",
+      "architecture": "Lekka aplikacja konsolowa C++ oparta na bibliotece standardowej, wykorzystująca generator liczb pseudolosowych i krokowy przepływ interakcji w terminalu.",
+      "highlights": [
+        "Gwarancja braku przypisania uczestnika do samego siebie",
+        "Losowa kolejność wywoływania osób i sekwencyjne, prywatne wyświetlanie wyników",
+        "Prosty interfejs krok po kroku gotowy do użycia w dowolnej grupie"
+      ],
+      "tech": [
+        "C++",
+        "STL",
+        "CLI",
+        "Combinatorics / Derangement"
+      ],
+      "outcomes": [
+        "Praktyczne narzędzie konsolowe automatyzujące grupowe losowanie prezentów",
+        "Ćwiczenie algorytmów losowych i ergonomii aplikacji terminalowych w C++"
+      ]
+    },
+    "en": {
+      "overview": "St. Nicholas Day Drawing Program automates gift-exchange name drawing for families, classrooms, or teams. It guarantees zero self-matches and guides participants through a clean, private reveal session.",
+      "challenge": "Generating a valid random derangement (no participant assigned to themselves) while allowing everyone to privately view their match on a single shared terminal.",
+      "solution": "Implemented constraint-checked random pairing in C++ paired with a randomized, step-by-step reveal flow that clears screen output between participants.",
+      "architecture": "Lightweight C++ CLI executable built on the standard library with pseudo-random shuffling and interactive terminal prompts.",
+      "highlights": [
+        "Strict constraint validation preventing any participant from drawing themselves",
+        "Randomized reveal order with step-by-step private result display",
+        "Clear, minimal terminal workflow usable by any group size"
+      ],
+      "tech": [
+        "C++",
+        "STL",
+        "CLI",
+        "Combinatorics / Derangement"
+      ],
+      "outcomes": [
+        "Shipped a practical console utility for group gift exchanges",
+        "Practiced randomized algorithms and terminal UX ergonomics in C++"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/st-nicholas-day-drawing-program/application-screenshot-1.png",
+      "alt": {
+        "pl": "Ekran powitalny i wprowadzanie liczby uczestników w programie do losowania mikołajkowego",
+        "en": "Welcome screen and participant count prompt in St. Nicholas Day Drawing Program"
+      }
+    },
+    {
+      "src": "/img/projects/st-nicholas-day-drawing-program/application-screenshot-2.png",
+      "alt": {
+        "pl": "Wpisywanie imion uczestników przed rozpoczęciem losowania",
+        "en": "Entering participant names prior to generating gift pairs"
+      }
+    },
+    {
+      "src": "/img/projects/st-nicholas-day-drawing-program/application-screenshot-3.png",
+      "alt": {
+        "pl": "Potwierdzenie listy uczestników i start algorytmu losowania",
+        "en": "Participant list confirmation and pairing generation step"
+      }
+    },
+    {
+      "src": "/img/projects/st-nicholas-day-drawing-program/application-screenshot-4.png",
+      "alt": {
+        "pl": "Prywatne ujawnienie wylosowanej osoby dla kolejnego uczestnika",
+        "en": "Private step-by-step reveal of a drawn gift recipient"
+      }
+    },
+    {
+      "src": "/img/projects/st-nicholas-day-drawing-program/application-screenshot-5.png",
+      "alt": {
+        "pl": "Ekran zakończenia sesji losowania par prezentowych",
+        "en": "Completion screen at the end of the gift-exchange drawing session"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/StNicholasDayDrawingProgram"
+  }
+}

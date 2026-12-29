@@ -1,0 +1,98 @@
+{
+  "slug": "flappy-ai",
+  "order": 9,
+  "featured": false,
+  "category": "ai-automation",
+  "startDate": "2025-04-10",
+  "updatedDate": "2025-07-13",
+  "tags": [
+    "python",
+    "neat",
+    "pygame",
+    "neuroevolution",
+    "ai"
+  ],
+  "title": {
+    "pl": "FlappyAI (NEAT Neuroevolution)",
+    "en": "FlappyAI (NEAT Neuroevolution)"
+  },
+  "brief": {
+    "pl": "Implementacja Flappy Bird w Pythonie i Pygame ze sztuczną inteligencją opartą o algorytm ewolucyjny NEAT uczącą się sterowania poprzez funkcję fitness.",
+    "en": "Python and Pygame implementation of Flappy Bird powered by the NEAT neuroevolution algorithm, evolving neural controllers through a custom fitness function."
+  },
+  "description": {
+    "pl": {
+      "overview": "FlappyAI demonstruje działanie neuroewolucji NEAT (NeuroEvolution of Augmenting Topologies) w praktyce. Zamiast sztywno zakodowanej heurystyki, populacja sieci neuronowych sama uczy się optymalnego momentu skoku na podstawie danych sensorycznych w kolejnych pokoleniach.",
+      "challenge": "Zaprojektowanie minimalnego zestawu wejść sensorycznych oraz zbalansowanej funkcji fitness, aby sieci neuronowe szybko zbiegały do bezbłędnej strategii lotu bez nadmiernego rozrostu topologii.",
+      "solution": "Do sieci podawane są trzy kluczowe sygnały: wysokość ptaka, dystans do krawędzi górnej oraz dolnej najbliższej szczeliny między rurami. Funkcja fitness premiuje czas przetrwania i pokonane przeszkody, a karze kolizje. Konfiguracja pozwala przełączać się jednym parametrem między trybem manualnym i ewolucją AI.",
+      "architecture": "Modularny kod Python rozdzielający silnik gry (Pygame), pętlę ewolucyjną NEAT, konfigurację hiperparametrów (config/config.py) oraz zarządzanie zasobami graficznymi w izolowanym środowisku virtualenv.",
+      "highlights": [
+        "Ewolucja zarówno wag, jak i topologii sieci neuronowych przez algorytm NEAT",
+        "Wizualizacja na żywo całej populacji pokolenia i postępu uczenia w czasie rzeczywistym",
+        "Przełączanie między trybem gry ręcznej (AI=False) a treningiem AI (AI=True)",
+        "Czysta separacja logiki gry Pygame, modułu AI oraz konfiguracji parametrów"
+      ],
+      "tech": [
+        "Python",
+        "NEAT-Python",
+        "Pygame",
+        "Neuroevolution",
+        "Virtualenv"
+      ],
+      "outcomes": [
+        "Populacja już po kilku pokoleniach osiąga strategię zdolną do nieograniczonego omijania przeszkód",
+        "Przejrzysty projekt edukacyjny i demonstracyjny łączący uczenie maszynowe z symulacją 2D"
+      ]
+    },
+    "en": {
+      "overview": "FlappyAI demonstrates NEAT (NeuroEvolution of Augmenting Topologies) in action. Instead of hand-coded heuristics, a population of neural networks evolves optimal flap timing directly from sensory inputs across generations.",
+      "challenge": "Selecting a compact sensory input vector and tuning the fitness function so neural controllers converge rapidly without unnecessary network bloat.",
+      "solution": "Each network observes the bird's vertical position alongside relative distances to the top and bottom edges of the upcoming pipe gap. The fitness function rewards survival and cleared pipes while penalizing collisions, with a single config flag toggling manual play versus AI evolution.",
+      "architecture": "Modular Python codebase decoupling the Pygame simulation loop, NEAT population trainer, hyperparameter configuration (config/config.py), and sprite asset management inside a clean virtual environment.",
+      "highlights": [
+        "Evolves both neural weights and network topologies via NEAT",
+        "Real-time visualization of entire generations learning simultaneously",
+        "One-flag switch between manual play (AI=False) and NEAT training (AI=True)",
+        "Clean separation of Pygame engine, neuroevolution loop, and configuration"
+      ],
+      "tech": [
+        "Python",
+        "NEAT-Python",
+        "Pygame",
+        "Neuroevolution",
+        "Virtualenv"
+      ],
+      "outcomes": [
+        "Networks consistently converge within a few generations to effectively infinite survival runs",
+        "Clean hands-on showcase combining evolutionary AI with real-time 2D simulation"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/fappy-ai/game-screenshot-1.png",
+      "alt": {
+        "pl": "FlappyAI — populacja sieci neuronowych NEAT ucząca się omijania rur w Pygame",
+        "en": "FlappyAI — NEAT neural network population learning to clear pipes in Pygame"
+      }
+    },
+    {
+      "src": "/img/projects/fappy-ai/game-screenshot-2.png",
+      "alt": {
+        "pl": "FlappyAI — kolejne pokolenie agentów utrzymujących stabilną trajektorię lotu",
+        "en": "FlappyAI — later generation agents maintaining a stable flight trajectory"
+      }
+    },
+    {
+      "src": "/img/projects/fappy-ai/game-screenshot-3.png",
+      "alt": {
+        "pl": "FlappyAI — widok rozgrywki z licznikiem punktów i aktywnych osobników",
+        "en": "FlappyAI — gameplay screen showing score and active agent metrics"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/FlappyAI"
+  }
+}

@@ -1,0 +1,185 @@
+/* ==========================================================================
+   F12: Printable CV Stylesheet
+   Produces a crisp, ink-friendly 1-2 page CV layout on Ctrl+P / Cmd+P
+   regardless of whether Dark SDET or Light Enterprise is active.
+   ========================================================================== */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 13mm 14mm 13mm;
+  }
+
+  /* Force high-contrast white paper & dark ink tokens across all themes */
+  :root,
+  html,
+  html[data-theme='dark'],
+  html[data-theme='light'],
+  html[data-contrast='high'] {
+    --bg: #ffffff !important;
+    --bg-elevated: #ffffff !important;
+    --bg-subtle: #f8fafc !important;
+    --text: #111827 !important;
+    --text-muted: #374151 !important;
+    --accent: #111827 !important;
+    --accent-hover: #111827 !important;
+    --accent-contrast: #ffffff !important;
+    --border: #d1d5db !important;
+    --surface-glass: #ffffff !important;
+    color-scheme: light !important;
+    font-size: 100% !important;
+  }
+
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    font-size: 9.5pt !important;
+    line-height: 1.45 !important;
+    min-height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Hide interactive UI chrome, drawers, banners, media & decorative controls */
+  body > header,
+  body > footer,
+  nav,
+  .skip-link,
+  .no-print,
+  [data-print-hide],
+  #cookie-banner,
+  #a11y-panel,
+  #mobile-drawer,
+  [data-pipeline-rail],
+  [data-ambient-video],
+  video,
+  iframe,
+  [data-youtube-play],
+  [data-carousel-controls],
+  [data-carousel-dots],
+  [data-carousel-toggle],
+  [data-copy-email-btn],
+  #copy-email-toast,
+  [data-open-cookie-banner] {
+    display: none !important;
+  }
+
+  /* Restore semantic headers & footers inside articles/cards (overrides starter rules in global.css) */
+  main header,
+  article header {
+    display: block !important;
+  }
+
+  [data-recommendation-card] footer {
+    display: flex !important;
+  }
+
+  /* Clean typography scale for print */
+  h1 {
+    font-size: 18pt !important;
+    line-height: 1.15 !important;
+    color: #111827 !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  h2 {
+    font-size: 13pt !important;
+    line-height: 1.25 !important;
+    color: #111827 !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  h3 {
+    font-size: 10.5pt !important;
+    line-height: 1.3 !important;
+    color: #111827 !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  p,
+  li,
+  td,
+  th {
+    color: #1f2937 !important;
+  }
+
+  /* Tighten vertical rhythm to fit cleanly across 1-2 pages */
+  section {
+    padding-top: 10pt !important;
+    padding-bottom: 10pt !important;
+    border-color: #d1d5db !important;
+    background: #ffffff !important;
+  }
+
+  main {
+    display: block !important;
+  }
+
+  /* Keep cards, timeline entries, and quotes intact across page breaks */
+  article,
+  blockquote,
+  tr,
+  [data-recommendation-card],
+  [data-contact-card],
+  [data-deploy-finale],
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Expand recommendations carousel cleanly into a 2-column printable grid */
+  [data-recommendations-track] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8pt !important;
+    overflow: visible !important;
+    padding-bottom: 0 !important;
+  }
+
+  [data-recommendation-card] {
+    flex: initial !important;
+    padding: 8pt !important;
+    border: 0.75pt solid #d1d5db !important;
+    border-radius: 6pt !important;
+  }
+
+  /* Preserve clean links and show key external URLs without cluttering cards */
+  a {
+    color: #111827 !important;
+    text-decoration: none !important;
+  }
+
+  a[href^='http']:not([data-contact-card]):not(.print-no-url)::after {
+    content: ' (' attr(href) ')';
+    font-size: 8pt;
+    font-weight: 400;
+    color: #4b5563 !important;
+    word-break: break-all;
+  }
+
+  /* Compact tables (e.g. privacy policy cookie table) */
+  table {
+    min-width: 0 !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  th,
+  td {
+    border: 0.5pt solid #d1d5db !important;
+    padding: 4pt 6pt !important;
+    font-size: 8.5pt !important;
+  }
+}

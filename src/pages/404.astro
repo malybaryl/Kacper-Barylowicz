@@ -1,0 +1,325 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { NOT_FOUND_COPY } from '../data/notFound';
+import { getLocalePath, withBase } from '../utils/paths';
+
+const pl = NOT_FOUND_COPY.pl;
+const en = NOT_FOUND_COPY.en;
+
+const plHomeHref = getLocalePath('/', 'pl');
+const enHomeHref = getLocalePath('/', 'en');
+const sonarVideoSrc = withBase('/media/flow/404-sonar.mp4');
+---
+
+<BaseLayout
+  locale="pl"
+  title={pl.pageTitle}
+  description={pl.pageDescription}
+  canonicalPath="/404.html"
+>
+  <section
+    aria-labelledby="nf-heading"
+    class="relative isolate flex min-h-[calc(100dvh-10rem)] items-center justify-center overflow-hidden px-4 py-16 sm:px-6 lg:px-8"
+  >
+    <!-- Ambient Google Flow Sonar Video (hidden in reduced/off motion & high contrast) -->
+    <div
+      class="nf-ambient-layer pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      aria-hidden="true"
+    >
+      <video
+        id="sonar-404-video"
+        data-ambient-video
+        class="nf-sonar-video h-full w-full object-cover opacity-30"
+        data-src={sonarVideoSrc}
+        muted
+        loop
+        playsinline
+        preload="none"
+        tabindex="-1"
+      ></video>
+      <div class="nf-scrim absolute inset-0"></div>
+    </div>
+
+    <!-- Test Failed Assertion Card -->
+    <div
+      class="w-full max-w-3xl rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)]/95 p-6 shadow-2xl backdrop-blur-md sm:p-10"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span
+          class="nf-fail-badge inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-mono text-xs font-bold tracking-wide uppercase"
+        >
+          <span class="h-2 w-2 rounded-full bg-current" aria-hidden="true"></span>
+          {pl.statusBadge}
+        </span>
+
+        <span class="font-mono text-xs text-[var(--text-muted)]">
+          suite: portfolio-router.spec.ts
+        </span>
+      </div>
+
+      <h1
+        id="nf-heading"
+        class="mt-5 font-mono text-2xl leading-tight font-extrabold tracking-tight text-[var(--text)] sm:text-3xl"
+      >
+        {pl.heading}
+      </h1>
+
+      <p
+        data-nf-explanation
+        class="mt-3 text-sm leading-relaxed text-[var(--text-muted)] sm:text-base"
+      >
+        {pl.explanation}
+      </p>
+
+      <p
+        data-nf-fallback-hint
+        lang="en"
+        class="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]"
+      >
+        {pl.bilingualFallbackHint}
+      </p>
+
+      <!-- Compact Styled Stack Trace -->
+      <div
+        class="nf-terminal mt-6 overflow-x-auto rounded-2xl border border-[var(--border)] p-4 sm:p-5"
+        role="region"
+        aria-label={pl.stackLabel}
+        data-nf-stack-region
+      >
+        <p
+          data-nf-stack-label
+          class="mb-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+        >
+          {pl.stackLabel}
+        </p>
+        <pre class="font-mono text-xs leading-relaxed sm:text-[13px]"><code><span class="nf-err-line font-bold">FAIL</span>  <span class="text-[var(--text)]">src/router/resolveRoute.spec.ts</span>
+  <span class="nf-err-line font-bold">●</span> <span class="text-[var(--text)]">Portfolio Router › resolves requested path</span>
+
+    <span class="nf-ok-line">{pl.expectedLine}</span>
+    <span class="nf-err-line">{pl.receivedPrefix} (<span data-nf-path>/unknown-route</span>)</span>
+
+    <span class="text-[var(--text-muted)]">at resolveRoute (src/router/resolveRoute.ts:42:11)</span>
+    <span class="text-[var(--text-muted)]">at PortfolioPipeline.run (src/pipeline/stage.ts:08:04)</span>
+    <span class="text-[var(--text-muted)]">at BrowserNavigation.goto (anonymous:1:1)</span></code></pre>
+      </div>
+
+      <!-- Action Buttons (≥ 44x44 px) -->
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <a
+          id="nf-home-link"
+          href={plHomeHref}
+          class="touch-target inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-bold text-[var(--accent-contrast)] transition-colors hover:bg-[var(--accent-hover)]"
+        >
+          <svg
+            class="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m12 19-7-7 7-7"></path>
+            <path d="M19 12H5"></path>
+          </svg>
+          <span data-nf-home-label>{pl.homeCta}</span>
+        </a>
+
+        <button
+          id="nf-retry-btn"
+          type="button"
+          class="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-6 py-3 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+        >
+          <svg
+            class="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span data-nf-retry-label>{pl.retryCta}</span>
+        </button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf-scrim {
+    background: radial-gradient(
+      circle at 50% 40%,
+      color-mix(in srgb, var(--bg) 55%, transparent),
+      var(--bg) 82%
+    );
+  }
+
+  .nf-terminal {
+    background-color: var(--bg);
+  }
+
+  /* High-contrast error & expected tokens for both Dark SDET and Light Enterprise */
+  :global([data-theme='dark']) .nf-fail-badge {
+    border-color: rgba(248, 113, 113, 0.55);
+    background-color: rgba(127, 29, 29, 0.45);
+    color: #fca5a5;
+  }
+
+  :global([data-theme='light']) .nf-fail-badge {
+    border-color: rgba(185, 28, 28, 0.4);
+    background-color: #fef2f2;
+    color: #991b1b;
+  }
+
+  :global([data-theme='dark']) .nf-err-line {
+    color: #fca5a5;
+  }
+
+  :global([data-theme='light']) .nf-err-line {
+    color: #b91c1c;
+  }
+
+  :global([data-theme='dark']) .nf-ok-line {
+    color: #6ee7b7;
+  }
+
+  :global([data-theme='light']) .nf-ok-line {
+    color: #047857;
+  }
+
+  /* Hide ambient video & scrim in reduced/off motion and high contrast */
+  :global(html[data-motion='reduced']) .nf-ambient-layer,
+  :global(html[data-motion='off']) .nf-ambient-layer,
+  :global(html[data-contrast='high']) .nf-ambient-layer {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:not([data-motion='full'])) .nf-ambient-layer {
+      display: none !important;
+    }
+  }
+</style>
+
+<script
+  is:inline
+  define:vars={{
+    plCopy: pl,
+    enCopy: en,
+    plHomeHref,
+    enHomeHref,
+  }}
+>
+  (function () {
+    function readCookie(name) {
+      var match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+      if (!match) return null;
+      try {
+        return decodeURIComponent(match[1]);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // 1. Populate actual requested route safely via textContent
+    var pathEl = document.querySelector('[data-nf-path]');
+    if (pathEl) {
+      pathEl.textContent = window.location.pathname || '/unknown-route';
+    }
+
+    // 2. Detect preferred language (URL /en/ -> kb_lang cookie -> navigator.language)
+    var pathname = window.location.pathname || '';
+    var savedLang = readCookie('kb_lang');
+    var browserLang = (navigator.language || '').toLowerCase();
+    var resolvedLocale = 'pl';
+
+    if (/(?:^|\/)en(?:\/|$)/.test(pathname)) {
+      resolvedLocale = 'en';
+    } else if (savedLang === 'en' || savedLang === 'pl') {
+      resolvedLocale = savedLang;
+    } else if (browserLang && !browserLang.startsWith('pl')) {
+      resolvedLocale = 'en';
+    }
+
+    var activeCopy = resolvedLocale === 'en' ? enCopy : plCopy;
+    var activeHomeHref = resolvedLocale === 'en' ? enHomeHref : plHomeHref;
+
+    document.documentElement.lang = resolvedLocale;
+    document.title = activeCopy.pageTitle;
+    var metaDescEl = document.querySelector('meta[name="description"]');
+    if (metaDescEl) metaDescEl.setAttribute('content', activeCopy.pageDescription);
+
+    var explanationEl = document.querySelector('[data-nf-explanation]');
+    var fallbackHintEl = document.querySelector('[data-nf-fallback-hint]');
+    var stackLabelEl = document.querySelector('[data-nf-stack-label]');
+    var stackRegionEl = document.querySelector('[data-nf-stack-region]');
+    var retryLabelEl = document.querySelector('[data-nf-retry-label]');
+    var homeLabelEl = document.querySelector('[data-nf-home-label]');
+    var homeLinkEl = document.getElementById('nf-home-link');
+
+    if (explanationEl) explanationEl.textContent = activeCopy.explanation;
+    if (fallbackHintEl) fallbackHintEl.hidden = true;
+    if (stackLabelEl) stackLabelEl.textContent = activeCopy.stackLabel;
+    if (stackRegionEl) stackRegionEl.setAttribute('aria-label', activeCopy.stackLabel);
+    if (retryLabelEl) retryLabelEl.textContent = activeCopy.retryCta;
+    if (homeLabelEl) homeLabelEl.textContent = activeCopy.homeCta;
+    if (homeLinkEl) homeLinkEl.setAttribute('href', activeHomeHref);
+
+    // 3. Retry button reloads current route
+    var retryBtn = document.getElementById('nf-retry-btn');
+    if (retryBtn) {
+      retryBtn.addEventListener('click', function () {
+        window.location.reload();
+      });
+    }
+
+    // 4. Lazy-load & pause/resume ambient sonar video based on visibility, motion & high contrast
+    var video = document.getElementById('sonar-404-video');
+    if (video && video instanceof HTMLVideoElement) {
+      var isIntersecting = true;
+
+      function syncVideoPlayback() {
+        var root = document.documentElement;
+        var motionAllowed = root.dataset.motion === 'full';
+        var contrastNormal = root.dataset.contrast !== 'high';
+
+        if (isIntersecting && motionAllowed && contrastNormal) {
+          if (!video.getAttribute('src') && video.dataset.src) {
+            video.src = video.dataset.src;
+          }
+          var playPromise = video.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(function () {
+              // Ignore autoplay block gracefully
+            });
+          }
+        } else {
+          video.pause();
+        }
+      }
+
+      if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              isIntersecting = entry.isIntersecting;
+              syncVideoPlayback();
+            });
+          },
+          { threshold: 0.05 }
+        );
+        observer.observe(video);
+      }
+
+      window.addEventListener('kb:motion-change', syncVideoPlayback);
+      window.addEventListener('kb:a11y-change', syncVideoPlayback);
+      syncVideoPlayback();
+    }
+  })();
+</script>

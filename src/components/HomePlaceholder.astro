@@ -4,9 +4,10 @@ import { getLocalePath, type Locale } from '../utils/paths';
 
 interface Props {
   locale: Locale;
+  excludeSections?: string[];
 }
 
-const { locale } = Astro.props;
+const { locale, excludeSections = [] } = Astro.props;
 const t = getUi(locale);
 
 const placeholderSections = [
@@ -17,7 +18,7 @@ const placeholderSections = [
   { id: 'education', ...t.home.sections.education },
   { id: 'recommendations', ...t.home.sections.recommendations },
   { id: 'contact', ...t.home.sections.contact },
-];
+].filter((section) => !excludeSections.includes(section.id));
 ---
 
 <!-- Hero Section Placeholder (full Hero in PR #2) -->

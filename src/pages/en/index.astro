@@ -1,8 +1,12 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import HomePlaceholder from '../../components/HomePlaceholder.astro';
+import Recommendations from '../../components/sections/Recommendations.astro';
+import Contact from '../../components/sections/Contact.astro';
 ---
 
 <BaseLayout locale="en" canonicalPath="/">
-  <HomePlaceholder locale="en" />
+  <HomePlaceholder locale="en" excludeSections={['recommendations', 'contact']} />
+  <Recommendations locale="en" />
+  <Contact locale="en" />
 </BaseLayout>

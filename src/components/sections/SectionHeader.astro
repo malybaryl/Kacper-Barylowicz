@@ -1,0 +1,44 @@
+---
+interface Props {
+  stageNumber: string;
+  stageSlug: string;
+  title: string;
+  subtitle?: string;
+  headingId?: string;
+}
+
+const { stageNumber, stageSlug, title, subtitle, headingId } = Astro.props;
+---
+
+<header class="mb-8 flex flex-col gap-3 sm:mb-10 lg:flex-row lg:items-end lg:justify-between">
+  <div class="min-w-0 space-y-2.5">
+    <div
+      class="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-semibold tracking-wide text-[var(--text)]"
+    >
+      <span class="h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
+      <span class="text-[var(--accent)]">{stageNumber}</span>
+      <span class="text-[var(--text-muted)]" aria-hidden="true">/</span>
+      <span>{stageSlug}</span>
+    </div>
+
+    <h2 id={headingId} class="text-[var(--text)]">
+      {title}
+    </h2>
+
+    {
+      subtitle && (
+        <p class="max-w-3xl text-base leading-relaxed text-[var(--text-muted)]">
+          {subtitle}
+        </p>
+      )
+    }
+  </div>
+
+  {
+    Astro.slots.has('aside') && (
+      <div class="shrink-0">
+        <slot name="aside" />
+      </div>
+    )
+  }
+</header>

@@ -1,0 +1,95 @@
+{
+  "slug": "windy-weather",
+  "order": 13,
+  "featured": false,
+  "category": "games-hacks",
+  "startDate": "2024-09-08",
+  "updatedDate": "2024-09-11",
+  "tags": [
+    "html",
+    "css",
+    "javascript",
+    "pixel-art",
+    "web-game"
+  ],
+  "title": {
+    "pl": "Windy Weather",
+    "en": "Windy Weather"
+  },
+  "brief": {
+    "pl": "Przeglądarkowy endless runner w estetyce pixel-art napisany w czystym HTML, CSS i JavaScript — z warstwowym tłem parallax, responsywnym sterowaniem i walką o najlepszy wynik.",
+    "en": "Browser-based pixel-art endless runner written in pure HTML, CSS, and JavaScript featuring layered parallax backgrounds, responsive controls, and high-score chasing."
+  },
+  "description": {
+    "pl": {
+      "overview": "Windy Weather to lekka gra przeglądarkowa typu endless runner stworzona w czystym HTML, CSS i JavaScript bez zewnętrznych silników. Gracz biegnie przez wietrzne miasto, omija przeszkody i zbiera punkty w klasycznej pętli arcade.",
+      "challenge": "Uzyskanie płynnej animacji wielowarstwowego tła (parallax), precyzyjnej detekcji kolizji i natychmiastowej reakcji na wejście gracza bezpośrednio w przeglądarce bez frameworków.",
+      "solution": "Zaimplementowano lekką pętlę gry opartą o requestAnimationFrame, warstwowe przewijanie tła w stylu pixel-art oraz zoptymalizowane sprawdzanie kolizji. Gra działa bezpośrednio w przeglądarce i jest dostępna na itch.io.",
+      "architecture": "Statyczna aplikacja webowa w czystym JavaScript, HTML5 i CSS obsługująca pętlę renderowania, generowanie przeszkód, zliczanie punktów oraz obsługę klawiatury.",
+      "highlights": [
+        "100% czysty HTML, CSS i Vanilla JavaScript — zero zewnętrznych silników i zależności",
+        "Warstwowe tło pixel-art z efektem głębi i dynamiczną pętlą rozgrywki",
+        "Natychmiastowe uruchamianie w przeglądarce na platformie itch.io"
+      ],
+      "tech": [
+        "HTML5",
+        "CSS3",
+        "Vanilla JavaScript",
+        "Pixel Art"
+      ],
+      "outcomes": [
+        "Kompaktowa, grywalna produkcja webowa opublikowana na itch.io",
+        "Szybka realizacja od pomysłu do publikacji w zaledwie kilka dni"
+      ]
+    },
+    "en": {
+      "overview": "Windy Weather is a lightweight browser endless runner built in pure HTML, CSS, and Vanilla JavaScript with zero external game engines. Players sprint through a gusty pixel-art city, dodging hazards and chasing high scores.",
+      "challenge": "Delivering smooth multi-layer parallax scrolling, accurate hitbox checks, and crisp input latency directly inside the browser without relying on a framework.",
+      "solution": "Implemented a compact requestAnimationFrame loop, layered pixel-art scenery, and responsive obstacle spawning. Published directly to itch.io for instant browser play.",
+      "architecture": "Static web game in Vanilla JavaScript, HTML5, and CSS handling the render loop, obstacle pool, scoring system, and keyboard input.",
+      "highlights": [
+        "Pure HTML, CSS, and Vanilla JavaScript with zero external dependencies",
+        "Layered pixel-art parallax backdrop with tight arcade pacing",
+        "Instant play directly in any modern browser on itch.io"
+      ],
+      "tech": [
+        "HTML5",
+        "CSS3",
+        "Vanilla JavaScript",
+        "Pixel Art"
+      ],
+      "outcomes": [
+        "Published a compact, playable browser arcade game on itch.io",
+        "Shipped from concept to release in just a few days"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/windy-weather/game-logo.png",
+      "alt": {
+        "pl": "Logo przeglądarkowej gry pixel-art Windy Weather",
+        "en": "Windy Weather pixel-art browser game logo"
+      }
+    },
+    {
+      "src": "/img/projects/windy-weather/game-screenshot-1.png",
+      "alt": {
+        "pl": "Windy Weather — rozgrywka na tle warstwowej panoramy miasta",
+        "en": "Windy Weather — gameplay across the layered pixel-art city skyline"
+      }
+    },
+    {
+      "src": "/img/projects/windy-weather/game-screenshot-2.png",
+      "alt": {
+        "pl": "Windy Weather — omijanie przeszkód i ekran punktacji",
+        "en": "Windy Weather — obstacle dodging and scoring HUD"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/windy-weather",
+    "itchio": "https://sipmleecodee.itch.io/windy-weather"
+  }
+}

@@ -4,7 +4,10 @@ import Hero from '../components/sections/Hero.astro';
 import About from '../components/sections/About.astro';
 import Skills from '../components/sections/Skills.astro';
 import Experience from '../components/sections/Experience.astro';
+import Projects from '../components/sections/Projects.astro';
 import Education from '../components/sections/Education.astro';
+import Articles from '../components/sections/Articles.astro';
+import Certificates from '../components/sections/Certificates.astro';
 import PlaceholderSection from '../components/sections/PlaceholderSection.astro';
 import { getUi } from '../i18n/ui';
 
@@ -17,15 +20,10 @@ const { placeholders } = getUi(locale).home;
   <About locale={locale} />
   <Skills locale={locale} />
   <Experience locale={locale} />
-  <PlaceholderSection
-    id="projects"
-    stageNumber={placeholders.projects.stageNumber}
-    stageSlug={placeholders.projects.stageSlug}
-    title={placeholders.projects.title}
-    placeholder={placeholders.projects.placeholder}
-    badgeText={placeholders.comingSoonBadge}
-  />
+  <Projects locale={locale} />
   <Education locale={locale} />
+  <Articles locale={locale} />
+  <Certificates locale={locale} />
   <PlaceholderSection
     id="recommendations"
     stageNumber={placeholders.recommendations.stageNumber}

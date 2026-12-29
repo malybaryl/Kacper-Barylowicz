@@ -1,0 +1,92 @@
+{
+  "slug": "snake",
+  "order": 14,
+  "featured": false,
+  "category": "games-hacks",
+  "startDate": "2024-06-12",
+  "updatedDate": "2025-01-24",
+  "tags": [
+    "python",
+    "customtkinter",
+    "tkinter",
+    "desktop-app",
+    "game"
+  ],
+  "title": {
+    "pl": "Snake (Python + CustomTkinter)",
+    "en": "Snake (Python + CustomTkinter)"
+  },
+  "brief": {
+    "pl": "Nowoczesna interpretacja klasycznej gry Snake w Pythonie z interfejsem CustomTkinter, kilkoma poziomami trudności i stabilną pętlą zdarzeń.",
+    "en": "Modern Python take on the classic Snake arcade game built with CustomTkinter, featuring selectable difficulty levels and a crisp, reliable event loop."
+  },
+  "description": {
+    "pl": {
+      "overview": "Odświeżona desktopowa implementacja kultowego Snake'a łącząca minimalistyczny, nowoczesny interfejs CustomTkinter z responsywnym sterowaniem i kilkoma poziomami prędkości.",
+      "challenge": "Zapewnienie płynnego rysowania na płótnie Tkinter oraz zapobieganie błędom kolizji przy bardzo szybkim wciskaniu dwóch klawiszy kierunku w obrębie jednego kroku gry.",
+      "solution": "Wdrożono buforowanie kierunku ruchu w ramach pojedynczego tyknięcia zegara, czytelne plansze i ekran wyboru trudności w CustomTkinter, gwarantując przewidywalne zachowanie na Windows, macOS i Linux.",
+      "architecture": "Aplikacja Python oparta o CustomTkinter/Tkinter rozdzielająca konfigurację trudności, stan planszy, pętlę czasową oraz renderowanie interfejsu.",
+      "highlights": [
+        "Nowoczesny, czytelny interfejs desktopowy w CustomTkinter",
+        "Wiele poziomów trudności regulujących tempo rozgrywki",
+        "Stabilna obsługa wejścia eliminująca przypadkowe samokolizje przy szybkich zwrotach"
+      ],
+      "tech": [
+        "Python",
+        "CustomTkinter",
+        "Tkinter"
+      ],
+      "outcomes": [
+        "Lekka, wieloplatformowa gra desktopowa gotowa do uruchomienia bez ciężkich bibliotek graficznych",
+        "Praktyczne dopracowanie obsługi zdarzeń klawiatury i pętli czasowej w GUI Pythona"
+      ]
+    },
+    "en": {
+      "overview": "A modernized desktop rendition of the timeless Snake arcade formula pairing a clean CustomTkinter interface with responsive keyboard handling and multiple speed tiers.",
+      "challenge": "Delivering smooth canvas updates in Tkinter while preventing accidental self-collision bugs caused by rapid double-key direction presses within a single game tick.",
+      "solution": "Implemented single-tick input locking alongside a polished CustomTkinter difficulty menu and crisp board rendering that runs smoothly across Windows, macOS, and Linux.",
+      "architecture": "Python application using CustomTkinter/Tkinter separating difficulty presets, grid state logic, tick scheduler, and UI rendering.",
+      "highlights": [
+        "Clean, modern desktop UI built with CustomTkinter",
+        "Multiple selectable difficulty speeds for casual or fast-paced runs",
+        "Reliable tick-locked input handling preventing rapid-turn glitches"
+      ],
+      "tech": [
+        "Python",
+        "CustomTkinter",
+        "Tkinter"
+      ],
+      "outcomes": [
+        "Lightweight cross-platform desktop game requiring minimal dependencies",
+        "Refined event-loop timing and keyboard input safety in Python GUIs"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/snake/game-logo.png",
+      "alt": {
+        "pl": "Logo gry desktopowej Snake w Pythonie",
+        "en": "Python Snake desktop game logo"
+      }
+    },
+    {
+      "src": "/img/projects/snake/game-screenshot-1.png",
+      "alt": {
+        "pl": "Snake — ekran menu głównego z wyborem poziomu trudności w CustomTkinter",
+        "en": "Snake — CustomTkinter main menu with difficulty selection"
+      }
+    },
+    {
+      "src": "/img/projects/snake/game-screenshot-2.png",
+      "alt": {
+        "pl": "Snake — widok planszy gry podczas rozgrywki z licznikiem punktów",
+        "en": "Snake — active game board with live score counter"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/Snake"
+  }
+}

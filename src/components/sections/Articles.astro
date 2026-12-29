@@ -1,0 +1,120 @@
+---
+import { ARTICLES } from '../../data/articles';
+import type { Locale } from '../../utils/paths';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+const copy =
+  locale === 'pl'
+    ? {
+        badge: 'Publikacje techniczne',
+        heading: 'Artykuły',
+        subtitle:
+          'Praktyczne teksty o bezpieczeństwie serwerów Linux/VPS, utrzymaniu infrastruktury self-hosted oraz architekturze biznesowych agentów AI — opublikowane na blogu Devesol.',
+        readArticle: 'Czytaj artykuł',
+        externalNote: 'otwiera w nowej karcie',
+      }
+    : {
+        badge: 'Technical Writing',
+        heading: 'Articles',
+        subtitle:
+          'Practical deep-dives into Linux/VPS hardening, maintaining self-hosted infrastructure, and business AI chatbot architecture — published on the Devesol blog.',
+        readArticle: 'Read article',
+        externalNote: 'opens in a new tab',
+      };
+---
+
+<section
+  id="articles"
+  class="border-b border-[var(--border)] bg-[var(--bg-subtle)]/35 py-16 sm:py-24"
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="max-w-3xl space-y-3">
+      <span
+        class="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-semibold text-[var(--accent)]"
+      >
+        <span class="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
+        {copy.badge}
+      </span>
+      <h2 class="text-[var(--text)]">{copy.heading}</h2>
+      <p class="text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+        {copy.subtitle}
+      </p>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {
+        ARTICLES.map((article, idx) => (
+          <article class="group flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 transition-transform duration-200 hover:-translate-y-1 hover:border-[var(--accent)]">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                <span class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--accent)]">
+                  {article.topic[locale]}
+                </span>
+                <span class="text-[var(--text-muted)]">
+                  {String(idx + 1).padStart(2, '0')} · {article.publisher}
+                </span>
+              </div>
+
+              <h3 class="mt-4 text-lg font-bold leading-snug text-[var(--text)]">
+                <a
+                  href={article.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="transition-colors hover:text-[var(--accent)]"
+                >
+                  {article.title[locale]}
+                  <span class="sr-only"> ({copy.externalNote})</span>
+                </a>
+              </h3>
+
+              <p class="mt-3 text-sm leading-relaxed text-[var(--text-muted)]">
+                {article.summary[locale]}
+              </p>
+
+              <div class="mt-4 flex flex-wrap gap-1.5">
+                {article.tags.map((tag) => (
+                  <span class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div class="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-4">
+              <span class="font-mono text-[11px] text-[var(--text-muted)]">
+                {article.languageNote[locale]}
+              </span>
+              <a
+                href={article.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="touch-target inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-[var(--accent)] transition-opacity hover:opacity-85"
+              >
+                <span>{copy.readArticle}</span>
+                <span class="sr-only">({copy.externalNote})</span>
+                <svg
+                  class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 17 17 7" />
+                  <path d="M7 7h10v10" />
+                </svg>
+              </a>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

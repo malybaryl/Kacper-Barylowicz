@@ -1,0 +1,91 @@
+export interface ArticleItem {
+  id: string;
+  url: string;
+  publisher: string;
+  topic: {
+    pl: string;
+    en: string;
+  };
+  title: {
+    pl: string;
+    en: string;
+  };
+  summary: {
+    pl: string;
+    en: string;
+  };
+  tags: string[];
+  languageNote: {
+    pl: string;
+    en: string;
+  };
+}
+
+export const ARTICLES: readonly ArticleItem[] = [
+  {
+    id: 'vps-ddos-port-scanning',
+    url: 'https://devesol.pl/atak-ddos-i-skanowanie-portow-jak-realnie-zabezpieczyc-swoj-serwer-vps/',
+    publisher: 'Devesol Blog',
+    topic: {
+      pl: 'Bezpieczeństwo Linux & VPS',
+      en: 'Linux & VPS Security',
+    },
+    title: {
+      pl: 'Atak DDoS i skanowanie portów — jak realnie zabezpieczyć swój serwer VPS?',
+      en: 'DDoS Attacks & Port Scanning — How to Practically Harden Your VPS Server',
+    },
+    summary: {
+      pl: 'Praktyczny przewodnik po zabezpieczaniu serwerów Linux przed automatycznym skanowaniem portów i atakami brute-force: utwardzanie SSH, zapora ogniowa, Fail2ban oraz monitorowanie ruchu sieciowego.',
+      en: 'A practical guide to hardening Linux VPS servers against automated port scanning and brute-force attacks: SSH hardening, firewall baselines, Fail2ban rules, and traffic monitoring.',
+    },
+    tags: ['Linux', 'VPS', 'SSH', 'Fail2ban', 'Security'],
+    languageNote: {
+      pl: 'Artykuł w języku polskim',
+      en: 'Published in Polish',
+    },
+  },
+  {
+    id: 'self-hosted-updates',
+    url: 'https://devesol.pl/dlaczego-regularne-aktualizacje-narzedzi-self-hosted-to-nie-opcja-a-koniecznosc/',
+    publisher: 'Devesol Blog',
+    topic: {
+      pl: 'DevOps & Self-Hosted',
+      en: 'DevOps & Self-Hosted',
+    },
+    title: {
+      pl: 'Dlaczego regularne aktualizacje narzędzi self-hosted to nie opcja, a konieczność?',
+      en: 'Why Regular Updates of Self-Hosted Tools Are Mandatory, Not Optional',
+    },
+    summary: {
+      pl: 'O utrzymaniu produkcyjnych usług self-hosted: ryzyko niezałatanych podatności CVE, bezpieczne strategie aktualizacji kontenerów Docker, kopie zapasowe przed wdrożeniem i minimalizacja przestojów.',
+      en: 'On maintaining production self-hosted stacks: unpatched CVE risks, safe Docker upgrade strategies, pre-update encrypted backups, and minimizing operational downtime.',
+    },
+    tags: ['Self-Hosted', 'Docker', 'Patching', 'Backups', 'DevOps'],
+    languageNote: {
+      pl: 'Artykuł w języku polskim',
+      en: 'Published in Polish',
+    },
+  },
+  {
+    id: 'business-ai-chatbot',
+    url: 'https://devesol.pl/chatbot-dla-firmy-co-to-jest-jak-dziala-i-co-siedzi-w-jego-srodku/',
+    publisher: 'Devesol Blog',
+    topic: {
+      pl: 'AI & Automatyzacja',
+      en: 'AI & Automation',
+    },
+    title: {
+      pl: 'Chatbot dla firmy — co to jest, jak działa i co siedzi w jego środku?',
+      en: 'Business AI Chatbots — What They Are, How They Work, and What Runs Under the Hood',
+    },
+    summary: {
+      pl: 'Rozłożenie na czynniki pierwsze nowoczesnych chatbotów i agentów AI dla biznesu: integracja z bazą wiedzy (RAG), orkiestracja przepływów, połączenia z CRM i realne ograniczenia modeli LLM.',
+      en: 'An architectural breakdown of modern business AI chatbots and agents: knowledge-base retrieval (RAG), workflow orchestration, CRM integrations, and practical LLM guardrails.',
+    },
+    tags: ['AI Agents', 'LLM', 'RAG', 'Automation', 'Architecture'],
+    languageNote: {
+      pl: 'Artykuł w języku polskim',
+      en: 'Published in Polish',
+    },
+  },
+] as const;

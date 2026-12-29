@@ -1,0 +1,488 @@
+---
+import { getCollection } from 'astro:content';
+import { getLocalePath, withBase, type Locale } from '../../utils/paths';
+import {
+  formatProjectDate,
+  PROJECT_CATEGORY_LABELS,
+  sortProjects,
+  type ProjectCategory,
+} from '../../utils/projects';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const allProjects = sortProjects(await getCollection('projects'));
+const categoryLabels = PROJECT_CATEGORY_LABELS[locale];
+
+const categories: Array<'all' | ProjectCategory> = [
+  'all',
+  'qa-engineering',
+  'ai-automation',
+  'games-hacks',
+];
+
+const categoryCounts: Record<'all' | ProjectCategory, number> = {
+  all: allProjects.length,
+  'qa-engineering': allProjects.filter((p) => p.data.category === 'qa-engineering').length,
+  'ai-automation': allProjects.filter((p) => p.data.category === 'ai-automation').length,
+  'games-hacks': allProjects.filter((p) => p.data.category === 'games-hacks').length,
+};
+
+const copy =
+  locale === 'pl'
+    ? {
+        stageBadge: '05 / e2e',
+        heading: 'Projekty',
+        subtitle:
+          'Wybrane realizacje z obszaru inżynierii jakości, systemów AI i automatyzacji, architektury backendowej oraz projektów konkursowych i gier.',
+        filterAriaLabel: 'Filtruj projekty według kategorii',
+        featuredBadge: 'Wyróżniony',
+        ndaVideoBadge: 'NDA · Wizualizacja',
+        architectureBadge: 'Diagram architektury',
+        viewDetails: 'Zobacz case study',
+        showingTemplate: 'Wyświetlane projekty: {count} z {total}',
+        emptyState: 'Brak projektów w wybranej kategorii.',
+      }
+    : {
+        stageBadge: '05 / e2e',
+        heading: 'Projects',
+        subtitle:
+          'Selected engineering work spanning QA & software engineering, AI automation platforms, backend architecture, hackathons, and game jams.',
+        filterAriaLabel: 'Filter projects by category',
+        featuredBadge: 'Featured',
+        ndaVideoBadge: 'NDA · Ambient Visual',
+        architectureBadge: 'Architecture Diagram',
+        viewDetails: 'View case study',
+        showingTemplate: 'Showing {count} of {total} projects',
+        emptyState: 'No projects found in this category.',
+      };
+---
+
+<section
+  id="projects"
+  data-pipeline-stage="e2e"
+  class="border-b border-[var(--border)] bg-[var(--bg)] py-16 sm:py-24"
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <!-- Section Header -->
+    <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div class="max-w-3xl space-y-3">
+        <span
+          class="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-semibold text-[var(--accent)]"
+        >
+          <span class="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
+          {copy.stageBadge}
+        </span>
+        <h2 class="text-[var(--text)]">{copy.heading}</h2>
+        <p class="text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+          {copy.subtitle}
+        </p>
+      </div>
+
+      <p
+        class="font-mono text-xs text-[var(--text-muted)]"
+        data-projects-live-count
+        aria-live="polite"
+      >
+        {
+          copy.showingTemplate
+            .replace('{count}', String(allProjects.length))
+            .replace('{total}', String(allProjects.length))
+        }
+      </p>
+    </div>
+
+    <!-- Category Filter Pills -->
+    <div
+      class="mt-8 flex flex-wrap gap-2.5"
+      role="group"
+      aria-label={copy.filterAriaLabel}
+      data-project-filters
+      data-showing-template={copy.showingTemplate}
+      data-total-count={String(allProjects.length)}
+    >
+      {
+        categories.map((cat) => {
+          const isAll = cat === 'all';
+          return (
+            <button
+              type="button"
+              data-filter-btn={cat}
+              aria-pressed={isAll ? 'true' : 'false'}
+              class:list={[
+                'project-filter-pill touch-target inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-transform duration-200 hover:-translate-y-0.5',
+                isAll
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
+                  : 'border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] hover:border-[var(--accent)]',
+              ]}
+            >
+              <span>{categoryLabels[cat]}</span>
+              <span
+                class:list={[
+                  'rounded-md px-1.5 py-0.5 font-mono text-xs',
+                  isAll
+                    ? 'border border-current/25 text-[var(--accent-contrast)]'
+                    : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
+                ]}
+                data-filter-count
+              >
+                {categoryCounts[cat]}
+              </span>
+            </button>
+          );
+        })
+      }
+    </div>
+
+    <!-- Projects Wrapper & Track (CSS Grid by default; ready for PR #5 desktop horizontal scroll) -->
+    <div class="mt-10" data-projects-wrapper>
+      <div
+        class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+        data-projects-track
+      >
+        {
+          allProjects.map((project) => {
+            const { data } = project;
+            const detailUrl = getLocalePath(`/projects/${data.slug}/`, locale);
+            const coverImage = data.images[0];
+            const topTags = data.tags.slice(0, 4);
+            const extraTagCount = Math.max(0, data.tags.length - topTags.length);
+            const updatedLabel = formatProjectDate(data.updatedDate, locale);
+
+            return (
+              <article
+                data-project-card
+                data-category={data.category}
+                class="project-card group flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] transition-transform duration-200 hover:-translate-y-1 hover:border-[var(--accent)]"
+              >
+                <a
+                  href={detailUrl}
+                  class="flex h-full flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-inset"
+                >
+                  <!-- Media Preview -->
+                  <div class="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg-subtle)]">
+                    {data.video ? (
+                      <div class="relative h-full w-full bg-[var(--bg)]">
+                        <video
+                          data-ambient-video
+                          class="ambient-video h-full w-full object-cover"
+                          muted
+                          loop
+                          playsinline
+                          preload="none"
+                          aria-hidden="true"
+                          tabindex="-1"
+                        >
+                          <source data-src={withBase(data.video.src)} type="video/mp4" />
+                        </video>
+                        <div
+                          class="ambient-video-fallback hidden h-full w-full flex-col items-center justify-center gap-2 bg-[var(--bg-subtle)] p-6 text-center"
+                          aria-hidden="true"
+                        >
+                          <span class="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-semibold text-[var(--accent)]">
+                            TMS · MES · CI/CD
+                          </span>
+                          <span class="font-mono text-xs text-[var(--text-muted)]">
+                            {copy.ndaVideoBadge}
+                          </span>
+                        </div>
+                      </div>
+                    ) : coverImage ? (
+                      <img
+                        src={withBase(coverImage.src)}
+                        alt={coverImage.alt[locale]}
+                        loading="lazy"
+                        decoding="async"
+                        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div
+                        class="flex h-full w-full flex-col justify-between bg-[var(--bg)] p-5"
+                        aria-hidden="true"
+                      >
+                        <div class="flex items-center justify-between font-mono text-xs text-[var(--text-muted)]">
+                          <span>/{data.slug}</span>
+                          <span class="text-[var(--accent)]">&lt;/&gt;</span>
+                        </div>
+                        <div class="space-y-1.5">
+                          <div class="h-1.5 w-16 rounded-full bg-[var(--accent)] opacity-80" />
+                          <p class="font-mono text-sm font-bold text-[var(--text)]">
+                            {data.description[locale].tech.slice(0, 3).join(' · ')}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    <!-- Top Overlay Badges -->
+                    <div class="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+                      <span class="rounded-lg border border-[var(--border)] bg-[var(--surface-glass)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--text)] backdrop-blur-sm">
+                        {categoryLabels[data.category]}
+                      </span>
+
+                      {data.featured && (
+                        <span class="rounded-lg bg-[var(--accent)] px-2.5 py-1 font-mono text-[11px] font-bold text-[var(--accent-contrast)] shadow-sm">
+                          ★ {copy.featuredBadge}
+                        </span>
+                      )}
+                    </div>
+
+                    {data.showThesisDiagram && (
+                      <span class="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-[var(--border)] bg-[var(--surface-glass)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--accent)] backdrop-blur-sm">
+                        {copy.architectureBadge}
+                      </span>
+                    )}
+                  </div>
+
+                  <!-- Card Body -->
+                  <div class="flex flex-1 flex-col p-5">
+                    <div class="flex items-center justify-between gap-2 font-mono text-xs text-[var(--text-muted)]">
+                      <span>{updatedLabel}</span>
+                      <span>#{String(data.order).padStart(2, '0')}</span>
+                    </div>
+
+                    <h3 class="mt-2 text-lg font-bold leading-snug text-[var(--text)] transition-colors group-hover:text-[var(--accent)]">
+                      {data.title[locale]}
+                    </h3>
+
+                    <p class="mt-2.5 flex-1 text-sm leading-relaxed text-[var(--text-muted)]">
+                      {data.brief[locale]}
+                    </p>
+
+                    <!-- Tag Pills -->
+                    <div class="mt-4 flex flex-wrap gap-1.5">
+                      {topTags.map((tag) => (
+                        <span class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                          {tag}
+                        </span>
+                      ))}
+                      {extraTagCount > 0 && (
+                        <span class="rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--text)]">
+                          +{extraTagCount}
+                        </span>
+                      )}
+                    </div>
+
+                    <!-- Footer CTA -->
+                    <div class="mt-5 flex items-center justify-between border-t border-[var(--border)] pt-3.5 text-sm font-semibold text-[var(--accent)]">
+                      <span>{copy.viewDetails}</span>
+                      <svg
+                        class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" />
+                      </svg>
+                    </div>
+                  </div>
+                </a>
+              </article>
+            );
+          })
+        }
+      </div>
+
+      <p
+        class="mt-8 hidden rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 text-center text-sm text-[var(--text-muted)]"
+        data-projects-empty
+      >
+        {copy.emptyState}
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Hide ambient video and show clean static fallback when motion is reduced/off or contrast is high */
+  :global(html[data-motion="reduced"]) .ambient-video,
+  :global(html[data-motion="off"]) .ambient-video,
+  :global(html[data-contrast="high"]) .ambient-video {
+    display: none;
+  }
+
+  :global(html[data-motion="reduced"]) .ambient-video-fallback,
+  :global(html[data-motion="off"]) .ambient-video-fallback,
+  :global(html[data-contrast="high"]) .ambient-video-fallback {
+    display: flex;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:not([data-motion="full"])) .ambient-video {
+      display: none;
+    }
+
+    :global(html:not([data-motion="full"])) .ambient-video-fallback {
+      display: flex;
+    }
+  }
+</style>
+
+<script>
+  function initProjectsSection() {
+    const filterContainer = document.querySelector<HTMLElement>('[data-project-filters]');
+    const track = document.querySelector<HTMLElement>('[data-projects-track]');
+    const liveCountEl = document.querySelector<HTMLElement>('[data-projects-live-count]');
+    const emptyEl = document.querySelector<HTMLElement>('[data-projects-empty]');
+
+    if (filterContainer && track) {
+      const buttons = Array.from(
+        filterContainer.querySelectorAll<HTMLButtonElement>('[data-filter-btn]')
+      );
+      const cards = Array.from(track.querySelectorAll<HTMLElement>('[data-project-card]'));
+      const showingTemplate = filterContainer.dataset.showingTemplate ?? '{count} / {total}';
+      const totalCount = filterContainer.dataset.totalCount ?? String(cards.length);
+
+      const activeClasses = [
+        'border-[var(--accent)]',
+        'bg-[var(--accent)]',
+        'text-[var(--accent-contrast)]',
+      ];
+      const inactiveClasses = [
+        'border-[var(--border)]',
+        'bg-[var(--bg-elevated)]',
+        'text-[var(--text)]',
+        'hover:border-[var(--accent)]',
+      ];
+
+      const applyFilter = (selected: string) => {
+        let visibleCount = 0;
+
+        cards.forEach((card) => {
+          const matches = selected === 'all' || card.dataset.category === selected;
+          card.hidden = !matches;
+          if (matches) visibleCount += 1;
+        });
+
+        buttons.forEach((btn) => {
+          const isSelected = btn.dataset.filterBtn === selected;
+          btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+          const countBadge = btn.querySelector<HTMLElement>('[data-filter-count]');
+
+          if (isSelected) {
+            btn.classList.remove(...inactiveClasses);
+            btn.classList.add(...activeClasses);
+            if (countBadge) {
+              countBadge.classList.remove('bg-[var(--bg-subtle)]', 'text-[var(--text-muted)]');
+              countBadge.classList.add('border', 'border-current/25', 'text-[var(--accent-contrast)]');
+            }
+          } else {
+            btn.classList.remove(...activeClasses);
+            btn.classList.add(...inactiveClasses);
+            if (countBadge) {
+              countBadge.classList.remove('border', 'border-current/25', 'text-[var(--accent-contrast)]');
+              countBadge.classList.add('bg-[var(--bg-subtle)]', 'text-[var(--text-muted)]');
+            }
+          }
+        });
+
+        if (liveCountEl) {
+          liveCountEl.textContent = showingTemplate
+            .replace('{count}', String(visibleCount))
+            .replace('{total}', totalCount);
+        }
+
+        if (emptyEl) {
+          emptyEl.classList.toggle('hidden', visibleCount > 0);
+        }
+      };
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const category = btn.dataset.filterBtn ?? 'all';
+          applyFilter(category);
+        });
+      });
+    }
+
+    // Pause ambient videos offscreen and whenever motion is reduced/off or contrast is high
+    const ambientVideos = Array.from(
+      document.querySelectorAll<HTMLVideoElement>('#projects [data-ambient-video]')
+    );
+
+    if (ambientVideos.length > 0) {
+      const root = document.documentElement;
+      const shouldPlayMotion = () => {
+        const motion = root.dataset.motion;
+        const contrast = root.dataset.contrast;
+        if (motion === 'reduced' || motion === 'off' || contrast === 'high') {
+          return false;
+        }
+        if (
+          motion !== 'full' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          return false;
+        }
+        return true;
+      };
+
+      const visibleSet = new Set<HTMLVideoElement>();
+      const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      const ensureLoaded = (video: HTMLVideoElement) => {
+        if (video.dataset.loaded === 'true') return;
+        const source = video.querySelector<HTMLSourceElement>('source[data-src]');
+        if (source?.dataset.src) {
+          source.src = source.dataset.src;
+          video.dataset.loaded = 'true';
+          video.load();
+        }
+      };
+
+      const syncPlayback = () => {
+        const allowed = shouldPlayMotion();
+        ambientVideos.forEach((video) => {
+          if (allowed && visibleSet.has(video)) {
+            ensureLoaded(video);
+            video.play().catch(() => {
+              // Autoplay can be blocked by browser power-saving mode
+            });
+          } else {
+            video.pause();
+          }
+        });
+      };
+
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              const video = entry.target as HTMLVideoElement;
+              if (entry.isIntersecting) {
+                visibleSet.add(video);
+              } else {
+                visibleSet.delete(video);
+              }
+            });
+            syncPlayback();
+          },
+          { threshold: 0.15 }
+        );
+
+        ambientVideos.forEach((video) => observer.observe(video));
+      } else {
+        ambientVideos.forEach((video) => visibleSet.add(video));
+        syncPlayback();
+      }
+
+      const attrObserver = new MutationObserver(syncPlayback);
+      attrObserver.observe(root, {
+        attributes: true,
+        attributeFilter: ['data-motion', 'data-contrast'],
+      });
+
+      if (typeof reduceMotionQuery.addEventListener === 'function') {
+        reduceMotionQuery.addEventListener('change', syncPlayback);
+      }
+    }
+  }
+
+  initProjectsSection();
+</script>

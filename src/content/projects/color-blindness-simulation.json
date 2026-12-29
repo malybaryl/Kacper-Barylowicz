@@ -1,0 +1,129 @@
+{
+  "slug": "color-blindness-simulation",
+  "order": 3,
+  "featured": true,
+  "category": "qa-engineering",
+  "startDate": "2024-10-09",
+  "updatedDate": "2025-01-20",
+  "tags": [
+    "c#",
+    "assembly",
+    "x64-simd",
+    "multithreading",
+    "benchmarks",
+    "wpf"
+  ],
+  "title": {
+    "pl": "Symulowanie Daltonizmu (C# + x64 ASM)",
+    "en": "Color Blindness Simulation (C# + x64 ASM)"
+  },
+  "brief": {
+    "pl": "Aplikacja desktopowa C# z modułem wektorowego asemblera x64 (DLL) do symulacji deuteranopii, protanopii i tritanopii oraz wielowątkowych benchmarków wydajności C# vs ASM.",
+    "en": "C# desktop application paired with a vectorized x64 Assembly DLL module simulating deuteranopia, protanopia, and tritanopia with multithreaded C# vs ASM performance benchmarks."
+  },
+  "description": {
+    "pl": {
+      "overview": "Aplikacja inżynierska dla systemu Windows pozwalająca projektantom i testerom dostępności sprawdzić, jak obrazy wyglądają dla osób z deuteranopią, protanopią i tritanopią. Rdzeń obliczeniowy zaimplementowano dwutorowo: w zarządzanym C# oraz w natywnej bibliotece x64 Assembly wykorzystującej instrukcje wektorowe.",
+      "challenge": "Przetwarzanie dużych obrazów piksel po pikselu w kodzie wysokopoziomowym potrafi być wąskim gardłem, a rzetelne porównanie optymalizacji niskopoziomowych wymaga precyzyjnych testów wielowątkowych na tym samym zbiorze danych.",
+      "solution": "Zbudowano interfejs WPF/XAML z wyborem typu ślepoty barw, suwakiem liczby wątków (od 1 do 64) i wbudowanym modułem benchmarków. Obraz dzielony jest na niezależne pasy przetwarzane równolegle, a precyzyjny pomiar czasu pozwala bezpośrednio porównać narzut i przyspieszenie biblioteki ASM względem implementacji w C#.",
+      "architecture": "Warstwa prezentacji i orkiestracji w C# (WPF/XAML) komunikuje się przez P/Invoke z dwiema wymiennymi bibliotekami DLL (zarządzaną C# oraz natywną x64 MASM z operacjami wektorowymi). Przetwarzanie operuje bezpośrednio na buforze bajtów bitmapy w pamięci, eliminując kosztowne alokacje pośrednie.",
+      "highlights": [
+        "Symulacja trzech głównych typów zaburzeń widzenia barw: deuteranopii, protanopii i tritanopii",
+        "Wektorowy rdzeń obliczeniowy w x64 Assembly (DLL) integrowany z C# przez P/Invoke",
+        "Wbudowany harness benchmarkowy porównujący czasy wykonania C# vs ASM przy skalowaniu liczby wątków",
+        "Podgląd obrazu przed i po transformacji oraz obsługa plików JPEG w natywnym interfejsie Windows"
+      ],
+      "tech": [
+        "C#",
+        "x64 Assembly (MASM)",
+        "SIMD / Vectorized Math",
+        "WPF / XAML",
+        "P/Invoke",
+        "Multithreading"
+      ],
+      "outcomes": [
+        "Wyraźne, mierzalne przyspieszenie przetwarzania obrazu dzięki instrukcjom wektorowym ASM oraz równoległości wątków",
+        "Praktyczne narzędzie wspierające testowanie dostępności wizualnej grafik pod kątem użytkowników z daltonizmem"
+      ]
+    },
+    "en": {
+      "overview": "A Windows engineering utility helping designers and accessibility testers evaluate how images appear to people with deuteranopia, protanopia, and tritanopia. The pixel transformation core is implemented twice: once in managed C# and once in a native x64 Assembly library using vectorized instructions.",
+      "challenge": "Per-pixel matrix transforms on high-resolution images quickly become CPU-bound, and objectively evaluating low-level optimizations requires controlled, repeatable multithreaded benchmarks on identical input buffers.",
+      "solution": "Built a WPF/XAML desktop app with color-vision deficiency selection, configurable worker thread counts, and an integrated benchmark suite. Image buffers are partitioned into parallel horizontal slices processed concurrently, timing C# versus x64 Assembly execution under identical workloads.",
+      "architecture": "A C# WPF presentation and orchestration layer invokes interchangeable processing DLLs (managed C# and native x64 MASM) over P/Invoke. Both engines transform raw locked bitmap buffers in place to avoid intermediate memory copies.",
+      "highlights": [
+        "Accurate matrix simulation for deuteranopia, protanopia, and tritanopia",
+        "Vectorized x64 Assembly processing DLL bridged into C# via P/Invoke",
+        "Built-in benchmarking suite comparing C# vs ASM timings across varying thread counts",
+        "Side-by-side image inspection with JPEG loading and export on Windows"
+      ],
+      "tech": [
+        "C#",
+        "x64 Assembly (MASM)",
+        "SIMD / Vectorized Math",
+        "WPF / XAML",
+        "P/Invoke",
+        "Multithreading"
+      ],
+      "outcomes": [
+        "Demonstrated measurable performance speedups from vectorized Assembly routines and multithreaded slice execution",
+        "Delivered a practical visual-accessibility testing utility for checking color-blindness legibility"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/color-blindness/program-screenshot-1.png",
+      "alt": {
+        "pl": "Główne okno aplikacji Symulowanie Daltonizmu z panelem wyboru typu symulacji i liczby wątków",
+        "en": "Main window of Color Blindness Simulation with simulation mode and thread count controls"
+      }
+    },
+    {
+      "src": "/img/projects/color-blindness/program-screenshot-2.png",
+      "alt": {
+        "pl": "Podgląd porównawczy obrazu oryginalnego i przetworzonego w aplikacji Symulowanie Daltonizmu",
+        "en": "Before-and-after image comparison inside Color Blindness Simulation"
+      }
+    },
+    {
+      "src": "/img/projects/color-blindness/program-screenshot-3.png",
+      "alt": {
+        "pl": "Wynik symulacji deuteranopii z pomiarem czasu wykonania",
+        "en": "Deuteranopia simulation result with execution time measurement"
+      }
+    },
+    {
+      "src": "/img/projects/color-blindness/program-screenshot-4.png",
+      "alt": {
+        "pl": "Wynik symulacji protanopii w module przetwarzania obrazu",
+        "en": "Protanopia simulation output in the image processing module"
+      }
+    },
+    {
+      "src": "/img/projects/color-blindness/program-screenshot-5.png",
+      "alt": {
+        "pl": "Wynik symulacji tritanopii na przykładowej grafice testowej",
+        "en": "Tritanopia simulation output on a test graphic"
+      }
+    },
+    {
+      "src": "/img/projects/color-blindness/program-screenshot-6.png",
+      "alt": {
+        "pl": "Zestawienie benchmarków wydajności C# kontra x64 ASM dla różnej liczby wątków",
+        "en": "Performance benchmark comparison of C# versus x64 ASM across thread counts"
+      }
+    },
+    {
+      "src": "/img/projects/color-blindness/program-screenshot-7.png",
+      "alt": {
+        "pl": "Widok szczegółowych statystyk i ustawień testu wydajnościowego",
+        "en": "Detailed performance test metrics and configuration view"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/Color-Blindness-Simulation"
+  }
+}

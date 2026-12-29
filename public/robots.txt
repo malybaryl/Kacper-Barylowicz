@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://malybaryl.github.io/Kacper-Barylowicz/sitemap-index.xml

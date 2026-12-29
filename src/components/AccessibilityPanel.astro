@@ -1,0 +1,337 @@
+---
+import { getUi } from '../i18n/ui';
+import type { Locale } from '../utils/paths';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getUi(locale);
+---
+
+<div
+  id="a11y-panel"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="a11y-panel-title"
+  aria-describedby="a11y-panel-desc"
+  hidden
+  class="fixed inset-0 z-50 flex items-end justify-end sm:items-stretch"
+>
+  <div
+    id="a11y-backdrop"
+    class="fixed inset-0 bg-slate-950/65 backdrop-blur-xs"
+  >
+  </div>
+
+  <div
+    class="relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-[var(--border)] bg-[var(--bg)] shadow-2xl sm:max-h-none sm:max-w-md sm:rounded-none sm:border-t-0 sm:border-l"
+  >
+    <!-- Header -->
+    <div class="flex items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
+      <div>
+        <h2 id="a11y-panel-title" class="text-lg font-bold text-[var(--text)]">
+          {t.a11y.title}
+        </h2>
+        <p id="a11y-panel-desc" class="mt-0.5 text-xs text-[var(--text-muted)]">
+          {t.a11y.subtitle}
+        </p>
+      </div>
+      <button
+        type="button"
+        id="a11y-close"
+        aria-label={t.a11y.closeLabel}
+        class="touch-target inline-flex shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+      >
+        <svg
+          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+      <!-- Font Scale -->
+      <fieldset>
+        <legend class="mb-2.5 text-sm font-semibold text-[var(--text)]">
+          {t.a11y.fontScaleLabel}
+        </legend>
+        <div class="grid grid-cols-3 gap-2">
+          {(['100', '112', '125'] as const).map((scale) => (
+            <button
+              type="button"
+              data-a11y-font={scale}
+              aria-pressed="false"
+              class="a11y-seg-btn touch-target rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-2 text-center text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] cursor-pointer"
+            >
+              {scale}%
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <!-- Motion Level -->
+      <fieldset>
+        <legend class="mb-2.5 text-sm font-semibold text-[var(--text)]">
+          {t.a11y.motionLabel}
+        </legend>
+        <div class="grid grid-cols-3 gap-2">
+          {(['full', 'reduced', 'off'] as const).map((level) => (
+            <button
+              type="button"
+              data-a11y-motion={level}
+              aria-pressed="false"
+              class="a11y-seg-btn touch-target rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-2 text-center text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] cursor-pointer"
+            >
+              {t.a11y.motionOptions[level]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <!-- Toggle Switches -->
+      <div class="space-y-3">
+        <!-- High Contrast -->
+        <button
+          type="button"
+          role="switch"
+          aria-checked="false"
+          data-a11y-switch="contrast"
+          class="flex min-h-[56px] w-full items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-left transition-colors hover:border-[var(--accent)] cursor-pointer"
+        >
+          <span>
+            <span class="block text-sm font-semibold text-[var(--text)]">
+              {t.a11y.highContrastLabel}
+            </span>
+            <span class="block text-xs text-[var(--text-muted)]">
+              {t.a11y.highContrastDesc}
+            </span>
+          </span>
+          <span class="a11y-switch-pill" aria-hidden="true">
+            <span class="a11y-switch-thumb"></span>
+          </span>
+        </button>
+
+        <!-- Dyslexia Friendly -->
+        <button
+          type="button"
+          role="switch"
+          aria-checked="false"
+          data-a11y-switch="dyslexic"
+          class="flex min-h-[56px] w-full items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-left transition-colors hover:border-[var(--accent)] cursor-pointer"
+        >
+          <span>
+            <span class="block text-sm font-semibold text-[var(--text)]">
+              {t.a11y.dyslexicLabel}
+            </span>
+            <span class="block text-xs text-[var(--text-muted)]">
+              {t.a11y.dyslexicDesc}
+            </span>
+          </span>
+          <span class="a11y-switch-pill" aria-hidden="true">
+            <span class="a11y-switch-thumb"></span>
+          </span>
+        </button>
+
+        <!-- Underline Links -->
+        <button
+          type="button"
+          role="switch"
+          aria-checked="false"
+          data-a11y-switch="underlineLinks"
+          class="flex min-h-[56px] w-full items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-left transition-colors hover:border-[var(--accent)] cursor-pointer"
+        >
+          <span>
+            <span class="block text-sm font-semibold text-[var(--text)]">
+              {t.a11y.underlineLinksLabel}
+            </span>
+            <span class="block text-xs text-[var(--text-muted)]">
+              {t.a11y.underlineLinksDesc}
+            </span>
+          </span>
+          <span class="a11y-switch-pill" aria-hidden="true">
+            <span class="a11y-switch-thumb"></span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Footer Reset -->
+    <div class="border-t border-[var(--border)] bg-[var(--bg-subtle)]/50 px-5 py-4">
+      <button
+        type="button"
+        id="a11y-reset"
+        class="touch-target w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+      >
+        {t.a11y.resetLabel}
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .a11y-seg-btn[aria-pressed="true"] {
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    border-color: var(--accent);
+  }
+
+  .a11y-switch-pill {
+    position: relative;
+    display: inline-flex;
+    height: 26px;
+    width: 46px;
+    flex-shrink: 0;
+    align-items: center;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background-color: var(--bg-subtle);
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .a11y-switch-thumb {
+    height: 20px;
+    width: 20px;
+    border-radius: 9999px;
+    background-color: var(--text);
+    transform: translateX(2px);
+    transition: transform 160ms ease, background-color 160ms ease;
+  }
+
+  [role="switch"][aria-checked="true"] .a11y-switch-pill {
+    background-color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  [role="switch"][aria-checked="true"] .a11y-switch-thumb {
+    background-color: var(--accent-contrast);
+    transform: translateX(22px);
+  }
+</style>
+
+<script>
+  import {
+    applyA11y,
+    applyMotion,
+    DEFAULT_A11Y,
+    readCurrentA11yFromDom,
+    readCurrentMotionFromDom,
+    type FontScale,
+    type MotionMode,
+  } from '../utils/cookies';
+  import { trapModalFocus } from '../utils/focus';
+
+  const panel = document.getElementById('a11y-panel');
+  const backdrop = document.getElementById('a11y-backdrop');
+  const closeBtn = document.getElementById('a11y-close');
+  const resetBtn = document.getElementById('a11y-reset');
+  let lastTrigger: HTMLElement | null = null;
+
+  function syncPanelControls(): void {
+    if (!panel) return;
+    const prefs = readCurrentA11yFromDom();
+    const motion = readCurrentMotionFromDom();
+
+    panel.querySelectorAll<HTMLButtonElement>('[data-a11y-font]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.dataset.a11yFont === prefs.fontScale ? 'true' : 'false');
+    });
+
+    panel.querySelectorAll<HTMLButtonElement>('[data-a11y-motion]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.dataset.a11yMotion === motion ? 'true' : 'false');
+    });
+
+    const contrastBtn = panel.querySelector<HTMLButtonElement>('[data-a11y-switch="contrast"]');
+    contrastBtn?.setAttribute('aria-checked', prefs.contrast === 'high' ? 'true' : 'false');
+
+    const dyslexicBtn = panel.querySelector<HTMLButtonElement>('[data-a11y-switch="dyslexic"]');
+    dyslexicBtn?.setAttribute('aria-checked', prefs.dyslexic ? 'true' : 'false');
+
+    const underlineBtn = panel.querySelector<HTMLButtonElement>('[data-a11y-switch="underlineLinks"]');
+    underlineBtn?.setAttribute('aria-checked', prefs.underlineLinks ? 'true' : 'false');
+  }
+
+  function openPanel(trigger?: HTMLElement | null): void {
+    if (!panel) return;
+    lastTrigger = trigger ?? (document.activeElement as HTMLElement | null);
+    syncPanelControls();
+    panel.hidden = false;
+    document.body.style.overflow = 'hidden';
+    closeBtn?.focus();
+  }
+
+  function closePanel(): void {
+    if (!panel || panel.hidden) return;
+    panel.hidden = true;
+    document.body.style.overflow = '';
+    lastTrigger?.focus();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-a11y-open]').forEach((btn) => {
+    btn.addEventListener('click', () => openPanel(btn));
+  });
+
+  closeBtn?.addEventListener('click', closePanel);
+  backdrop?.addEventListener('click', closePanel);
+
+  document.addEventListener('keydown', (event) => {
+    if (!panel || panel.hidden) return;
+    if (event.key === 'Escape') {
+      closePanel();
+    } else if (event.key === 'Tab') {
+      trapModalFocus(panel, event);
+    }
+  });
+
+  panel?.querySelectorAll<HTMLButtonElement>('[data-a11y-font]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const scale = (btn.dataset.a11yFont ?? '100') as FontScale;
+      const current = readCurrentA11yFromDom();
+      applyA11y({ ...current, fontScale: scale });
+      syncPanelControls();
+    });
+  });
+
+  panel?.querySelectorAll<HTMLButtonElement>('[data-a11y-motion]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const level = (btn.dataset.a11yMotion ?? 'full') as MotionMode;
+      applyMotion(level);
+      syncPanelControls();
+    });
+  });
+
+  panel?.querySelectorAll<HTMLButtonElement>('[data-a11y-switch]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.a11ySwitch;
+      const current = readCurrentA11yFromDom();
+      if (key === 'contrast') {
+        applyA11y({ ...current, contrast: current.contrast === 'high' ? 'normal' : 'high' });
+      } else if (key === 'dyslexic') {
+        applyA11y({ ...current, dyslexic: !current.dyslexic });
+      } else if (key === 'underlineLinks') {
+        applyA11y({ ...current, underlineLinks: !current.underlineLinks });
+      }
+      syncPanelControls();
+    });
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    applyA11y({ ...DEFAULT_A11Y });
+    const systemReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    applyMotion(systemReduced ? 'reduced' : 'full');
+    syncPanelControls();
+  });
+
+  window.addEventListener('kb:motion-change', syncPanelControls);
+  window.addEventListener('kb:a11y-change', syncPanelControls);
+</script>

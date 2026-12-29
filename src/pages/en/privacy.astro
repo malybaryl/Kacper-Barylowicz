@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PrivacyContent from '../../components/PrivacyContent.astro';
+import { getUi } from '../../i18n/ui';
+
+const t = getUi('en');
+---
+
+<BaseLayout
+  locale="en"
+  title={t.meta.privacyTitle}
+  description={t.meta.privacyDescription}
+  canonicalPath="/privacy/"
+>
+  <PrivacyContent locale="en" />
+</BaseLayout>

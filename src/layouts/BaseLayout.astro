@@ -1,0 +1,273 @@
+---
+import '../styles/global.css';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import AccessibilityPanel from '../components/AccessibilityPanel.astro';
+import CookieBanner from '../components/CookieBanner.astro';
+import { getUi, SOCIAL_LINKS } from '../i18n/ui';
+import {
+  getAbsoluteUrl,
+  getBasePath,
+  getLocalePath,
+  withBase,
+  type Locale,
+} from '../utils/paths';
+
+interface Props {
+  locale: Locale;
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  ogImage?: string;
+}
+
+const {
+  locale,
+  title,
+  description,
+  canonicalPath = '/',
+  ogImage = '/img/me-2026.webp',
+} = Astro.props;
+
+const t = getUi(locale);
+const pageTitle = title ?? t.meta.siteTitle;
+const pageDescription = description ?? t.meta.siteDescription;
+
+const siteUrl = Astro.site ?? new URL('https://malybaryl.github.io');
+const canonicalUrl = getAbsoluteUrl(getLocalePath(canonicalPath, locale), siteUrl);
+const plAlternateUrl = getAbsoluteUrl(getLocalePath(canonicalPath, 'pl'), siteUrl);
+const enAlternateUrl = getAbsoluteUrl(getLocalePath(canonicalPath, 'en'), siteUrl);
+const ogImageUrl = getAbsoluteUrl(ogImage, siteUrl);
+
+const basePath = getBasePath();
+const enHomePath = getLocalePath('/', 'en');
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': `${siteUrl.origin}${withBase('/')}#person`,
+      name: 'Kacper Baryłowicz',
+      honorificPrefix: locale === 'pl' ? 'inż.' : undefined,
+      honorificSuffix: locale === 'en' ? 'B.Eng.' : undefined,
+      jobTitle: t.meta.personJobTitle,
+      worksFor: {
+        '@type': 'Organization',
+        name: 'CKSource (CKEditor)',
+      },
+      alumniOf: {
+        '@type': 'CollegeOrUniversity',
+        name:
+          locale === 'pl'
+            ? 'Politechnika Śląska'
+            : 'Silesian University of Technology',
+      },
+      url: getAbsoluteUrl('/', siteUrl),
+      image: ogImageUrl,
+      email: `mailto:${SOCIAL_LINKS.email}`,
+      sameAs: [
+        SOCIAL_LINKS.github,
+        SOCIAL_LINKS.gitlab,
+        SOCIAL_LINKS.linkedin,
+        SOCIAL_LINKS.itchio,
+      ],
+    },
+    {
+      '@type': 'ProfilePage',
+      '@id': `${canonicalUrl}#profilepage`,
+      url: canonicalUrl,
+      name: pageTitle,
+      description: pageDescription,
+      inLanguage: locale === 'pl' ? 'pl-PL' : 'en-US',
+      mainEntity: {
+        '@id': `${siteUrl.origin}${withBase('/')}#person`,
+      },
+    },
+  ],
+};
+---
+
+<!doctype html>
+<html
+  lang={locale}
+  data-theme="dark"
+  data-motion="full"
+  data-contrast="normal"
+  data-dyslexic="false"
+  data-font-scale="100"
+  data-underline-links="false"
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    <meta name="theme-color" content="#0F172A" id="meta-theme-color" />
+    <meta name="author" content="Kacper Baryłowicz" />
+
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <link rel="manifest" href={withBase('/manifest.webmanifest')} />
+
+    <!-- Canonical & hreflang -->
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="pl" href={plAlternateUrl} />
+    <link rel="alternate" hreflang="en" href={enAlternateUrl} />
+    <link rel="alternate" hreflang="x-default" href={plAlternateUrl} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:locale" content={locale === 'pl' ? 'pl_PL' : 'en_US'} />
+    <meta property="og:locale:alternate" content={locale === 'pl' ? 'en_US' : 'pl_PL'} />
+    <meta property="og:site_name" content="Kacper Baryłowicz — Portfolio" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+    <!-- Anti-FOUC Theme, Motion, Accessibility & First-Visit Locale Detection -->
+    <script is:inline define:vars={{ basePath, enHomePath, locale }}>
+      (function () {
+        function readCookie(name) {
+          var match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+          if (!match) return null;
+          try {
+            return decodeURIComponent(match[1]);
+          } catch (_) {
+            return null;
+          }
+        }
+
+        var root = document.documentElement;
+
+        // 1. Theme (cookie -> prefers-color-scheme)
+        var savedTheme = readCookie('kb_theme');
+        var theme =
+          savedTheme === 'light' || savedTheme === 'dark'
+            ? savedTheme
+            : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
+
+        var metaTheme = document.getElementById('meta-theme-color');
+        if (metaTheme) {
+          metaTheme.setAttribute('content', theme === 'dark' ? '#0F172A' : '#F8FAFC');
+        }
+
+        // 2. Motion (cookie -> prefers-reduced-motion)
+        var savedMotion = readCookie('kb_motion');
+        var motion =
+          savedMotion === 'full' || savedMotion === 'reduced' || savedMotion === 'off'
+            ? savedMotion
+            : window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'reduced'
+              : 'full';
+        root.dataset.motion = motion;
+
+        // 3. Accessibility settings (cookie JSON)
+        var savedA11y = readCookie('kb_a11y');
+        if (savedA11y) {
+          try {
+            var parsed = JSON.parse(savedA11y);
+            if (parsed.contrast === 'high') root.dataset.contrast = 'high';
+            if (parsed.dyslexic === true) root.dataset.dyslexic = 'true';
+            if (parsed.fontScale === '112' || parsed.fontScale === '125') {
+              root.dataset.fontScale = parsed.fontScale;
+            }
+            if (parsed.underlineLinks === true) root.dataset.underlineLinks = 'true';
+          } catch (_) {
+            // Ignore malformed cookie safely
+          }
+        }
+
+        // 4. First-visit non-Polish language redirect on PL root only (bot-safe, loop-safe)
+        try {
+          var savedLang = readCookie('kb_lang');
+          var ua = navigator.userAgent || '';
+          var isBot = /bot|crawl|spider|slurp|lighthouse|pagespeed|headless|playwright/i.test(ua);
+          var path = window.location.pathname;
+          var isPlRoot =
+            locale === 'pl' &&
+            (path === '/' ||
+              (basePath && (path === basePath || path === basePath + '/')));
+
+          if (
+            isPlRoot &&
+            !savedLang &&
+            !isBot &&
+            !sessionStorage.getItem('kb_lang_checked')
+          ) {
+            sessionStorage.setItem('kb_lang_checked', '1');
+            var browserLang = (navigator.language || '').toLowerCase();
+            if (browserLang && !browserLang.startsWith('pl')) {
+              window.location.replace(enHomePath + window.location.search + window.location.hash);
+            }
+          }
+        } catch (_) {
+          // Ignore storage restrictions
+        }
+      })();
+    </script>
+  </head>
+
+  <body class="min-h-screen-dvh flex flex-col bg-[var(--bg)] text-[var(--text)]">
+    <a href="#main-content" class="skip-link">{t.skipToContent}</a>
+
+    <Navbar locale={locale} currentPath={canonicalPath} />
+
+    <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
+      <slot />
+    </main>
+
+    <Footer locale={locale} />
+
+    <AccessibilityPanel locale={locale} />
+    <CookieBanner locale={locale} />
+
+    <!-- F10: DevTools Console Easter Egg -->
+    <script
+      is:inline
+      define:vars={{
+        eggHeadline: t.consoleEgg.headline,
+        eggBody: t.consoleEgg.body,
+        eggCta: t.consoleEgg.cta,
+      }}
+    >
+      (function () {
+        if (typeof console === 'undefined') return;
+        var art =
+          '\n _  __  ____    ____   ___  \n' +
+          '| |/ / | __ )  |___ \\ / _ \\ \n' +
+          '| \' /  |  _ \\    __) | | | |\n' +
+          '| . \\  | |_) |  / __/| |_| |\n' +
+          '|_|\\_\\ |____/  |_____|\\___/  v3.0\n';
+        console.log('%c' + art, 'color:#10B981;font-weight:bold;font-family:monospace;');
+        console.log(
+          '%c' + eggHeadline + '\n%c' + eggBody + '\n%c' + eggCta,
+          'color:#10B981;font-size:13px;font-weight:bold;',
+          'color:#94A3B8;font-size:12px;',
+          'color:#38BDF8;font-size:12px;font-weight:600;'
+        );
+      })();
+    </script>
+  </body>
+</html>

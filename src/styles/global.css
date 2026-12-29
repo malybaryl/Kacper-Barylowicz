@@ -1,0 +1,260 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-readable: 'Atkinson Hyperlegible', 'Inter', system-ui, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-border: var(--border);
+}
+
+/* =========================================================
+   Theme Design Tokens — Dark SDET (default) & Light Enterprise
+   ========================================================= */
+:root,
+[data-theme="dark"] {
+  --bg: #0F172A;
+  --bg-elevated: #1E293B;
+  --bg-subtle: #162032;
+  --text: #F8FAFC;
+  --text-muted: #94A3B8;
+  --accent: #10B981;
+  --accent-hover: #34D399;
+  --accent-contrast: #052E16;
+  --border: #334155;
+  --surface-glass: rgba(15, 23, 42, 0.84);
+  --focus-ring: #34D399;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #F8FAFC;
+  --bg-elevated: #FFFFFF;
+  --bg-subtle: #E2E8F0;
+  --text: #1E293B;
+  --text-muted: #475569;
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-contrast: #FFFFFF;
+  --border: #CBD5E1;
+  --surface-glass: rgba(248, 250, 252, 0.88);
+  --focus-ring: #2563EB;
+  color-scheme: light;
+}
+
+/* =========================================================
+   Accessibility Modes (High Contrast, Dyslexia, Font Scale, Underlines, Motion)
+   ========================================================= */
+[data-theme="dark"][data-contrast="high"] {
+  --bg: #000000;
+  --bg-elevated: #0A0A0A;
+  --bg-subtle: #171717;
+  --text: #FFFFFF;
+  --text-muted: #E2E8F0;
+  --accent: #34D399;
+  --accent-hover: #6EE7B7;
+  --accent-contrast: #000000;
+  --border: #FFFFFF;
+  --surface-glass: #000000;
+  --focus-ring: #FDE047;
+}
+
+[data-theme="light"][data-contrast="high"] {
+  --bg: #FFFFFF;
+  --bg-elevated: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --text: #000000;
+  --text-muted: #0F172A;
+  --accent: #1D4ED8;
+  --accent-hover: #1E3A8A;
+  --accent-contrast: #FFFFFF;
+  --border: #000000;
+  --surface-glass: #FFFFFF;
+  --focus-ring: #1D4ED8;
+}
+
+html[data-font-scale="100"] {
+  font-size: 100%;
+}
+
+html[data-font-scale="112"] {
+  font-size: 112.5%;
+}
+
+html[data-font-scale="125"] {
+  font-size: 125%;
+}
+
+html[data-dyslexic="true"] body {
+  font-family: var(--font-readable);
+  letter-spacing: 0.03em;
+  word-spacing: 0.1em;
+  line-height: 1.75;
+}
+
+html[data-underline-links="true"] a {
+  text-decoration: underline !important;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1.5px;
+}
+
+/* =========================================================
+   Motion Control (3-level: full / reduced / off)
+   ========================================================= */
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+html[data-motion="reduced"],
+html[data-motion="off"] {
+  scroll-behavior: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) {
+    scroll-behavior: auto;
+  }
+}
+
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* =========================================================
+   Base Layout, Fluid Typography & Focus Management
+   ========================================================= */
+@layer base {
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 4.5vw + 0.75rem, 3.5rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+  }
+
+  h2 {
+    font-size: clamp(1.5rem, 2.5vw + 0.75rem, 2.35rem);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    font-weight: 700;
+  }
+
+  h3 {
+    font-size: clamp(1.15rem, 1.3vw + 0.75rem, 1.45rem);
+    line-height: 1.3;
+    font-weight: 600;
+  }
+
+  :focus-visible {
+    outline: 2.5px solid var(--focus-ring);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
+
+/* Ensure native hidden attribute always overrides utility display classes (e.g. .flex) */
+[hidden]:not([hidden="until-found"]) {
+  display: none !important;
+}
+
+/* Skip link for keyboard & screen-reader users */
+.skip-link {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 1000;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+  border-radius: 0.5rem;
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform 150ms ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* Touch targets & viewport helpers */
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.min-h-screen-dvh {
+  min-height: 100dvh;
+}
+
+/* Anchor scroll margin so sticky navbar never obscures section headings */
+section[id] {
+  scroll-margin-top: 5.5rem;
+}
+
+/* =========================================================
+   View Transitions API — Circular Theme Reveal
+   ========================================================= */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* =========================================================
+   Starter Print Styles (expanded in PR #4)
+   ========================================================= */
+@media print {
+  header,
+  nav,
+  footer,
+  .no-print,
+  #cookie-banner,
+  #a11y-panel {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 11pt;
+  }
+
+  a {
+    color: #000000 !important;
+    text-decoration: underline !important;
+  }
+}

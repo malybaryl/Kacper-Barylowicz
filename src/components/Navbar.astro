@@ -61,7 +61,7 @@ const navItems = [
         navItems.map((item) => (
           <a
             href={item.href}
-            class="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text)]"
+            class="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text)]"
           >
             {item.label}
           </a>
@@ -136,7 +136,7 @@ const navItems = [
         >
           <path d="M2 12h4l3-7 4 14 3-7h6"></path>
         </svg>
-        <span data-motion-badge class="ml-1 font-mono text-[11px] uppercase">Full</span>
+        <span data-motion-badge class="ml-1 font-mono text-[11px] uppercase">{t.a11y.motionOptions.full}</span>
       </button>
 
       <!-- Accessibility Panel Trigger (F1) -->
@@ -302,7 +302,7 @@ const navItems = [
           data-motion-toggle
           class="touch-target inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
         >
-          <span data-motion-badge class="font-mono uppercase">Full</span>
+          <span data-motion-badge class="font-mono uppercase">{t.a11y.motionOptions.full}</span>
         </button>
       </div>
     </div>
@@ -356,6 +356,7 @@ const navItems = [
     type MotionMode,
     type ThemeMode,
   } from '../utils/cookies';
+  import { trapModalFocus } from '../utils/focus';
 
   interface NavI18n {
     themeShort: { dark: string; light: string };
@@ -509,8 +510,11 @@ const navItems = [
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && drawer && !drawer.hidden) {
+    if (!drawer || drawer.hidden) return;
+    if (event.key === 'Escape') {
       closeDrawer(true);
+    } else if (event.key === 'Tab') {
+      trapModalFocus(drawer, event);
     }
   });
 
@@ -528,14 +532,14 @@ const navItems = [
     progressTrack.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
   }
 
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(updateProgress);
-      }
-    },
-    { passive: true }
-  );
+  function scheduleProgressUpdate(): void {
+    if (!rafId) {
+      rafId = window.requestAnimationFrame(updateProgress);
+    }
+  }
+
+  window.addEventListener('scroll', scheduleProgressUpdate, { passive: true });
+  window.addEventListener('resize', scheduleProgressUpdate, { passive: true });
+  window.addEventListener('kb:a11y-change', scheduleProgressUpdate);
   updateProgress();
 </script>

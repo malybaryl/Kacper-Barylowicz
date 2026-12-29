@@ -128,8 +128,20 @@ const socialItems = [
           <span class="inline-block h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
           <span>{t.footer.changelog.heading}</span>
         </span>
-        <span class="text-xs font-medium text-[var(--text-muted)] group-open:text-[var(--accent)]">
-          {t.footer.changelog.toggleLabel}
+        <span class="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)] group-open:text-[var(--accent)]">
+          <span>{t.footer.changelog.toggleLabel}</span>
+          <svg
+            class="h-4 w-4 shrink-0 transition-transform duration-150 group-open:rotate-180"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6"></path>
+          </svg>
         </span>
       </summary>
 

@@ -29,7 +29,7 @@
   --text: #F8FAFC;
   --text-muted: #94A3B8;
   --accent: #10B981;
-  --accent-hover: #059669;
+  --accent-hover: #34D399;
   --accent-contrast: #052E16;
   --border: #334155;
   --surface-glass: rgba(15, 23, 42, 0.84);
@@ -177,10 +177,15 @@ html[data-motion="off"] *::after {
   }
 }
 
+/* Ensure native hidden attribute always overrides utility display classes (e.g. .flex) */
+[hidden]:not([hidden="until-found"]) {
+  display: none !important;
+}
+
 /* Skip link for keyboard & screen-reader users */
 .skip-link {
   position: fixed;
-  top: -100px;
+  top: 1rem;
   left: 1rem;
   z-index: 1000;
   padding: 0.75rem 1.25rem;
@@ -189,11 +194,12 @@ html[data-motion="off"] *::after {
   font-weight: 700;
   border-radius: 0.5rem;
   text-decoration: none;
+  transform: translateY(-200%);
   transition: transform 150ms ease;
 }
 
 .skip-link:focus {
-  top: 1rem;
+  transform: translateY(0);
 }
 
 /* Touch targets & viewport helpers */

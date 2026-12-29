@@ -230,6 +230,7 @@ const t = getUi(locale);
     type FontScale,
     type MotionMode,
   } from '../utils/cookies';
+  import { trapModalFocus } from '../utils/focus';
 
   const panel = document.getElementById('a11y-panel');
   const backdrop = document.getElementById('a11y-backdrop');
@@ -284,8 +285,11 @@ const t = getUi(locale);
   backdrop?.addEventListener('click', closePanel);
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && panel && !panel.hidden) {
+    if (!panel || panel.hidden) return;
+    if (event.key === 'Escape') {
       closePanel();
+    } else if (event.key === 'Tab') {
+      trapModalFocus(panel, event);
     }
   });
 

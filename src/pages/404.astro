@@ -30,12 +30,11 @@ const sonarVideoSrc = withBase('/media/flow/404-sonar.mp4');
         id="sonar-404-video"
         data-ambient-video
         class="nf-sonar-video h-full w-full object-cover opacity-30"
-        src={sonarVideoSrc}
+        data-src={sonarVideoSrc}
         muted
-        autoplay
         loop
         playsinline
-        preload="metadata"
+        preload="none"
         tabindex="-1"
       ></video>
       <div class="nf-scrim absolute inset-0"></div>
@@ -194,15 +193,15 @@ const sonarVideoSrc = withBase('/media/flow/404-sonar.mp4');
     color: #047857;
   }
 
-  /* Hide ambient video in reduced/off motion and high contrast */
-  :global(html[data-motion='reduced']) .nf-sonar-video,
-  :global(html[data-motion='off']) .nf-sonar-video,
-  :global(html[data-contrast='high']) .nf-sonar-video {
+  /* Hide ambient video & scrim in reduced/off motion and high contrast */
+  :global(html[data-motion='reduced']) .nf-ambient-layer,
+  :global(html[data-motion='off']) .nf-ambient-layer,
+  :global(html[data-contrast='high']) .nf-ambient-layer {
     display: none !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :global(html:not([data-motion='full'])) .nf-sonar-video {
+    :global(html:not([data-motion='full'])) .nf-ambient-layer {
       display: none !important;
     }
   }
@@ -253,6 +252,8 @@ const sonarVideoSrc = withBase('/media/flow/404-sonar.mp4');
 
     document.documentElement.lang = resolvedLocale;
     document.title = activeCopy.pageTitle;
+    var metaDescEl = document.querySelector('meta[name="description"]');
+    if (metaDescEl) metaDescEl.setAttribute('content', activeCopy.pageDescription);
 
     var explanationEl = document.querySelector('[data-nf-explanation]');
     var fallbackHintEl = document.querySelector('[data-nf-fallback-hint]');
@@ -278,7 +279,7 @@ const sonarVideoSrc = withBase('/media/flow/404-sonar.mp4');
       });
     }
 
-    // 4. Pause/resume ambient sonar video based on visibility, motion & high contrast
+    // 4. Lazy-load & pause/resume ambient sonar video based on visibility, motion & high contrast
     var video = document.getElementById('sonar-404-video');
     if (video && video instanceof HTMLVideoElement) {
       var isIntersecting = true;
@@ -289,6 +290,9 @@ const sonarVideoSrc = withBase('/media/flow/404-sonar.mp4');
         var contrastNormal = root.dataset.contrast !== 'high';
 
         if (isIntersecting && motionAllowed && contrastNormal) {
+          if (!video.getAttribute('src') && video.dataset.src) {
+            video.src = video.dataset.src;
+          }
           var playPromise = video.play();
           if (playPromise && typeof playPromise.catch === 'function') {
             playPromise.catch(function () {

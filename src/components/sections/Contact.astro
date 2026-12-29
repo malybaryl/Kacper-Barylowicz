@@ -300,11 +300,17 @@ const copy = getContactCopy(locale);
     if (!copyBtn || !toast) return;
 
     let hideTimer: number | undefined;
+    let clearTimer: number | undefined;
 
     function showToast(message: string): void {
       if (!toast) return;
       if (hideTimer !== undefined) {
         window.clearTimeout(hideTimer);
+        hideTimer = undefined;
+      }
+      if (clearTimer !== undefined) {
+        window.clearTimeout(clearTimer);
+        clearTimer = undefined;
       }
       toast.textContent = '';
       window.requestAnimationFrame(() => {
@@ -314,8 +320,13 @@ const copy = getContactCopy(locale);
       });
 
       hideTimer = window.setTimeout(() => {
+        hideTimer = undefined;
         toast.classList.remove('opacity-100');
         toast.classList.add('opacity-0');
+        clearTimer = window.setTimeout(() => {
+          clearTimer = undefined;
+          toast.textContent = '';
+        }, 250);
       }, 3500);
     }
 

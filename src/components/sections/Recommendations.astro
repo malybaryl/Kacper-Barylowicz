@@ -229,7 +229,7 @@ const dotTemplate =
       <!-- Carousel Navigation Controls -->
       <div
         data-carousel-controls
-        class="mt-6 flex flex-wrap items-center justify-between gap-4"
+        class="mt-6 flex flex-wrap items-center justify-center gap-4 sm:justify-between"
       >
         <div class="flex items-center gap-2">
           <button
@@ -608,6 +608,11 @@ const dotTemplate =
       const isGrid = carousel.dataset.view === 'grid';
       const nextView = isGrid ? 'carousel' : 'grid';
       carousel.dataset.view = nextView;
+      if (nextView === 'grid') {
+        carousel.removeAttribute('aria-roledescription');
+      } else {
+        carousel.setAttribute('aria-roledescription', 'carousel');
+      }
       toggleBtn.setAttribute('aria-expanded', nextView === 'grid' ? 'true' : 'false');
 
       if (toggleLabel) {

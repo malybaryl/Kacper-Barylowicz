@@ -1,0 +1,18 @@
+{
+  "name": "Kacper Baryłowicz — Portfolio",
+  "short_name": "K. Baryłowicz",
+  "description": "Portfolio of inż. Kacper Baryłowicz — QA Automation Engineer & AI/Automation Developer.",
+  "start_url": "/Kacper-Barylowicz/",
+  "scope": "/Kacper-Barylowicz/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "/Kacper-Barylowicz/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

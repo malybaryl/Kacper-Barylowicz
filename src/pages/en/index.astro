@@ -1,17 +1,43 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import HomePlaceholder from '../../components/HomePlaceholder.astro';
+import Hero from '../../components/sections/Hero.astro';
+import About from '../../components/sections/About.astro';
+import Skills from '../../components/sections/Skills.astro';
+import Experience from '../../components/sections/Experience.astro';
 import Projects from '../../components/sections/Projects.astro';
+import Education from '../../components/sections/Education.astro';
 import Articles from '../../components/sections/Articles.astro';
 import Certificates from '../../components/sections/Certificates.astro';
+import PlaceholderSection from '../../components/sections/PlaceholderSection.astro';
+import { getUi } from '../../i18n/ui';
+
+const locale = 'en';
+const { placeholders } = getUi(locale).home;
 ---
 
-<BaseLayout locale="en" canonicalPath="/">
-  <HomePlaceholder locale="en">
-    <div slot="projects">
-      <Projects locale="en" />
-      <Articles locale="en" />
-      <Certificates locale="en" />
-    </div>
-  </HomePlaceholder>
+<BaseLayout locale={locale} canonicalPath="/">
+  <Hero locale={locale} />
+  <About locale={locale} />
+  <Skills locale={locale} />
+  <Experience locale={locale} />
+  <Projects locale={locale} />
+  <Education locale={locale} />
+  <Articles locale={locale} />
+  <Certificates locale={locale} />
+  <PlaceholderSection
+    id="recommendations"
+    stageNumber={placeholders.recommendations.stageNumber}
+    stageSlug={placeholders.recommendations.stageSlug}
+    title={placeholders.recommendations.title}
+    placeholder={placeholders.recommendations.placeholder}
+    badgeText={placeholders.comingSoonBadge}
+  />
+  <PlaceholderSection
+    id="contact"
+    stageNumber={placeholders.contact.stageNumber}
+    stageSlug={placeholders.contact.stageSlug}
+    title={placeholders.contact.title}
+    placeholder={placeholders.contact.placeholder}
+    badgeText={placeholders.comingSoonBadge}
+  />
 </BaseLayout>

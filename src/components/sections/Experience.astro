@@ -1,0 +1,156 @@
+---
+import SectionHeader from './SectionHeader.astro';
+import { getExperienceData } from '../../data/experience';
+import { withBase, type Locale } from '../../utils/paths';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const experience = getExperienceData(locale);
+---
+
+<section
+  id="experience"
+  data-pipeline-stage={experience.stageSlug}
+  aria-labelledby="experience-heading"
+  class="border-b border-[var(--border)] bg-[var(--bg)] py-16 sm:py-24"
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <SectionHeader
+      stageNumber={experience.stageNumber}
+      stageSlug={experience.stageSlug}
+      title={experience.title}
+      subtitle={experience.subtitle}
+      headingId="experience-heading"
+    />
+
+    <!-- Vertical Timeline (PR #5 Scroll-Draw Ready) -->
+    <div data-timeline-track class="relative pl-6 sm:pl-10">
+      <div
+        data-timeline-line
+        aria-hidden="true"
+        class="pointer-events-none absolute top-2 bottom-2 left-2 w-0.5 origin-top bg-[var(--border)] sm:left-3.5"
+      >
+      </div>
+
+      <ol class="space-y-8">
+        {
+          experience.roles.map((item) => (
+            <li class="relative">
+              <!-- Timeline Node Dot -->
+              <span
+                aria-hidden="true"
+                class:list={[
+                  'absolute top-6 -left-[22px] flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 sm:-left-[33px] sm:h-4 sm:w-4',
+                  item.isCurrent
+                    ? 'border-[var(--accent)] bg-[var(--accent)] ring-4 ring-[var(--accent)]/25'
+                    : 'border-[var(--accent)] bg-[var(--bg)]',
+                ]}
+              ></span>
+
+              <article class="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 shadow-sm sm:p-7">
+                <!-- Header Row -->
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div class="flex min-w-0 items-start gap-3.5 sm:gap-4">
+                    <img
+                      src={withBase(item.logo)}
+                      alt={item.logoAlt}
+                      width="200"
+                      height="200"
+                      loading="lazy"
+                      decoding="async"
+                      class="h-12 w-12 shrink-0 rounded-xl border border-[var(--border)] bg-white p-1.5 object-contain sm:h-14 sm:w-14"
+                    />
+
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-[var(--text)]">{item.role}</h3>
+                        {item.isCurrent && (
+                          <span class="inline-flex items-center rounded-full bg-[var(--accent)] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[var(--accent-contrast)]">
+                            {experience.currentBadge}
+                          </span>
+                        )}
+                      </div>
+                      <p class="mt-0.5 text-sm font-semibold text-[var(--accent)] sm:text-base">
+                        {item.company}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-1 sm:text-right">
+                    <span class="font-mono text-xs font-semibold text-[var(--text)]">
+                      {item.period}
+                    </span>
+                    <span class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                      {item.workMode}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Summary -->
+                <p class="mt-4 text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+                  {item.summary}
+                </p>
+
+                <!-- Key Highlights -->
+                <ul class="mt-4 space-y-2 text-sm leading-relaxed text-[var(--text)]">
+                  {item.highlights.map((highlight) => (
+                    <li class="flex items-start gap-2.5">
+                      <span
+                        class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
+                        aria-hidden="true"
+                      ></span>
+                      <span>{highlight}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <!-- Stack Tags & Optional Reference Letter -->
+                <div class="mt-5 flex flex-col gap-4 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-end sm:justify-between">
+                  <ul class="flex flex-wrap gap-1.5">
+                    {item.tags.map((tag) => (
+                      <li class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-xs text-[var(--text-muted)]">
+                        {tag}
+                      </li>
+                    ))}
+                  </ul>
+
+                  {item.referenceLetter && (
+                    <div class="shrink-0">
+                      <a
+                        href={withBase(item.referenceLetter.href)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={item.referenceLetter.ariaLabel}
+                        class="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--accent)] bg-[var(--bg)] px-4 py-2.5 text-xs font-bold text-[var(--text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)] sm:text-sm"
+                      >
+                        <svg
+                          class="h-4 w-4 shrink-0"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14 2 14 8 20 8"></polyline>
+                          <line x1="16" x2="8" y1="13" y2="13"></line>
+                          <line x1="16" x2="8" y1="17" y2="17"></line>
+                        </svg>
+                        <span>{item.referenceLetter.label}</span>
+                      </a>
+                    </div>
+                  )}
+                </div>
+              </article>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>

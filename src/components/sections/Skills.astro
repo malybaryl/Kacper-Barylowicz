@@ -1,0 +1,273 @@
+---
+import SectionHeader from './SectionHeader.astro';
+import { getSkillsData, MARQUEE_TOOLS, type SkillCategory } from '../../data/skills';
+import type { Locale } from '../../utils/paths';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const skills = getSkillsData(locale);
+
+const categoryIconPaths: Record<SkillCategory['id'], string> = {
+  qa: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+  devops: 'M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9M8 17l4 4 4-4',
+  ai: 'M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3Z',
+  dev: 'm16 18 6-6-6-6M8 6l-6 6 6 6',
+};
+
+const shortLevelLabels = {
+  core: skills.legend.coreShort,
+  working: skills.legend.workingShort,
+};
+---
+
+<section
+  id="skills"
+  data-pipeline-stage={skills.stageSlug}
+  aria-labelledby="skills-heading"
+  class="border-b border-[var(--border)] bg-[var(--bg-subtle)]/35 py-16 sm:py-24"
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <SectionHeader
+      stageNumber={skills.stageNumber}
+      stageSlug={skills.stageSlug}
+      title={skills.title}
+      subtitle={skills.subtitle}
+      headingId="skills-heading"
+    />
+
+    <!-- Infinite CSS Marquee Strip (pauses on hover/focus, static wrapped list when motion reduced/off) -->
+    <div
+      class="skills-marquee mb-8 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] py-3.5"
+      role="region"
+      aria-label={skills.marqueeLabel}
+      tabindex="0"
+    >
+      <div class="skills-marquee-inner flex w-max items-center">
+        <ul class="skills-marquee-track flex shrink-0 items-center gap-2.5 px-2.5">
+          {
+            MARQUEE_TOOLS.map((tool) => (
+              <li class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--text)]">
+                <span
+                  class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
+                  aria-hidden="true"
+                ></span>
+                <span>{tool}</span>
+              </li>
+            ))
+          }
+        </ul>
+
+        <ul
+          class="skills-marquee-track skills-marquee-clone flex shrink-0 items-center gap-2.5 px-2.5"
+          aria-hidden="true"
+        >
+          {
+            MARQUEE_TOOLS.map((tool) => (
+              <li class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--text)]">
+                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
+                <span>{tool}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+
+    <!-- Proficiency Legend -->
+    <div
+      class="mb-8 flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6 sm:px-5"
+      aria-label={skills.legend.heading}
+    >
+      <div class="flex items-start gap-2.5 sm:items-center">
+        <span
+          class="mt-0.5 inline-flex shrink-0 items-center rounded bg-[var(--accent)] px-2 py-0.5 font-mono text-[11px] font-bold tracking-wide text-[var(--accent-contrast)] uppercase sm:mt-0"
+        >
+          {skills.legend.coreLabel}
+        </span>
+        <span class="text-xs leading-relaxed text-[var(--text-muted)]">
+          {skills.legend.coreDesc}
+        </span>
+      </div>
+
+      <div class="flex items-start gap-2.5 sm:items-center">
+        <span
+          class="mt-0.5 inline-flex shrink-0 items-center rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-[var(--text)] uppercase sm:mt-0"
+        >
+          {skills.legend.workingLabel}
+        </span>
+        <span class="text-xs leading-relaxed text-[var(--text-muted)]">
+          {skills.legend.workingDesc}
+        </span>
+      </div>
+    </div>
+
+    <!-- 4 Domain Categories Grid -->
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      {
+        skills.categories.map((category) => (
+          <article class="flex min-w-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 shadow-sm sm:p-6">
+            <div class="flex items-start gap-3">
+              <div
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--accent)]"
+                aria-hidden="true"
+              >
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d={categoryIconPaths[category.id]} />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-[var(--text)]">{category.title}</h3>
+                <p class="mt-1 text-xs leading-relaxed text-[var(--text-muted)] sm:text-sm">
+                  {category.description}
+                </p>
+              </div>
+            </div>
+
+            <ul class="mt-5 flex flex-wrap gap-2">
+              {category.items.map((item) => {
+                const isCore = item.level === 'core';
+                const fullLevelLabel = isCore
+                  ? skills.legend.coreLabel
+                  : skills.legend.workingLabel;
+                return (
+                  <li
+                    class:list={[
+                      'inline-flex max-w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium sm:text-sm',
+                      isCore
+                        ? 'border-[var(--accent)]/60 bg-[var(--bg)] text-[var(--text)]'
+                        : 'border-[var(--border)] bg-[var(--bg-subtle)]/40 text-[var(--text)]',
+                    ]}
+                  >
+                    <span class="break-words">{item.name}</span>
+                    <span
+                      class:list={[
+                        'shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] tracking-wide uppercase',
+                        isCore
+                          ? 'bg-[var(--accent)] font-bold text-[var(--accent-contrast)]'
+                          : 'border border-[var(--border)] bg-[var(--bg-elevated)] font-semibold text-[var(--text-muted)]',
+                      ]}
+                      title={fullLevelLabel}
+                    >
+                      {shortLevelLabels[item.level]}
+                      <span class="sr-only"> ({fullLevelLabel})</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .skills-marquee {
+    overflow: hidden;
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 5%,
+      black 95%,
+      transparent 100%
+    );
+  }
+
+  .skills-marquee-inner {
+    animation: kb-skills-marquee 34s linear infinite;
+    will-change: transform;
+  }
+
+  .skills-marquee:hover .skills-marquee-inner,
+  .skills-marquee:focus-within .skills-marquee-inner,
+  .skills-marquee:focus .skills-marquee-inner {
+    animation-play-state: paused;
+  }
+
+  @keyframes kb-skills-marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  /* Static wrapped flex list when motion is reduced or off */
+  :global(html[data-motion="reduced"]) .skills-marquee,
+  :global(html[data-motion="off"]) .skills-marquee {
+    mask-image: none;
+    padding-inline: 0.75rem;
+  }
+
+  :global(html[data-motion="reduced"]) .skills-marquee-inner,
+  :global(html[data-motion="off"]) .skills-marquee-inner {
+    animation: none !important;
+    transform: none !important;
+    width: auto;
+  }
+
+  :global(html[data-motion="reduced"]) .skills-marquee-track,
+  :global(html[data-motion="off"]) .skills-marquee-track {
+    flex-wrap: wrap;
+    padding-inline: 0;
+  }
+
+  :global(html[data-motion="reduced"]) .skills-marquee-clone,
+  :global(html[data-motion="off"]) .skills-marquee-clone {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:not([data-motion="full"])) .skills-marquee {
+      mask-image: none;
+      padding-inline: 0.75rem;
+    }
+
+    :global(html:not([data-motion="full"])) .skills-marquee-inner {
+      animation: none !important;
+      transform: none !important;
+      width: auto;
+    }
+
+    :global(html:not([data-motion="full"])) .skills-marquee-track {
+      flex-wrap: wrap;
+      padding-inline: 0;
+    }
+
+    :global(html:not([data-motion="full"])) .skills-marquee-clone {
+      display: none;
+    }
+  }
+
+  @media print {
+    .skills-marquee {
+      mask-image: none;
+    }
+
+    .skills-marquee-inner {
+      animation: none !important;
+      width: auto;
+    }
+
+    .skills-marquee-track {
+      flex-wrap: wrap;
+    }
+
+    .skills-marquee-clone {
+      display: none;
+    }
+  }
+</style>

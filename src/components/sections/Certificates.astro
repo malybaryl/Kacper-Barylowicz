@@ -190,7 +190,6 @@ const copy =
     <div class="bg-[var(--bg)] p-4 sm:p-6">
       <img
         data-cert-modal-img
-        src=""
         alt=""
         class="mx-auto max-h-[68dvh] w-auto rounded-xl border border-[var(--border)] object-contain"
       />
@@ -208,6 +207,7 @@ const copy =
         class="touch-target hidden items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-contrast)] transition-opacity hover:opacity-90"
       >
         <span>{copy.verifyButton}</span>
+        <span class="sr-only">({copy.externalNote})</span>
       </a>
     </div>
   </dialog>
@@ -244,6 +244,10 @@ const copy =
     };
 
     dialog.addEventListener('close', () => {
+      if (imgEl) {
+        imgEl.removeAttribute('src');
+        imgEl.alt = '';
+      }
       if (lastTrigger) {
         lastTrigger.focus();
         lastTrigger = null;
@@ -252,6 +256,8 @@ const copy =
 
     // Close when clicking the backdrop outside the dialog box
     dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      if (event.clientX === 0 && event.clientY === 0) return;
       const rect = dialog.getBoundingClientRect();
       const inside =
         event.clientX >= rect.left &&

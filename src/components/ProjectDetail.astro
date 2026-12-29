@@ -251,13 +251,12 @@ const resolvedImages = data.images.map((img) => ({
                 data-detail-ambient-video
                 class="detail-ambient-video h-full w-full object-cover"
                 muted
-                autoplay
                 loop
                 playsinline
-                preload="metadata"
+                preload="none"
                 aria-label={data.video.label?.[locale] ?? data.title[locale]}
               >
-                <source src={withBase(data.video.src)} type="video/mp4" />
+                <source data-src={withBase(data.video.src)} type="video/mp4" />
               </video>
               <div class="detail-ambient-fallback hidden h-full w-full flex-col items-center justify-center gap-3 bg-[var(--bg-subtle)] p-8 text-center">
                 <span class="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-1.5 font-mono text-xs font-bold text-[var(--accent)]">
@@ -278,6 +277,7 @@ const resolvedImages = data.images.map((img) => ({
                 data-detail-video-toggle
                 data-label-pause={copy.toggleAmbientPause}
                 data-label-play={copy.toggleAmbientPlay}
+                aria-pressed="false"
                 class="detail-video-toggle touch-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 font-mono text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
               >
                 {copy.toggleAmbientPause}
@@ -752,6 +752,8 @@ const resolvedImages = data.images.map((img) => ({
         });
 
         dialog.addEventListener('click', (event) => {
+          if (event.target !== dialog) return;
+          if (event.clientX === 0 && event.clientY === 0) return;
           const rect = dialog.getBoundingClientRect();
           const inside =
             event.clientX >= rect.left &&
@@ -786,11 +788,13 @@ const resolvedImages = data.images.map((img) => ({
           'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
         iframe.allowFullscreen = true;
         iframe.className = 'h-full w-full border-0';
+        iframe.tabIndex = -1;
 
         const container = ytBtn.parentElement;
         if (container) {
           container.innerHTML = '';
           container.appendChild(iframe);
+          iframe.focus();
         }
       });
     }
@@ -800,8 +804,19 @@ const resolvedImages = data.images.map((img) => ({
     const toggleBtn = document.querySelector<HTMLButtonElement>('[data-detail-video-toggle]');
     if (ambientVideo) {
       const root = document.documentElement;
+      const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
       let userPaused = false;
       let isInView = true;
+
+      const ensureLoaded = () => {
+        if (ambientVideo.dataset.loaded === 'true') return;
+        const source = ambientVideo.querySelector<HTMLSourceElement>('source[data-src]');
+        if (source?.dataset.src) {
+          source.src = source.dataset.src;
+          ambientVideo.dataset.loaded = 'true';
+          ambientVideo.load();
+        }
+      };
 
       const motionAllowed = () => {
         const motion = root.dataset.motion;
@@ -809,10 +824,7 @@ const resolvedImages = data.images.map((img) => ({
         if (motion === 'reduced' || motion === 'off' || contrast === 'high') {
           return false;
         }
-        if (
-          motion !== 'full' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ) {
+        if (motion !== 'full' && reduceMotionQuery.matches) {
           return false;
         }
         return true;
@@ -821,6 +833,7 @@ const resolvedImages = data.images.map((img) => ({
       const updateButton = () => {
         if (!toggleBtn) return;
         const isPaused = ambientVideo.paused || userPaused;
+        toggleBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
         toggleBtn.textContent = isPaused
           ? (toggleBtn.dataset.labelPlay ?? 'Play')
           : (toggleBtn.dataset.labelPause ?? 'Pause');
@@ -828,12 +841,16 @@ const resolvedImages = data.images.map((img) => ({
 
       const sync = () => {
         if (motionAllowed() && isInView && !userPaused) {
-          ambientVideo.play().catch(() => {});
+          ensureLoaded();
+          ambientVideo.play().then(updateButton).catch(updateButton);
         } else {
           ambientVideo.pause();
+          updateButton();
         }
-        updateButton();
       };
+
+      ambientVideo.addEventListener('play', updateButton);
+      ambientVideo.addEventListener('pause', updateButton);
 
       toggleBtn?.addEventListener('click', () => {
         userPaused = !userPaused;
@@ -856,6 +873,10 @@ const resolvedImages = data.images.map((img) => ({
         attributes: true,
         attributeFilter: ['data-motion', 'data-contrast'],
       });
+
+      if (typeof reduceMotionQuery.addEventListener === 'function') {
+        reduceMotionQuery.addEventListener('change', sync);
+      }
 
       sync();
     }

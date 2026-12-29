@@ -169,13 +169,13 @@ const copy =
                           data-ambient-video
                           class="ambient-video h-full w-full object-cover"
                           muted
-                          autoplay
                           loop
                           playsinline
-                          preload="metadata"
-                          aria-label={data.video.label?.[locale] ?? data.title[locale]}
+                          preload="none"
+                          aria-hidden="true"
+                          tabindex="-1"
                         >
-                          <source src={withBase(data.video.src)} type="video/mp4" />
+                          <source data-src={withBase(data.video.src)} type="video/mp4" />
                         </video>
                         <div
                           class="ambient-video-fallback hidden h-full w-full flex-col items-center justify-center gap-2 bg-[var(--bg-subtle)] p-6 text-center"
@@ -424,11 +424,23 @@ const copy =
       };
 
       const visibleSet = new Set<HTMLVideoElement>();
+      const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      const ensureLoaded = (video: HTMLVideoElement) => {
+        if (video.dataset.loaded === 'true') return;
+        const source = video.querySelector<HTMLSourceElement>('source[data-src]');
+        if (source?.dataset.src) {
+          source.src = source.dataset.src;
+          video.dataset.loaded = 'true';
+          video.load();
+        }
+      };
 
       const syncPlayback = () => {
         const allowed = shouldPlayMotion();
         ambientVideos.forEach((video) => {
           if (allowed && visibleSet.has(video)) {
+            ensureLoaded(video);
             video.play().catch(() => {
               // Autoplay can be blocked by browser power-saving mode
             });
@@ -465,6 +477,10 @@ const copy =
         attributes: true,
         attributeFilter: ['data-motion', 'data-contrast'],
       });
+
+      if (typeof reduceMotionQuery.addEventListener === 'function') {
+        reduceMotionQuery.addEventListener('change', syncPlayback);
+      }
     }
   }
 

@@ -1,0 +1,38 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectDetail from '../../components/ProjectDetail.astro';
+import { getSimilarProjects, type ProjectEntry } from '../../utils/projects';
+
+export async function getStaticPaths() {
+  const allProjects = await getCollection('projects');
+  return allProjects.map((project) => ({
+    params: { slug: project.data.slug },
+    props: {
+      project,
+      similarProjects: getSimilarProjects(project, allProjects, 3),
+    },
+  }));
+}
+
+interface Props {
+  project: ProjectEntry;
+  similarProjects: ProjectEntry[];
+}
+
+const { project, similarProjects } = Astro.props;
+const title = `${project.data.title.pl} — inż. Kacper Baryłowicz`;
+const description = project.data.brief.pl;
+const canonicalPath = `/projects/${project.data.slug}/`;
+const ogImage = project.data.images[0]?.src ?? '/img/me-2026.webp';
+---
+
+<BaseLayout
+  locale="pl"
+  title={title}
+  description={description}
+  canonicalPath={canonicalPath}
+  ogImage={ogImage}
+>
+  <ProjectDetail locale="pl" project={project} similarProjects={similarProjects} />
+</BaseLayout>

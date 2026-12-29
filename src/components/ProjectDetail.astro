@@ -1,0 +1,865 @@
+---
+import ThesisArchitectureDiagram from './ThesisArchitectureDiagram.astro';
+import { getLocalePath, withBase, type Locale } from '../utils/paths';
+import {
+  formatProjectDate,
+  PROJECT_CATEGORY_LABELS,
+  type ProjectEntry,
+} from '../utils/projects';
+
+interface Props {
+  locale: Locale;
+  project: ProjectEntry;
+  similarProjects: ProjectEntry[];
+}
+
+const { locale, project, similarProjects } = Astro.props;
+const { data } = project;
+const detail = data.description[locale];
+const categoryLabel = PROJECT_CATEGORY_LABELS[locale][data.category];
+
+const homeHref = getLocalePath('/', locale);
+const projectsHref = getLocalePath('/#projects', locale);
+
+const startLabel = formatProjectDate(data.startDate, locale);
+const updatedLabel = formatProjectDate(data.updatedDate, locale);
+const dateRange = startLabel === updatedLabel ? updatedLabel : `${startLabel} – ${updatedLabel}`;
+
+const copy =
+  locale === 'pl'
+    ? {
+        breadcrumbAria: 'Ścieżka nawigacji',
+        home: 'Strona główna',
+        projects: 'Projekty',
+        backToProjects: 'Wróć do projektów',
+        featured: 'Wyróżniony projekt',
+        timeline: 'Okres realizacji',
+        overview: 'Przegląd projektu',
+        challenge: 'Wyzwanie',
+        solution: 'Rozwiązanie',
+        architecture: 'Architektura',
+        highlights: 'Kluczowe elementy',
+        outcomes: 'Rezultaty',
+        techStack: 'Stos technologiczny',
+        galleryHeading: 'Galeria i zrzuty ekranu',
+        galleryHint: 'Kliknij miniaturę, aby otworzyć pełny podgląd (klawisze ← / → / Esc).',
+        openImageLabel: 'Powiększ obraz',
+        videoDemoHeading: 'Prezentacja wideo',
+        playYoutubeLabel: 'Załaduj i odtwórz wideo z YouTube',
+        youtubePrivacyNote: 'Wideo z YouTube zostanie załadowane dopiero po kliknięciu (youtube-nocookie.com).',
+        toggleAmbientPause: 'Wstrzymaj wizualizację',
+        toggleAmbientPlay: 'Odtwórz wizualizację',
+        ndaVisualFallback: 'Abstrakcyjna wizualizacja architektury systemów TMS / MES (animacja wyłączona w trybie ograniczonego ruchu lub wysokiego kontrastu).',
+        lightboxAria: 'Podgląd galerii zdjęć',
+        lightboxPrev: 'Poprzedni obraz',
+        lightboxNext: 'Następny obraz',
+        lightboxClose: 'Zamknij galerię',
+        similarHeading: 'Podobne projekty',
+        similarSubtitle: 'Wybrane na podstawie wspólnych technologii i kategorii.',
+        viewCaseStudy: 'Zobacz case study',
+        links: {
+          github: 'GitHub',
+          gitlab: 'GitLab',
+          itchio: 'Zagraj na itch.io',
+          documentation: 'Dokumentacja / Artykuł',
+          demo: 'Wersja live',
+          download: 'Pobierz paczkę',
+        },
+        externalNote: 'otwiera w nowej karcie',
+      }
+    : {
+        breadcrumbAria: 'Breadcrumb navigation',
+        home: 'Home',
+        projects: 'Projects',
+        backToProjects: 'Back to projects',
+        featured: 'Featured project',
+        timeline: 'Timeline',
+        overview: 'Project Overview',
+        challenge: 'Challenge',
+        solution: 'Solution',
+        architecture: 'Architecture',
+        highlights: 'Key Highlights',
+        outcomes: 'Outcomes',
+        techStack: 'Technology Stack',
+        galleryHeading: 'Gallery & Screenshots',
+        galleryHint: 'Select any image to open the full-size lightbox (← / → / Esc keys supported).',
+        openImageLabel: 'Inspect image',
+        videoDemoHeading: 'Video Showcase',
+        playYoutubeLabel: 'Load and play YouTube video',
+        youtubePrivacyNote: 'YouTube video loads only after you click play (youtube-nocookie.com).',
+        toggleAmbientPause: 'Pause ambient visual',
+        toggleAmbientPlay: 'Play ambient visual',
+        ndaVisualFallback: 'Abstract enterprise TMS / MES architecture visual (paused in reduced-motion or high-contrast mode).',
+        lightboxAria: 'Project image gallery lightbox',
+        lightboxPrev: 'Previous image',
+        lightboxNext: 'Next image',
+        lightboxClose: 'Close gallery',
+        similarHeading: 'Similar Projects',
+        similarSubtitle: 'Matched by shared technologies and project category.',
+        viewCaseStudy: 'View case study',
+        links: {
+          github: 'GitHub',
+          gitlab: 'GitLab',
+          itchio: 'Play on itch.io',
+          documentation: 'Docs / Article',
+          demo: 'Live Demo',
+          download: 'Download Build',
+        },
+        externalNote: 'opens in a new tab',
+      };
+
+const actionLinks = [
+  data.links.github ? { key: 'github', label: copy.links.github, href: data.links.github, primary: true } : null,
+  data.links.gitlab ? { key: 'gitlab', label: copy.links.gitlab, href: data.links.gitlab, primary: false } : null,
+  data.links.itchio ? { key: 'itchio', label: copy.links.itchio, href: data.links.itchio, primary: true } : null,
+  data.links.demo ? { key: 'demo', label: copy.links.demo, href: data.links.demo, primary: false } : null,
+  data.links.documentation ? { key: 'documentation', label: copy.links.documentation, href: data.links.documentation, primary: false } : null,
+  data.links.download ? { key: 'download', label: copy.links.download, href: data.links.download, primary: false } : null,
+].filter((item): item is { key: string; label: string; href: string; primary: boolean } => item !== null);
+
+const resolvedImages = data.images.map((img) => ({
+  src: withBase(img.src),
+  alt: img.alt[locale],
+}));
+---
+
+<article class="bg-[var(--bg)] pb-20 pt-8 sm:pt-12">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <!-- Breadcrumbs & Back Button -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <nav aria-label={copy.breadcrumbAria}>
+        <ol class="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
+          <li>
+            <a href={homeHref} class="hover:text-[var(--accent)]">
+              {copy.home}
+            </a>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <a href={projectsHref} class="hover:text-[var(--accent)]">
+              {copy.projects}
+            </a>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="font-semibold text-[var(--text)]">
+            {data.title[locale]}
+          </li>
+        </ol>
+      </nav>
+
+      <a
+        href={projectsHref}
+        class="touch-target inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+      >
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m12 19-7-7 7-7" />
+          <path d="M19 12H5" />
+        </svg>
+        <span>{copy.backToProjects}</span>
+      </a>
+    </div>
+
+    <!-- Project Header -->
+    <header class="mt-8 border-b border-[var(--border)] pb-8">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-semibold text-[var(--accent)]">
+          {categoryLabel}
+        </span>
+        {
+          data.featured && (
+            <span class="rounded-full bg-[var(--accent)] px-3 py-1 font-mono text-xs font-bold text-[var(--accent-contrast)]">
+              ★ {copy.featured}
+            </span>
+          )
+        }
+        <span class="font-mono text-xs text-[var(--text-muted)]">
+          {copy.timeline}: {dateRange}
+        </span>
+      </div>
+
+      <h1 class="mt-4 text-[var(--text)]">{data.title[locale]}</h1>
+
+      <p class="mt-4 max-w-3xl text-base leading-relaxed text-[var(--text-muted)] sm:text-lg">
+        {data.brief[locale]}
+      </p>
+
+      <!-- Tag Pills -->
+      <div class="mt-5 flex flex-wrap gap-2">
+        {
+          data.tags.map((tag) => (
+            <span class="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs text-[var(--text-muted)]">
+              #{tag}
+            </span>
+          ))
+        }
+      </div>
+
+      <!-- Action Links -->
+      {
+        actionLinks.length > 0 && (
+          <div class="mt-6 flex flex-wrap gap-3">
+            {actionLinks.map((link) => (
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class:list={[
+                  'touch-target inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90',
+                  link.primary
+                    ? 'bg-[var(--accent)] font-bold text-[var(--accent-contrast)]'
+                    : 'border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]',
+                ]}
+              >
+                <span>{link.label}</span>
+                <span class="sr-only">({copy.externalNote})</span>
+                <svg
+                  class="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 17 17 7" />
+                  <path d="M7 7h10v10" />
+                </svg>
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </header>
+
+    <!-- Hero Media Showcase (Ambient Video or Lead Screenshot) -->
+    {
+      data.video && (
+        <section class="mt-10" aria-label={data.video.label?.[locale] ?? data.title[locale]}>
+          <div class="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]">
+            <div class="aspect-video w-full bg-[var(--bg)]">
+              <video
+                data-detail-ambient-video
+                class="detail-ambient-video h-full w-full object-cover"
+                muted
+                autoplay
+                loop
+                playsinline
+                preload="metadata"
+                aria-label={data.video.label?.[locale] ?? data.title[locale]}
+              >
+                <source src={withBase(data.video.src)} type="video/mp4" />
+              </video>
+              <div class="detail-ambient-fallback hidden h-full w-full flex-col items-center justify-center gap-3 bg-[var(--bg-subtle)] p-8 text-center">
+                <span class="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-1.5 font-mono text-xs font-bold text-[var(--accent)]">
+                  TMS · MES · Zero-Downtime CI/CD
+                </span>
+                <p class="max-w-md text-sm text-[var(--text-muted)]">
+                  {copy.ndaVisualFallback}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3">
+              <p class="text-xs text-[var(--text-muted)]">
+                {data.video.label?.[locale] ?? data.title[locale]}
+              </p>
+              <button
+                type="button"
+                data-detail-video-toggle
+                data-label-pause={copy.toggleAmbientPause}
+                data-label-play={copy.toggleAmbientPlay}
+                class="detail-video-toggle touch-target inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 font-mono text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              >
+                {copy.toggleAmbientPause}
+              </button>
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    {
+      !data.video && resolvedImages.length > 0 && (
+        <section class="mt-10">
+          <button
+            type="button"
+            data-lightbox-trigger="0"
+            aria-label={`${copy.openImageLabel}: ${resolvedImages[0].alt}`}
+            class="group block w-full cursor-pointer overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+          >
+            <div class="relative aspect-[16/9] w-full overflow-hidden bg-[var(--bg-subtle)]">
+              <img
+                src={resolvedImages[0].src}
+                alt={resolvedImages[0].alt}
+                loading="eager"
+                decoding="async"
+                class="h-full w-full object-contain bg-[var(--bg)] transition-transform duration-300 group-hover:scale-[1.015]"
+              />
+            </div>
+            <div class="flex items-center justify-between gap-4 border-t border-[var(--border)] px-4 py-3 text-xs text-[var(--text-muted)]">
+              <span>{resolvedImages[0].alt}</span>
+              <span class="shrink-0 font-mono font-semibold text-[var(--accent)]">
+                1 / {resolvedImages.length} ↗
+              </span>
+            </div>
+          </button>
+        </section>
+      )
+    }
+
+    <!-- Thesis Interactive Architecture SVG Diagram -->
+    {
+      data.showThesisDiagram && (
+        <section class="mt-10">
+          <ThesisArchitectureDiagram locale={locale} />
+        </section>
+      )
+    }
+
+    <!-- Structured Engineering Narrative -->
+    <section class="mt-12 space-y-8">
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8">
+        <h2 class="text-xl font-bold text-[var(--text)] sm:text-2xl">{copy.overview}</h2>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+          {detail.overview}
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6">
+          <h2 class="text-lg font-bold text-[var(--text)] sm:text-xl">{copy.challenge}</h2>
+          <p class="mt-3 text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+            {detail.challenge}
+          </p>
+        </div>
+
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6">
+          <h2 class="text-lg font-bold text-[var(--text)] sm:text-xl">{copy.solution}</h2>
+          <p class="mt-3 text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+            {detail.solution}
+          </p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8">
+        <h2 class="text-lg font-bold text-[var(--text)] sm:text-xl">{copy.architecture}</h2>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+          {detail.architecture}
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6">
+          <h2 class="text-lg font-bold text-[var(--text)] sm:text-xl">{copy.highlights}</h2>
+          <ul class="mt-4 space-y-3">
+            {
+              detail.highlights.map((item) => (
+                <li class="flex items-start gap-3 text-sm leading-relaxed text-[var(--text-muted)]">
+                  <span
+                    class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]"
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        <div class="flex flex-col justify-between gap-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6">
+          <div>
+            <h2 class="text-lg font-bold text-[var(--text)] sm:text-xl">{copy.outcomes}</h2>
+            <ul class="mt-4 space-y-3">
+              {
+                detail.outcomes.map((item) => (
+                  <li class="flex items-start gap-3 text-sm leading-relaxed text-[var(--text-muted)]">
+                    <svg
+                      class="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                    <span>{item}</span>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+
+          <div class="border-t border-[var(--border)] pt-5">
+            <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text)]">
+              {copy.techStack}
+            </h3>
+            <div class="mt-3 flex flex-wrap gap-2">
+              {
+                detail.tech.map((techItem) => (
+                  <span class="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--text)]">
+                    {techItem}
+                  </span>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy-Friendly Click-to-Load YouTube Facade -->
+    {
+      data.youtubeEmbed && (
+        <section class="mt-12">
+          <h2 class="text-xl font-bold text-[var(--text)] sm:text-2xl">{copy.videoDemoHeading}</h2>
+          <p class="mt-2 text-xs text-[var(--text-muted)]">{copy.youtubePrivacyNote}</p>
+
+          <div
+            class="mt-4 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]"
+            data-youtube-facade
+            data-youtube-id={data.youtubeEmbed.videoId}
+            data-youtube-title={data.youtubeEmbed.title[locale]}
+          >
+            <div class="relative aspect-video w-full bg-[var(--bg)]">
+              <button
+                type="button"
+                data-youtube-play-btn
+                aria-label={`${copy.playYoutubeLabel}: ${data.youtubeEmbed.title[locale]}`}
+                class="group relative flex h-full w-full cursor-pointer flex-col items-center justify-center gap-4 p-6 text-center"
+              >
+                {resolvedImages[0] && (
+                  <img
+                    src={resolvedImages[0].src}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    class="absolute inset-0 h-full w-full object-cover opacity-30 transition-opacity duration-200 group-hover:opacity-45"
+                  />
+                )}
+                <span class="relative z-10 inline-flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] shadow-lg transition-transform duration-200 group-hover:scale-105">
+                  <svg
+                    class="ml-1 h-7 w-7"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </span>
+                <span class="relative z-10 max-w-lg rounded-xl border border-[var(--border)] bg-[var(--surface-glass)] px-4 py-2 text-sm font-semibold text-[var(--text)] backdrop-blur-sm">
+                  {data.youtubeEmbed.title[locale]}
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    <!-- Interactive Image Gallery -->
+    {
+      resolvedImages.length > 0 && (
+        <section class="mt-12" aria-labelledby="project-gallery-heading">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="project-gallery-heading" class="text-xl font-bold text-[var(--text)] sm:text-2xl">
+              {copy.galleryHeading}
+            </h2>
+            <p class="text-xs text-[var(--text-muted)]">{copy.galleryHint}</p>
+          </div>
+
+          <div
+            class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            data-gallery-grid
+            data-gallery-items={JSON.stringify(resolvedImages)}
+          >
+            {resolvedImages.map((img, index) => (
+              <button
+                type="button"
+                data-lightbox-trigger={String(index)}
+                aria-label={`${copy.openImageLabel} ${index + 1}/${resolvedImages.length}: ${img.alt}`}
+                class="group touch-target flex cursor-pointer flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-left transition-transform duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)]"
+              >
+                <div class="aspect-[16/10] w-full overflow-hidden bg-[var(--bg)]">
+                  <img
+                    src={img.src}
+                    alt={img.alt}
+                    loading="lazy"
+                    decoding="async"
+                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                </div>
+                <span class="line-clamp-2 border-t border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text-muted)]">
+                  {img.alt}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <!-- Similar Projects -->
+    {
+      similarProjects.length > 0 && (
+        <section
+          class="mt-16 border-t border-[var(--border)] pt-12"
+          aria-labelledby="similar-projects-heading"
+        >
+          <div class="space-y-2">
+            <h2 id="similar-projects-heading" class="text-xl font-bold text-[var(--text)] sm:text-2xl">
+              {copy.similarHeading}
+            </h2>
+            <p class="text-sm text-[var(--text-muted)]">{copy.similarSubtitle}</p>
+          </div>
+
+          <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {similarProjects.map((sim) => {
+              const simUrl = getLocalePath(`/projects/${sim.data.slug}/`, locale);
+              const simCat = PROJECT_CATEGORY_LABELS[locale][sim.data.category];
+              return (
+                <article class="group flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 transition-transform duration-200 hover:-translate-y-1 hover:border-[var(--accent)]">
+                  <div>
+                    <span class="font-mono text-xs font-semibold text-[var(--accent)]">
+                      {simCat}
+                    </span>
+                    <h3 class="mt-2 text-base font-bold leading-snug text-[var(--text)] group-hover:text-[var(--accent)]">
+                      <a href={simUrl}>{sim.data.title[locale]}</a>
+                    </h3>
+                    <p class="mt-2 text-xs leading-relaxed text-[var(--text-muted)] sm:text-sm">
+                      {sim.data.brief[locale]}
+                    </p>
+                    <div class="mt-3 flex flex-wrap gap-1.5">
+                      {sim.data.tags.slice(0, 3).map((tag) => (
+                        <span class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div class="mt-4 border-t border-[var(--border)] pt-3">
+                    <a
+                      href={simUrl}
+                      class="touch-target inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent)]"
+                    >
+                      <span>{copy.viewCaseStudy}</span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )
+    }
+  </div>
+
+  <!-- Accessible Image Gallery Lightbox Dialog -->
+  {
+    resolvedImages.length > 0 && (
+      <dialog
+        id="project-gallery-lightbox"
+        aria-label={copy.lightboxAria}
+        class="lightbox-dialog m-auto w-[min(95vw,70rem)] max-h-[94dvh] overflow-auto rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-0 text-[var(--text)] shadow-2xl"
+      >
+        <div class="flex items-center justify-between gap-4 border-b border-[var(--border)] px-4 py-3 sm:px-5">
+          <span
+            class="font-mono text-xs font-semibold text-[var(--accent)]"
+            data-lightbox-counter
+          >
+            1 / {resolvedImages.length}
+          </span>
+          <button
+            type="button"
+            data-lightbox-close
+            aria-label={copy.lightboxClose}
+            class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="relative flex items-center justify-center bg-[var(--bg)] p-3 sm:p-6">
+          <img
+            data-lightbox-image
+            src={resolvedImages[0].src}
+            alt={resolvedImages[0].alt}
+            class="max-h-[68dvh] w-auto max-w-full rounded-xl border border-[var(--border)] object-contain"
+          />
+        </div>
+
+        <div class="flex flex-col gap-3 border-t border-[var(--border)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <p class="text-xs leading-relaxed text-[var(--text-muted)] sm:text-sm" data-lightbox-caption>
+            {resolvedImages[0].alt}
+          </p>
+
+          {resolvedImages.length > 1 && (
+            <div class="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                data-lightbox-prev
+                aria-label={copy.lightboxPrev}
+                class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                data-lightbox-next
+                aria-label={copy.lightboxNext}
+                class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              >
+                →
+              </button>
+            </div>
+          )}
+        </div>
+      </dialog>
+    )
+  }
+</article>
+
+<style>
+  .lightbox-dialog::backdrop {
+    background-color: rgba(2, 6, 23, 0.86);
+    backdrop-filter: blur(4px);
+  }
+
+  :global(html[data-motion="reduced"]) .detail-ambient-video,
+  :global(html[data-motion="off"]) .detail-ambient-video,
+  :global(html[data-contrast="high"]) .detail-ambient-video,
+  :global(html[data-motion="reduced"]) .detail-video-toggle,
+  :global(html[data-motion="off"]) .detail-video-toggle,
+  :global(html[data-contrast="high"]) .detail-video-toggle {
+    display: none;
+  }
+
+  :global(html[data-motion="reduced"]) .detail-ambient-fallback,
+  :global(html[data-motion="off"]) .detail-ambient-fallback,
+  :global(html[data-contrast="high"]) .detail-ambient-fallback {
+    display: flex;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:not([data-motion="full"])) .detail-ambient-video,
+    :global(html:not([data-motion="full"])) .detail-video-toggle {
+      display: none;
+    }
+
+    :global(html:not([data-motion="full"])) .detail-ambient-fallback {
+      display: flex;
+    }
+  }
+</style>
+
+<script>
+  function initProjectDetail() {
+    // 1. Accessible Image Lightbox
+    const dialog = document.getElementById('project-gallery-lightbox') as HTMLDialogElement | null;
+    const grid = document.querySelector<HTMLElement>('[data-gallery-grid]');
+
+    if (dialog && grid) {
+      let items: Array<{ src: string; alt: string }> = [];
+      try {
+        items = JSON.parse(grid.dataset.galleryItems ?? '[]');
+      } catch {
+        items = [];
+      }
+
+      if (items.length > 0) {
+        const imgEl = dialog.querySelector<HTMLImageElement>('[data-lightbox-image]');
+        const captionEl = dialog.querySelector<HTMLElement>('[data-lightbox-caption]');
+        const counterEl = dialog.querySelector<HTMLElement>('[data-lightbox-counter]');
+        const prevBtn = dialog.querySelector<HTMLButtonElement>('[data-lightbox-prev]');
+        const nextBtn = dialog.querySelector<HTMLButtonElement>('[data-lightbox-next]');
+        const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-lightbox-close]');
+        const triggers = Array.from(
+          document.querySelectorAll<HTMLButtonElement>('[data-lightbox-trigger]')
+        );
+
+        let activeIndex = 0;
+        let lastTrigger: HTMLElement | null = null;
+
+        const renderSlide = (index: number) => {
+          activeIndex = (index + items.length) % items.length;
+          const current = items[activeIndex];
+          if (imgEl) {
+            imgEl.src = current.src;
+            imgEl.alt = current.alt;
+          }
+          if (captionEl) captionEl.textContent = current.alt;
+          if (counterEl) counterEl.textContent = `${activeIndex + 1} / ${items.length}`;
+        };
+
+        const openAt = (index: number, trigger: HTMLElement) => {
+          lastTrigger = trigger;
+          renderSlide(index);
+          dialog.showModal();
+          closeBtn?.focus();
+        };
+
+        const closeLightbox = () => {
+          if (dialog.open) dialog.close();
+        };
+
+        triggers.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number.parseInt(btn.dataset.lightboxTrigger ?? '0', 10);
+            openAt(Number.isNaN(idx) ? 0 : idx, btn);
+          });
+        });
+
+        prevBtn?.addEventListener('click', () => renderSlide(activeIndex - 1));
+        nextBtn?.addEventListener('click', () => renderSlide(activeIndex + 1));
+        closeBtn?.addEventListener('click', closeLightbox);
+
+        dialog.addEventListener('keydown', (event) => {
+          if (items.length > 1) {
+            if (event.key === 'ArrowLeft') {
+              event.preventDefault();
+              renderSlide(activeIndex - 1);
+            } else if (event.key === 'ArrowRight') {
+              event.preventDefault();
+              renderSlide(activeIndex + 1);
+            }
+          }
+        });
+
+        dialog.addEventListener('click', (event) => {
+          const rect = dialog.getBoundingClientRect();
+          const inside =
+            event.clientX >= rect.left &&
+            event.clientX <= rect.right &&
+            event.clientY >= rect.top &&
+            event.clientY <= rect.bottom;
+          if (!inside) closeLightbox();
+        });
+
+        dialog.addEventListener('close', () => {
+          if (lastTrigger) {
+            lastTrigger.focus();
+            lastTrigger = null;
+          }
+        });
+      }
+    }
+
+    // 2. Click-to-load YouTube Facade
+    const ytFacade = document.querySelector<HTMLElement>('[data-youtube-facade]');
+    const ytBtn = ytFacade?.querySelector<HTMLButtonElement>('[data-youtube-play-btn]');
+    if (ytFacade && ytBtn) {
+      ytBtn.addEventListener('click', () => {
+        const videoId = ytFacade.dataset.youtubeId;
+        const title = ytFacade.dataset.youtubeTitle ?? 'YouTube video';
+        if (!videoId) return;
+
+        const iframe = document.createElement('iframe');
+        iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0`;
+        iframe.title = title;
+        iframe.allow =
+          'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        iframe.allowFullscreen = true;
+        iframe.className = 'h-full w-full border-0';
+
+        const container = ytBtn.parentElement;
+        if (container) {
+          container.innerHTML = '';
+          container.appendChild(iframe);
+        }
+      });
+    }
+
+    // 3. Ambient Detail Video Playback & Pause Control
+    const ambientVideo = document.querySelector<HTMLVideoElement>('[data-detail-ambient-video]');
+    const toggleBtn = document.querySelector<HTMLButtonElement>('[data-detail-video-toggle]');
+    if (ambientVideo) {
+      const root = document.documentElement;
+      let userPaused = false;
+      let isInView = true;
+
+      const motionAllowed = () => {
+        const motion = root.dataset.motion;
+        const contrast = root.dataset.contrast;
+        if (motion === 'reduced' || motion === 'off' || contrast === 'high') {
+          return false;
+        }
+        if (
+          motion !== 'full' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          return false;
+        }
+        return true;
+      };
+
+      const updateButton = () => {
+        if (!toggleBtn) return;
+        const isPaused = ambientVideo.paused || userPaused;
+        toggleBtn.textContent = isPaused
+          ? (toggleBtn.dataset.labelPlay ?? 'Play')
+          : (toggleBtn.dataset.labelPause ?? 'Pause');
+      };
+
+      const sync = () => {
+        if (motionAllowed() && isInView && !userPaused) {
+          ambientVideo.play().catch(() => {});
+        } else {
+          ambientVideo.pause();
+        }
+        updateButton();
+      };
+
+      toggleBtn?.addEventListener('click', () => {
+        userPaused = !userPaused;
+        sync();
+      });
+
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            isInView = entries.some((entry) => entry.isIntersecting);
+            sync();
+          },
+          { threshold: 0.15 }
+        );
+        io.observe(ambientVideo);
+      }
+
+      const mo = new MutationObserver(sync);
+      mo.observe(root, {
+        attributes: true,
+        attributeFilter: ['data-motion', 'data-contrast'],
+      });
+
+      sync();
+    }
+  }
+
+  initProjectDetail();
+</script>

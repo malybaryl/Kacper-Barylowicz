@@ -21,10 +21,16 @@ const music = getUi(locale).music;
     aria-controls="nav-music-panel"
     class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)]/90 px-1 text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] sm:px-2.5"
   >
-    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg class="music-icon-on h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M9 18V5l12-2v13" />
       <ellipse cx="6" cy="18" rx="3" ry="2" />
       <ellipse cx="18" cy="16" rx="3" ry="2" />
+    </svg>
+    <svg class="music-icon-off h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l12-2v13" />
+      <ellipse cx="6" cy="18" rx="3" ry="2" />
+      <ellipse cx="18" cy="16" rx="3" ry="2" />
+      <line x1="2" y1="2" x2="22" y2="22" />
     </svg>
   </button>
 
@@ -42,6 +48,22 @@ const music = getUi(locale).music;
 </div>
 
 <style>
+  [data-music-disclosure] .music-icon-on {
+    display: none;
+  }
+
+  [data-music-disclosure] .music-icon-off {
+    display: block;
+  }
+
+  [data-music-disclosure][data-playing='true'] .music-icon-on {
+    display: block;
+  }
+
+  [data-music-disclosure][data-playing='true'] .music-icon-off {
+    display: none;
+  }
+
   [data-music-disclosure][data-playing='true'] [data-music-panel-toggle] {
     border-color: var(--accent);
     color: var(--accent);

@@ -11,36 +11,86 @@ const { locale, volumeId } = Astro.props;
 const music = getUi(locale).music;
 ---
 
-<div data-music-controls class="space-y-2.5">
-  <button
-    type="button"
-    data-music-toggle
-    data-play-label={music.playLabel}
-    data-pause-label={music.pauseLabel}
-    class="touch-target w-full cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-semibold text-[var(--text)] hover:border-[var(--accent)]"
-  >
-    {music.playLabel}
-  </button>
+<div data-music-controls class="space-y-2">
+  <div class="flex items-center gap-3">
+    <button
+      type="button"
+      data-music-toggle
+      data-playing="false"
+      data-play-label={music.playLabel}
+      data-pause-label={music.pauseLabel}
+      aria-label={music.playLabel}
+      title={music.playLabel}
+      aria-pressed="false"
+      class="touch-target inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+    >
+      <svg
+        class="music-play-icon h-5 w-5 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <polygon points="6 4 20 12 6 20 6 4" />
+      </svg>
+      <svg
+        class="music-pause-icon h-5 w-5 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="6" y="4" width="4" height="16" rx="1" />
+        <rect x="14" y="4" width="4" height="16" rx="1" />
+      </svg>
+    </button>
 
-  <div data-music-volume-control>
-    <div class="flex items-center justify-between gap-2 text-sm text-[var(--text)]">
-      <label for={volumeId}>{music.volumeLabel}</label>
-      <span data-music-volume-value aria-hidden="true" class="tabular-nums">20%</span>
+    <div data-music-volume-control class="min-w-0 flex-1">
+      <div class="flex items-center justify-between gap-2 text-xs font-medium text-[var(--text)]">
+        <label for={volumeId}>{music.volumeLabel}</label>
+        <span data-music-volume-value aria-hidden="true" class="tabular-nums">20%</span>
+      </div>
+      <input
+        id={volumeId}
+        data-music-volume
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value="20"
+        class="block h-11 w-full cursor-pointer rounded-xl accent-[var(--accent)]"
+      />
     </div>
-    <input
-      id={volumeId}
-      data-music-volume
-      type="range"
-      min="0"
-      max="100"
-      step="1"
-      value="20"
-      class="block h-11 w-full cursor-pointer rounded-xl accent-[var(--accent)]"
-    />
+
+    <p data-music-system-volume hidden class="min-w-0 flex-1 text-xs leading-relaxed text-[var(--text-muted)]">
+      {music.systemVolume}
+    </p>
   </div>
 
-  <p data-music-system-volume hidden class="text-xs leading-relaxed text-[var(--text-muted)]">
-    {music.systemVolume}
-  </p>
-  <p data-music-error data-error-label={music.errorLabel} role="status" class="text-xs leading-relaxed text-[var(--text)]"></p>
+  <p data-music-error data-error-label={music.errorLabel} role="status" class="text-xs leading-relaxed text-[var(--text)] empty:mt-0"></p>
 </div>
+
+<style>
+  [data-music-toggle] .music-pause-icon {
+    display: none;
+  }
+
+  [data-music-toggle][data-playing='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  [data-music-toggle][data-playing='true'] .music-play-icon {
+    display: none;
+  }
+
+  [data-music-toggle][data-playing='true'] .music-pause-icon {
+    display: block;
+  }
+</style>

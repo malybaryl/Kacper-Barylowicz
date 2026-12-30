@@ -75,7 +75,7 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
     summaryPoints: [
       'Serwis jest statyczną stroną internetową hostowaną w usłudze GitHub Pages — bez kont użytkowników, formularzy backendowych i płatności.',
       'Nie stosujemy żadnych trackerów reklamowych, pikseli marketingowych ani zewnętrznej analityki śledzącej.',
-      'Używamy własnych plików cookies do zapisania decyzji o zgodzie oraz opcjonalnych preferencji (motyw, język, animacje, dostępność i głośność muzyki).',
+      'Używamy własnych plików cookies do zapisania decyzji o zgodzie oraz opcjonalnych preferencji (motyw, język, animacje, dostępność, stan odtwarzania i głośność muzyki).',
       'W sekcji „O mnie” osadzono leniwie ładowany odtwarzacz YouTube w trybie rozszerzonej prywatności (youtube-nocookie.com, loading="lazy").',
     ],
     sectionsBeforeCookies: [
@@ -121,11 +121,11 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
       title: 'Pliki cookies i lokalne preferencje przeglądarki',
       introParagraphs: [
         'Pliki cookies to niewielkie pliki tekstowe zapisywane w przeglądarce użytkownika. Niniejszy serwis korzysta z minimalnego zestawu własnych (first-party) plików cookies z atrybutem SameSite=Lax (oraz Secure dla połączeń HTTPS).',
-        'Plik kb_consent jest niezbędny do zapamiętania Twojej decyzji o zgodzie. Opcjonalne pliki preferencji zapisujemy tylko po wybraniu „Zaakceptuj wszystkie”. Wybór „Tylko niezbędne” usuwa zapisane preferencje, w tym głośność muzyki. Nadal możesz zmieniać ustawienia na bieżącej stronie.',
-        'Plik audio jest udostępniany przez ten serwis i jest pobierany po włączeniu muzyki. Odtwarzanie nie uruchamia się automatycznie. Za Twoją zgodą zapisujemy wyłącznie wybraną głośność. Stan odtwarzania nie jest zapisywany.',
+        'Plik kb_consent jest niezbędny do zapamiętania Twojej decyzji o zgodzie. Opcjonalne pliki preferencji zapisujemy tylko po wybraniu „Zaakceptuj wszystkie”. Wybór „Tylko niezbędne” usuwa zapisane preferencje, w tym stan odtwarzania i głośność muzyki. Nadal możesz zmieniać ustawienia na bieżącej stronie.',
+        'Plik audio jest udostępniany przez ten serwis i domyślnie uruchamia się po załadowaniu strony z głośnością 20% (lub przy pierwszej interakcji, jeśli przeglądarka blokuje autoodtwarzanie). Możesz go w dowolnym momencie wyciszyć lub zatrzymać przyciskiem w nagłówku. Za Twoją zgodą zapisujemy w cookies stan odtwarzania (kb_music_enabled) i wybraną głośność (kb_music_volume); gdy opcjonalne cookies nie są zaakceptowane, ręczne zatrzymanie w bieżącej karcie pamiętamy tylko lokalnie w sessionStorage (kb_music_paused).',
       ],
       sessionStorageNote:
-        'Dodatkowo przy pierwszej wizycie na stronie głównej przeglądarka może zapisać jednorazowy znacznik kb_lang_checked w pamięci sesyjnej karty (sessionStorage), aby zapobiec zapętleniu jednorazowego wykrycia języka przeglądarki. Wartość ta nigdy nie jest przesyłana na serwer i znika automatycznie po zamknięciu karty.',
+        'Dodatkowo w pamięci sesyjnej karty (sessionStorage) przeglądarka może zapisać dwa lokalne znaczniki: kb_lang_checked (przy pierwszej wizycie na stronie głównej, aby zapobiec zapętleniu jednorazowego wykrycia języka przeglądarki) oraz kb_music_paused (zapamiętuje ręczne zatrzymanie muzyki w bieżącej karcie, gdy opcjonalne cookies są wyłączone). Wartości te nigdy nie są przesyłane na serwer i znikają automatycznie po zamknięciu karty.',
       tableCaption: 'Lista wszystkich plików cookies wykorzystywanych przez serwis',
       headers: {
         name: 'Nazwa pliku',
@@ -172,11 +172,18 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
           legalBasis: 'Art. 6 ust. 1 lit. a RODO (dobrowolna zgoda)',
         },
         {
+          name: 'kb_music_enabled',
+          category: 'Funkcjonalne',
+          purpose: 'Zapamiętuje, czy muzyka w tle ma być włączona czy wstrzymana.',
+          duration: '12 miesięcy',
+          legalBasis: 'Art. 6 ust. 1 lit. a RODO (dobrowolna zgoda)',
+        },
+        {
           name: 'kb_music_volume',
           category: 'Funkcjonalne',
           purpose: 'Zapamiętuje wybraną głośność opcjonalnej muzyki w tle.',
           duration: '12 miesięcy',
-          legalBasis: 'Dobrowolna zgoda',
+          legalBasis: 'Art. 6 ust. 1 lit. a RODO (dobrowolna zgoda)',
         },
       ],
       manageButtonLabel: 'Zarządzaj zgodą na cookies',
@@ -242,7 +249,7 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
     summaryPoints: [
       'This is a static website hosted on GitHub Pages — with no user accounts, no backend contact forms, and no payment processing.',
       'Zero advertising trackers, zero marketing pixels, and zero third-party behavioral analytics.',
-      'First-party cookies store your consent choice and optional preferences (theme, language, motion, accessibility, and music volume).',
+      'First-party cookies store your consent choice and optional preferences (theme, language, motion, accessibility, music playback state, and volume).',
       'The About section embeds a lazily loaded YouTube player in privacy-enhanced mode (youtube-nocookie.com, loading="lazy").',
     ],
     sectionsBeforeCookies: [
@@ -288,11 +295,11 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
       title: 'Cookies & Local Browser Preferences',
       introParagraphs: [
         'Cookies are small text files stored in your browser. This site uses a minimal set of first-party cookies configured with SameSite=Lax (and Secure on HTTPS connections).',
-        'The kb_consent cookie is necessary to remember your consent choice. Optional preference cookies are stored only after you select “Accept all”. Choosing “Essential only” deletes saved preferences, including music volume. You can still change settings for the current page.',
-        'The audio file is hosted by this website and is requested when you start the music. Playback does not start automatically. With your permission, the player only saves your selected volume. Playback state is never stored.',
+        'The kb_consent cookie is necessary to remember your consent choice. Optional preference cookies are stored only after you select “Accept all”. Choosing “Essential only” deletes saved preferences, including music playback state and volume. You can still change settings for the current page.',
+        'The audio file is hosted by this website and plays by default at 20% volume on load (or on your first interaction if your browser blocks autoplay). You can pause it or adjust volume at any time from the header control. With your permission, cookies store playback state (kb_music_enabled) and selected volume (kb_music_volume); when optional cookies are declined, manual pausing is remembered only locally for the current tab in sessionStorage (kb_music_paused).',
       ],
       sessionStorageNote:
-        'In addition, on your first visit to the homepage, the browser may store a single ephemeral key (kb_lang_checked) in tab sessionStorage to prevent redirect loops during initial browser-language detection. It is never sent to any server and is automatically cleared when the browser tab closes.',
+        'In addition, the browser may store two ephemeral keys in tab sessionStorage: kb_lang_checked (on your first visit to the homepage, to prevent redirect loops during initial browser-language detection) and kb_music_paused (remembers manual music pause for the current tab when optional cookies are declined). Neither value is ever sent to any server and both are automatically cleared when the tab closes.',
       tableCaption: 'Complete inventory of cookies used on this website',
       headers: {
         name: 'Cookie name',
@@ -339,11 +346,18 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
           legalBasis: 'Art. 6(1)(a) GDPR (voluntary consent)',
         },
         {
+          name: 'kb_music_enabled',
+          category: 'Functional',
+          purpose: 'Remembers whether background music should play or stay paused.',
+          duration: '12 months',
+          legalBasis: 'Art. 6(1)(a) GDPR (voluntary consent)',
+        },
+        {
           name: 'kb_music_volume',
           category: 'Functional',
           purpose: 'Remembers the selected volume for optional background music.',
           duration: '12 months',
-          legalBasis: 'Voluntary consent',
+          legalBasis: 'Art. 6(1)(a) GDPR (voluntary consent)',
         },
       ],
       manageButtonLabel: 'Manage cookie preferences',

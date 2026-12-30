@@ -306,7 +306,7 @@ export const UI: Record<Locale, UiDictionary> = {
       ariaLabel: 'Ustawienia plików cookies',
       title: 'Pliki cookies i preferencje',
       description:
-        'Opcjonalne cookies zapamiętują motyw, język, animacje, ustawienia dostępności i wybraną głośność muzyki. Wybór „Tylko niezbędne” usuwa te preferencje.',
+        'Opcjonalne cookies zapamiętują motyw, język, animacje, ustawienia dostępności oraz stan odtwarzania i głośność muzyki. Wybór „Tylko niezbędne” usuwa te preferencje.',
       acceptAll: 'Zaakceptuj wszystkie',
       essentialOnly: 'Tylko niezbędne',
       privacyLinkLabel: 'Polityka prywatności',
@@ -319,7 +319,7 @@ export const UI: Record<Locale, UiDictionary> = {
       volumeLabel: 'Głośność',
       systemVolume: 'Użyj przycisków głośności na urządzeniu.',
       errorLabel: 'Nie udało się odtworzyć muzyki. Spróbuj ponownie.',
-      cookieNote: 'Muzykę możesz włączyć bez zgody na opcjonalne cookies. Głośność zapisujemy tylko za Twoją zgodą.',
+      cookieNote: 'Muzykę możesz włączać i wyciszać bez zgody na opcjonalne cookies. Stan odtwarzania i głośność zapisujemy tylko za Twoją zgodą.',
     },
     perfNotice: {
       ariaLabel: 'Powiadomienie o wydajności animacji',
@@ -553,7 +553,7 @@ export const UI: Record<Locale, UiDictionary> = {
       ariaLabel: 'Cookie preferences',
       title: 'Cookies & preferences',
       description:
-        'Optional cookies remember your theme, language, motion, accessibility settings, and selected music volume. Choosing “Essential only” clears these preferences.',
+        'Optional cookies remember your theme, language, motion, accessibility settings, and music playback state and volume. Choosing “Essential only” clears these preferences.',
       acceptAll: 'Accept all',
       essentialOnly: 'Essential only',
       privacyLinkLabel: 'Privacy policy',
@@ -566,7 +566,7 @@ export const UI: Record<Locale, UiDictionary> = {
       volumeLabel: 'Volume',
       systemVolume: 'Use your device’s volume controls.',
       errorLabel: 'Music could not play. Try again.',
-      cookieNote: 'You can play music without optional cookies. We only save the volume with your permission.',
+      cookieNote: 'You can control playback without optional cookies. We only save playback state and volume with your permission.',
     },
     perfNotice: {
       ariaLabel: 'Animation performance notice',

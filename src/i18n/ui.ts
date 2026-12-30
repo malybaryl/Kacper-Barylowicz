@@ -108,6 +108,16 @@ export interface UiDictionary {
     essentialOnly: string;
     privacyLinkLabel: string;
   };
+  music: {
+    title: string;
+    settingsLabel: string;
+    playLabel: string;
+    pauseLabel: string;
+    volumeLabel: string;
+    systemVolume: string;
+    errorLabel: string;
+    cookieNote: string;
+  };
   perfNotice: {
     ariaLabel: string;
     lowSpecTitle: string;
@@ -296,10 +306,20 @@ export const UI: Record<Locale, UiDictionary> = {
       ariaLabel: 'Ustawienia plików cookies',
       title: 'Pliki cookies i preferencje',
       description:
-        'Używamy wyłącznie lekkich cookies funkcjonalnych do zapamiętania motywu, języka, animacji i ustawień dostępności. Zero trackerów reklamowych.',
+        'Opcjonalne cookies zapamiętują motyw, język, animacje, ustawienia dostępności i wybraną głośność muzyki. Wybór „Tylko niezbędne” usuwa te preferencje.',
       acceptAll: 'Zaakceptuj wszystkie',
       essentialOnly: 'Tylko niezbędne',
       privacyLinkLabel: 'Polityka prywatności',
+    },
+    music: {
+      title: 'Muzyka w tle',
+      settingsLabel: 'Ustawienia muzyki w tle',
+      playLabel: 'Odtwórz muzykę',
+      pauseLabel: 'Wstrzymaj muzykę',
+      volumeLabel: 'Głośność',
+      systemVolume: 'Użyj przycisków głośności na urządzeniu.',
+      errorLabel: 'Nie udało się odtworzyć muzyki. Spróbuj ponownie.',
+      cookieNote: 'Muzykę możesz włączyć bez zgody na opcjonalne cookies. Głośność zapisujemy tylko za Twoją zgodą.',
     },
     perfNotice: {
       ariaLabel: 'Powiadomienie o wydajności animacji',
@@ -533,10 +553,20 @@ export const UI: Record<Locale, UiDictionary> = {
       ariaLabel: 'Cookie preferences',
       title: 'Cookies & preferences',
       description:
-        'We only use lightweight functional cookies to remember your theme, language, motion, and accessibility settings. Zero ad trackers.',
+        'Optional cookies remember your theme, language, motion, accessibility settings, and selected music volume. Choosing “Essential only” clears these preferences.',
       acceptAll: 'Accept all',
       essentialOnly: 'Essential only',
       privacyLinkLabel: 'Privacy policy',
+    },
+    music: {
+      title: 'Background music',
+      settingsLabel: 'Background music settings',
+      playLabel: 'Play music',
+      pauseLabel: 'Pause music',
+      volumeLabel: 'Volume',
+      systemVolume: 'Use your device’s volume controls.',
+      errorLabel: 'Music could not play. Try again.',
+      cookieNote: 'You can play music without optional cookies. We only save the volume with your permission.',
     },
     perfNotice: {
       ariaLabel: 'Animation performance notice',

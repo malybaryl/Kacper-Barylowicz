@@ -1,0 +1,46 @@
+---
+import { getUi } from '../i18n/ui';
+import type { Locale } from '../utils/paths';
+
+interface Props {
+  locale: Locale;
+  volumeId: string;
+}
+
+const { locale, volumeId } = Astro.props;
+const music = getUi(locale).music;
+---
+
+<div data-music-controls class="space-y-2.5">
+  <button
+    type="button"
+    data-music-toggle
+    data-play-label={music.playLabel}
+    data-pause-label={music.pauseLabel}
+    class="touch-target w-full cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-semibold text-[var(--text)] hover:border-[var(--accent)]"
+  >
+    {music.playLabel}
+  </button>
+
+  <div data-music-volume-control>
+    <div class="flex items-center justify-between gap-2 text-sm text-[var(--text)]">
+      <label for={volumeId}>{music.volumeLabel}</label>
+      <span data-music-volume-value aria-hidden="true" class="tabular-nums">20%</span>
+    </div>
+    <input
+      id={volumeId}
+      data-music-volume
+      type="range"
+      min="0"
+      max="100"
+      step="1"
+      value="20"
+      class="block h-11 w-full cursor-pointer rounded-xl accent-[var(--accent)]"
+    />
+  </div>
+
+  <p data-music-system-volume hidden class="text-xs leading-relaxed text-[var(--text-muted)]">
+    {music.systemVolume}
+  </p>
+  <p data-music-error data-error-label={music.errorLabel} role="status" class="text-xs leading-relaxed text-[var(--text)]"></p>
+</div>

@@ -121,7 +121,7 @@ export interface UiDictionary {
     closeLabel: string;
   };
   footer: {
-    copyright: string;
+    since: string;
     tagline: string;
     navigationHeading: string;
     socialHeading: string;
@@ -315,7 +315,7 @@ export const UI: Record<Locale, UiDictionary> = {
       closeLabel: 'Zamknij powiadomienie',
     },
     footer: {
-      copyright: '© 2026 Kacper Baryłowicz',
+      since: 'Od',
       tagline: 'QA, automatyzacja testów, DevOps i praktyczne narzędzia AI.',
       navigationHeading: 'Sekcje',
       socialHeading: 'Profile i kontakt',
@@ -552,7 +552,7 @@ export const UI: Record<Locale, UiDictionary> = {
       closeLabel: 'Dismiss notice',
     },
     footer: {
-      copyright: '© 2026 Kacper Baryłowicz',
+      since: 'Since',
       tagline: 'QA, test automation, DevOps, and practical AI tools.',
       navigationHeading: 'Sections',
       socialHeading: 'Profiles & contact',

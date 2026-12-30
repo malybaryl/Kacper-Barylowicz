@@ -436,6 +436,7 @@ html[data-motion="full"] [data-deploy-finale].is-deployed::after {
   footer,
   .no-print,
   #cookie-banner,
+  #perf-notice-toast,
   #a11y-panel {
     display: none !important;
   }

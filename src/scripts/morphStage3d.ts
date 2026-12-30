@@ -1444,12 +1444,18 @@ export function initMorphStage3D(
       const yReach = vt.height * 0.5 + safeMargin;
       if (yDist < yReach) {
         const proximity = smoothstep(1 - yDist / yReach);
+        const vCenterX = vx + vt.width * 0.5;
         const rightClearX = Math.min(width - artRadius * 0.85, vx + vt.width + artRadius * 1.25);
         const targetAvoidX =
           rightClearX > vx + vt.width * 0.78
             ? rightClearX
             : Math.max(artRadius * 0.85, vx - artRadius * 1.15);
-        if (artCenterX > vx - safeMargin && artCenterX < vx + vt.width + safeMargin) {
+        const isRightDetour = targetAvoidX > vCenterX;
+        if (
+          isRightDetour
+            ? artCenterX > vx - safeMargin && artCenterX < targetAvoidX
+            : artCenterX > targetAvoidX && artCenterX < vx + vt.width + safeMargin
+        ) {
           artCenterX += (targetAvoidX - artCenterX) * proximity;
         }
       }

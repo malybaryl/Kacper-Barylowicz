@@ -812,7 +812,7 @@ function setupSection3DTilt(
   const onViewportChange = () => {
     pairs.forEach(({ host, target }) => {
       cachedRects.delete(host);
-      if (activeTilted.has(target)) {
+      if (activeTilted.has(target) || target.dataset.kbTilting === 'true') {
         resetTarget(target, true);
       }
     });
@@ -831,6 +831,11 @@ function setupSection3DTilt(
 
     const onEnter = () => {
       if (!canTilt()) return;
+      const existingTimer = leaveTimers.get(target);
+      if (existingTimer !== undefined) {
+        window.clearTimeout(existingTimer);
+        leaveTimers.delete(target);
+      }
       cachedRects.set(host, host.getBoundingClientRect());
       target.style.willChange = 'transform';
       target.dataset.kbTilting = 'true';

@@ -947,7 +947,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       const { initMorphStage3D } = await import('./morphStage3d');
       if (myGen !== generation) return;
       morphStage = initMorphStage3D(morphCanvas, morphFrontCanvas, () => {
-        if (!isPerfDismissed() && resolveMotionMode() === 'full') {
+        if (!isPerfDismissed() && !isBotUserAgent() && resolveMotionMode() === 'full') {
           window.dispatchEvent(
             new CustomEvent('kb:perf-notice', { detail: { reason: 'low-fps' } })
           );

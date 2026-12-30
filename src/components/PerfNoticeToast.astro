@@ -21,7 +21,7 @@ const t = getUi(locale);
   data-low-spec-body={t.perfNotice.lowSpecBody}
   data-low-fps-title={t.perfNotice.lowFpsTitle}
   data-low-fps-body={t.perfNotice.lowFpsBody}
-  class="perf-notice-toast no-print fixed right-4 bottom-4 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[var(--border)] p-4 shadow-2xl"
+  class="perf-notice-toast no-print fixed right-4 bottom-4 z-40 max-h-[calc(100dvh-2rem)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-[var(--border)] p-4 shadow-2xl"
 >
   <div class="flex items-start justify-between gap-2">
     <div class="flex items-start gap-2.5 min-w-0">
@@ -128,7 +128,7 @@ const t = getUi(locale);
 
 <style>
   .perf-notice-toast {
-    background-color: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+    background-color: color-mix(in srgb, var(--bg-elevated) 96%, transparent);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     opacity: 0;
@@ -308,10 +308,17 @@ const t = getUi(locale);
     }
   });
 
-  // Auto-hide low-fps notice if user manually lowers motion via Navbar or Accessibility Panel
+  // Auto-hide active or deferred notices if the user manually changes motion via Navbar or A11y Panel
   window.addEventListener('kb:motion-change', (event: Event) => {
     const detail = (event as CustomEvent<{ motion?: MotionMode }>).detail;
-    if (activeReason === 'low-fps' && detail?.motion && detail.motion !== 'full') {
+    const motion = detail?.motion;
+    if (!motion) return;
+    if ((activeReason === 'low-fps' || pendingReason === 'low-fps') && motion !== 'full') {
+      dismissToast();
+    } else if (
+      (activeReason === 'low-spec' || pendingReason === 'low-spec') &&
+      motion === 'full'
+    ) {
       dismissToast();
     }
   });

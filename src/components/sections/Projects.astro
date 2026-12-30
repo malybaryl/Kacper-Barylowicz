@@ -445,7 +445,7 @@ const copy =
               aria-labelledby="projects-tags-popover-title"
               data-selected-template={copy.popoverSelectedTemplate}
               hidden
-              class="tags-popover fixed z-[35] flex max-w-[calc(100vw-2rem)] flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 shadow-2xl"
+              class="tags-popover fixed z-[35] flex max-w-[calc(100vw-2rem)] flex-col overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 shadow-2xl"
             >
               <!-- Popover Header -->
               <div class="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] pb-2">
@@ -1102,6 +1102,7 @@ const copy =
     const tagsPopoverCloseBtn = document.querySelector<HTMLButtonElement>('[data-tags-popover-close]');
     const tagsPopoverDoneBtn = document.querySelector<HTMLButtonElement>('[data-tags-popover-done]');
     const tagsPopoverSearchInput = document.querySelector<HTMLInputElement>('[data-tags-popover-search]');
+    const tagsPopoverList = document.querySelector<HTMLElement>('[data-tags-popover-list]');
     const tagsPopoverSelectedEl = document.querySelector<HTMLElement>('[data-tags-popover-selected]');
     const tagsPopoverMatchCountEl = document.querySelector<HTMLElement>('[data-tags-popover-match-count]');
     const tagsPopoverEmptyEl = document.querySelector<HTMLElement>('[data-tags-popover-empty]');
@@ -1275,6 +1276,8 @@ const copy =
 
         const spaceBelow = window.innerHeight - triggerRect.bottom - 20;
         const spaceAbove = triggerRect.top - navbarBottom - 8;
+        const MIN_USABLE_POPOVER_HEIGHT = 280;
+        const fullViewportHeight = Math.max(160, Math.floor(window.innerHeight - navbarBottom - 16));
 
         tagsPopover.style.width = `${width}px`;
         tagsPopover.style.left = `${Math.round(left)}px`;
@@ -1282,17 +1285,29 @@ const copy =
         if (spaceBelow >= 300 || spaceBelow >= spaceAbove) {
           const top = Math.max(navbarBottom, Math.round(triggerRect.bottom + 8));
           const maxFromTop = Math.max(120, Math.floor(window.innerHeight - top - 16));
-          const maxHeight = Math.min(520, maxFromTop);
-          tagsPopover.style.top = `${top}px`;
-          tagsPopover.style.bottom = '';
-          tagsPopover.style.maxHeight = `${maxHeight}px`;
+          if (maxFromTop < MIN_USABLE_POPOVER_HEIGHT && fullViewportHeight > maxFromTop) {
+            tagsPopover.style.top = `${navbarBottom}px`;
+            tagsPopover.style.bottom = '';
+            tagsPopover.style.maxHeight = `${Math.min(520, fullViewportHeight)}px`;
+          } else {
+            const maxHeight = Math.min(520, maxFromTop);
+            tagsPopover.style.top = `${top}px`;
+            tagsPopover.style.bottom = '';
+            tagsPopover.style.maxHeight = `${maxHeight}px`;
+          }
         } else {
           const bottom = Math.max(16, Math.round(window.innerHeight - triggerRect.top + 8));
           const maxFromBottom = Math.max(120, Math.floor(window.innerHeight - bottom - navbarBottom));
-          const maxHeight = Math.min(520, maxFromBottom);
-          tagsPopover.style.top = '';
-          tagsPopover.style.bottom = `${bottom}px`;
-          tagsPopover.style.maxHeight = `${maxHeight}px`;
+          if (maxFromBottom < MIN_USABLE_POPOVER_HEIGHT && fullViewportHeight > maxFromBottom) {
+            tagsPopover.style.top = `${navbarBottom}px`;
+            tagsPopover.style.bottom = '';
+            tagsPopover.style.maxHeight = `${Math.min(520, fullViewportHeight)}px`;
+          } else {
+            const maxHeight = Math.min(520, maxFromBottom);
+            tagsPopover.style.top = '';
+            tagsPopover.style.bottom = `${bottom}px`;
+            tagsPopover.style.maxHeight = `${maxHeight}px`;
+          }
         }
       };
 
@@ -1304,14 +1319,30 @@ const copy =
         });
       };
 
+      const handlePopoverWheel = (event: WheelEvent) => {
+        if (!tagsPopover) return;
+        const target = event.target as Node | null;
+        const inScrollableList =
+          tagsPopoverList &&
+          target &&
+          tagsPopoverList.contains(target) &&
+          tagsPopoverList.scrollHeight > tagsPopoverList.clientHeight;
+        const popoverCanScroll = tagsPopover.scrollHeight > tagsPopover.clientHeight;
+        if (!inScrollableList && !popoverCanScroll) {
+          event.preventDefault();
+        }
+      };
+
       const bindPopoverPositionListeners = () => {
         window.addEventListener('scroll', schedulePositionPopover, { passive: true });
         window.addEventListener('resize', schedulePositionPopover, { passive: true });
+        tagsPopover?.addEventListener('wheel', handlePopoverWheel, { passive: false });
       };
 
       const unbindPopoverPositionListeners = () => {
         window.removeEventListener('scroll', schedulePositionPopover);
         window.removeEventListener('resize', schedulePositionPopover);
+        tagsPopover?.removeEventListener('wheel', handlePopoverWheel);
         if (repositionRafId !== 0) {
           window.cancelAnimationFrame(repositionRafId);
           repositionRafId = 0;

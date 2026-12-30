@@ -740,6 +740,157 @@ function setupProjectCardTilt(cleanups: CleanupFn[]): void {
 }
 
 /**
+ * Lightweight cached-rect desktop 3D glass tilt (±4 deg) on showcase cards across
+ * Hero console, Skills, Experience, Evolution, and Articles.
+ * Strictly desktop >= 1024px + hover: hover + pointer: fine + full motion + normal contrast.
+ * Zero getBoundingClientRect() in pointermove; never fights GSAP entrance/scrub transforms.
+ */
+function setupSection3DTilt(
+  cleanups: CleanupFn[],
+  isTweeningFn: (target: Element) => boolean
+): void {
+  if (!isFineDesktopPointer() || isHighContrast()) return;
+
+  const desktopQuery = window.matchMedia('(min-width: 1024px)');
+  const heroConsoleHost = document.querySelector<HTMLElement>('[data-hero-console]');
+  const heroConsoleInner = heroConsoleHost?.querySelector<HTMLElement>('[data-wrap-target]') ?? null;
+
+  const pairs: Array<{ host: HTMLElement; target: HTMLElement; isEvolution?: boolean }> = [];
+
+  if (heroConsoleHost) {
+    pairs.push({ host: heroConsoleHost, target: heroConsoleInner ?? heroConsoleHost });
+  }
+
+  document
+    .querySelectorAll<HTMLElement>('#skills article, #experience article, #articles article')
+    .forEach((el) => {
+      pairs.push({ host: el, target: el });
+    });
+
+  const evolutionGrid = document.querySelector<HTMLElement>('[data-evolution-grid]');
+  document.querySelectorAll<HTMLElement>('#evolution [data-evolution-card]').forEach((el) => {
+    pairs.push({ host: el, target: el, isEvolution: true });
+  });
+
+  if (pairs.length === 0) return;
+
+  const cachedRects = new WeakMap<HTMLElement, DOMRect>();
+  const pendingRafs = new Map<HTMLElement, number>();
+  const leaveTimers = new Map<HTMLElement, number>();
+  const activeTilted = new Set<HTMLElement>();
+  const perCardCleanups: CleanupFn[] = [];
+
+  const resetTarget = (target: HTMLElement, immediate = false) => {
+    const raf = pendingRafs.get(target);
+    if (raf !== undefined) {
+      window.cancelAnimationFrame(raf);
+      pendingRafs.delete(target);
+    }
+    const existingTimer = leaveTimers.get(target);
+    if (existingTimer !== undefined) {
+      window.clearTimeout(existingTimer);
+      leaveTimers.delete(target);
+    }
+
+    activeTilted.delete(target);
+    target.style.transform = '';
+    target.style.willChange = '';
+
+    if (immediate) {
+      delete target.dataset.kbTilting;
+    } else if (target.dataset.kbTilting === 'true') {
+      const tid = window.setTimeout(() => {
+        leaveTimers.delete(target);
+        if (!activeTilted.has(target)) {
+          delete target.dataset.kbTilting;
+        }
+      }, 170);
+      leaveTimers.set(target, tid);
+    }
+  };
+
+  const onViewportChange = () => {
+    pairs.forEach(({ host, target }) => {
+      cachedRects.delete(host);
+      if (activeTilted.has(target) || target.dataset.kbTilting === 'true') {
+        resetTarget(target, true);
+      }
+    });
+  };
+
+  window.addEventListener('scroll', onViewportChange, { passive: true });
+  window.addEventListener('resize', onViewportChange, { passive: true });
+
+  pairs.forEach(({ host, target, isEvolution }) => {
+    const canTilt = (): boolean => {
+      if (!desktopQuery.matches || isHighContrast()) return false;
+      if (isEvolution && evolutionGrid?.dataset.evoSettled === 'false') return false;
+      if (isTweeningFn(target) || isTweeningFn(host)) return false;
+      return true;
+    };
+
+    const onEnter = () => {
+      if (!canTilt()) return;
+      const existingTimer = leaveTimers.get(target);
+      if (existingTimer !== undefined) {
+        window.clearTimeout(existingTimer);
+        leaveTimers.delete(target);
+      }
+      cachedRects.set(host, host.getBoundingClientRect());
+      target.style.willChange = 'transform';
+      target.dataset.kbTilting = 'true';
+    };
+
+    const onMove = (event: PointerEvent) => {
+      if (!canTilt()) return;
+      if (pendingRafs.has(target)) return;
+
+      const clientX = event.clientX;
+      const clientY = event.clientY;
+
+      const raf = window.requestAnimationFrame(() => {
+        pendingRafs.delete(target);
+        if (!canTilt()) return;
+        const rect = cachedRects.get(host);
+        if (!rect || rect.width === 0 || rect.height === 0) return;
+
+        const px = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        const py = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+        const rotateY = (px - 0.5) * 8; // ±4 deg
+        const rotateX = (0.5 - py) * 8; // ±4 deg
+
+        activeTilted.add(target);
+        target.dataset.kbTilting = 'true';
+        target.style.transform = `perspective(1050px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-3px)`;
+      });
+
+      pendingRafs.set(target, raf);
+    };
+
+    const onLeave = () => {
+      resetTarget(target, false);
+    };
+
+    host.addEventListener('pointerenter', onEnter);
+    host.addEventListener('pointermove', onMove, { passive: true });
+    host.addEventListener('pointerleave', onLeave);
+
+    perCardCleanups.push(() => {
+      resetTarget(target, true);
+      host.removeEventListener('pointerenter', onEnter);
+      host.removeEventListener('pointermove', onMove);
+      host.removeEventListener('pointerleave', onLeave);
+    });
+  });
+
+  cleanups.push(() => {
+    window.removeEventListener('scroll', onViewportChange);
+    window.removeEventListener('resize', onViewportChange);
+    perCardCleanups.forEach((fn) => fn());
+  });
+}
+
+/**
  * Full choreographed Pipeline Run experience powered by dynamically imported
  * GSAP, ScrollTrigger, desktop Lenis, and the 60 fps 3D Morphing Canvas stage.
  */
@@ -869,10 +1020,22 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     syncGlobalScroll(0);
 
     // Helper: reveal below-the-fold elements without ever trapping visible elements at opacity 0
+    const enable3DSpatial = !isHighContrast();
+
     const revealStagger = (
       elements: HTMLElement[],
       triggerEl: Element | null,
-      options: { y?: number; scale?: number; stagger?: number; duration?: number; start?: string } = {}
+      options: {
+        y?: number;
+        scale?: number;
+        rotateX?: number;
+        rotateY?: number;
+        perspective?: number;
+        transformOrigin?: string;
+        stagger?: number;
+        duration?: number;
+        start?: string;
+      } = {}
     ) => {
       if (!triggerEl || elements.length === 0) return;
       if (!isBelowViewport(triggerEl, 0.94)) return;
@@ -880,17 +1043,36 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       const {
         y = 20,
         scale = 1,
+        rotateX = 0,
+        rotateY = 0,
+        perspective = 1100,
+        transformOrigin = 'center bottom',
         stagger = 0.06,
-        duration = 0.5,
+        duration = 0.52,
         start = 'top 88%',
       } = options;
 
-      gsap.set(elements, { opacity: 0, y, scale });
+      const use3D = enable3DSpatial && (rotateX !== 0 || rotateY !== 0);
+
+      gsap.set(elements, {
+        opacity: 0,
+        y,
+        scale,
+        ...(use3D
+          ? {
+              transformPerspective: perspective,
+              rotateX,
+              rotateY,
+              transformOrigin,
+            }
+          : {}),
+      });
 
       gsap.to(elements, {
         opacity: 1,
         y: 0,
         scale: 1,
+        ...(use3D ? { rotateX: 0, rotateY: 0 } : {}),
         duration,
         stagger,
         ease: 'power3.out',
@@ -1049,7 +1231,24 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         openingTl.to(heroContent, { y: -24, opacity: 0.7, ease: 'none' }, 0);
       }
       if (heroConsole) {
-        openingTl.to(heroConsole, { y: -38, opacity: 0.72, ease: 'none' }, 0);
+        openingTl.to(
+          heroConsole,
+          {
+            y: -38,
+            opacity: 0.72,
+            ...(enable3DSpatial
+              ? {
+                  transformPerspective: 1200,
+                  rotateX: 10,
+                  rotateY: -6,
+                  scale: 0.94,
+                  transformOrigin: 'center center',
+                }
+              : {}),
+            ease: 'none',
+          },
+          0
+        );
       }
     }
 
@@ -1058,11 +1257,19 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         heroPortraitFrame,
         {
           clipPath: 'inset(12% 10% 12% 10% round 28px)',
-          scale: 0.9,
+          scale: 0.88,
+          ...(enable3DSpatial
+            ? {
+                transformPerspective: 1200,
+                rotateX: 12,
+                transformOrigin: 'center bottom',
+              }
+            : {}),
         },
         {
           clipPath: 'inset(0% 0% 0% 0% round 20px)',
           scale: 1,
+          ...(enable3DSpatial ? { transformPerspective: 1200, rotateX: 0 } : {}),
           ease: 'none',
           scrollTrigger: {
             trigger: heroPortraitFrame,
@@ -1418,10 +1625,13 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
     const aboutMetrics = Array.from(document.querySelectorAll<HTMLElement>('[data-about-metric]'));
     revealStagger(aboutMetrics, aboutMetrics[0]?.parentElement ?? null, {
-      y: 24,
-      scale: 0.93,
-      stagger: 0.075,
-      duration: 0.48,
+      y: 28,
+      scale: 0.94,
+      rotateX: 18,
+      perspective: 1000,
+      transformOrigin: 'center bottom',
+      stagger: 0.08,
+      duration: 0.56,
       start: 'top 89%',
     });
 
@@ -1508,12 +1718,39 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     }
 
     const skillCards = Array.from(document.querySelectorAll<HTMLElement>('#skills article'));
-    revealStagger(skillCards, skillCards[0]?.parentElement ?? null, {
-      y: 22,
-      scale: 0.97,
-      stagger: 0.07,
-      duration: 0.5,
-    });
+    const skillsGrid = skillCards[0]?.parentElement ?? null;
+    if (skillsGrid && skillCards.length > 0 && isBelowViewport(skillsGrid, 0.94)) {
+      gsap.set(skillCards, {
+        opacity: 0,
+        y: 26,
+        scale: 0.96,
+        ...(enable3DSpatial
+          ? {
+              transformPerspective: 1200,
+              rotateY: (idx: number) => (idx % 2 === 0 ? 11 : -11),
+              rotateX: 6,
+              transformOrigin: (idx: number) =>
+                idx % 2 === 0 ? 'right center' : 'left center',
+            }
+          : {}),
+      });
+      gsap.to(skillCards, {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        ...(enable3DSpatial ? { rotateY: 0, rotateX: 0 } : {}),
+        duration: 0.58,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity,willChange',
+        scrollTrigger: {
+          trigger: skillsGrid,
+          start: 'top 88%',
+          once: true,
+          fastScrollEnd: true,
+        },
+      });
+    }
 
     // 7. Experience (04 / unit): Glowing Scroll-Drawn Timeline + Node Ripple + Depth Cards
     const timelineTrack = document.querySelector<HTMLElement>('[data-timeline-track]');
@@ -1556,12 +1793,27 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
 
       if (card && isBelowViewport(card, 0.94)) {
-        gsap.set(card, { opacity: 0, y: 28, scale: 0.97 });
+        gsap.set(card, {
+          opacity: 0,
+          x: enable3DSpatial ? -24 : 0,
+          y: enable3DSpatial ? 16 : 28,
+          scale: enable3DSpatial ? 0.98 : 0.97,
+          ...(enable3DSpatial
+            ? {
+                transformPerspective: 1200,
+                rotateY: -11,
+                rotateX: 4,
+                transformOrigin: 'left center',
+              }
+            : {}),
+        });
         gsap.to(card, {
           opacity: 1,
+          x: 0,
           y: 0,
           scale: 1,
-          duration: 0.54,
+          ...(enable3DSpatial ? { rotateY: 0, rotateX: 0 } : {}),
+          duration: 0.6,
           ease: 'power3.out',
           clearProps: 'transform,opacity,willChange',
           scrollTrigger: {
@@ -1613,13 +1865,21 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             opacity: 0.25,
             scale: 0.95,
             y: 28,
+            ...(enable3DSpatial
+              ? {
+                  transformPerspective: 1200,
+                  rotateX: 10,
+                  transformOrigin: 'center bottom',
+                }
+              : {}),
           },
           {
             clipPath: 'inset(0% 0% 0% 0% round 16px)',
             opacity: 1,
             scale: 1,
             y: 0,
-            duration: 0.65,
+            ...(enable3DSpatial ? { rotateX: 0 } : {}),
+            duration: 0.68,
             ease: 'power3.out',
             clearProps: 'transform,opacity,clipPath,willChange',
             scrollTrigger: {
@@ -1634,7 +1894,18 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
       const belowRegular = regularCards.filter((c) => isBelowViewport(c, 0.95));
       if (belowRegular.length > 0) {
-        gsap.set(belowRegular, { opacity: 0, y: 28, scale: 0.96 });
+        gsap.set(belowRegular, {
+          opacity: 0,
+          y: 36,
+          scale: 0.94,
+          ...(enable3DSpatial
+            ? {
+                transformPerspective: 1100,
+                rotateX: 14,
+                transformOrigin: 'center bottom',
+              }
+            : {}),
+        });
 
         batchTriggers = ScrollTrigger.batch(belowRegular, {
           start: 'top 90%',
@@ -1644,8 +1915,9 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
               opacity: 1,
               y: 0,
               scale: 1,
-              duration: 0.52,
-              stagger: 0.07,
+              ...(enable3DSpatial ? { rotateX: 0 } : {}),
+              duration: 0.56,
+              stagger: 0.075,
               ease: 'power3.out',
               overwrite: 'auto',
               clearProps: 'transform,opacity,willChange',
@@ -1666,7 +1938,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
         const visibleCards = allProjectCards.filter((card) => !card.hidden);
         gsap.killTweensOf(allProjectCards);
-        gsap.set(visibleCards, { clearProps: 'clipPath' });
+        gsap.set(visibleCards, { clearProps: 'clipPath,transform' });
         gsap.fromTo(
           visibleCards,
           { opacity: 0, y: 18, scale: 0.97 },
@@ -1694,29 +1966,38 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
-    // 9. Education (06 / build), Articles, Certificates
+    // 9. Education (06 / build), Articles, Certificates — crisp 3D depth rise
     const educationCards = Array.from(document.querySelectorAll<HTMLElement>('#education article'));
     revealStagger(educationCards, document.querySelector('#education ol'), {
-      y: 22,
-      scale: 0.97,
+      y: 32,
+      scale: 0.95,
+      rotateX: 14,
+      perspective: 1100,
       stagger: 0.08,
+      duration: 0.56,
     });
 
     const articleCards = Array.from(document.querySelectorAll<HTMLElement>('#articles article'));
     revealStagger(articleCards, articleCards[0]?.parentElement ?? null, {
-      y: 22,
-      scale: 0.97,
-      stagger: 0.07,
+      y: 32,
+      scale: 0.95,
+      rotateX: 14,
+      perspective: 1100,
+      stagger: 0.075,
+      duration: 0.56,
     });
 
     const certCards = Array.from(document.querySelectorAll<HTMLElement>('#certificates article'));
     revealStagger(certCards, certCards[0]?.parentElement ?? null, {
-      y: 22,
-      scale: 0.97,
-      stagger: 0.07,
+      y: 32,
+      scale: 0.95,
+      rotateX: 14,
+      perspective: 1100,
+      stagger: 0.075,
+      duration: 0.56,
     });
 
-    // 10. PortfolioEvolution (v1 -> v2 -> v3) Scrubbed Cascade + Drawing Flow Arrows
+    // 10. PortfolioEvolution (v1 -> v2 -> v3) Scrubbed 3D Fan-Out Cascade + Drawing Flow Arrows
     const evolutionGrid = document.querySelector<HTMLElement>('[data-evolution-grid]');
     const evolutionCards = Array.from(
       document.querySelectorAll<HTMLElement>('[data-evolution-card]')
@@ -1726,20 +2007,51 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     );
 
     if (evolutionGrid && evolutionCards.length > 0) {
+      evolutionGrid.dataset.evoSettled = 'false';
+      cleanups.push(() => {
+        delete evolutionGrid.dataset.evoSettled;
+      });
+
       const evoTl = gsap.timeline({
         scrollTrigger: {
           trigger: evolutionGrid,
           start: 'top 86%',
           end: 'top 34%',
           scrub: 0.55,
+          onUpdate: (self) => {
+            evolutionGrid.dataset.evoSettled = self.progress > 0.985 ? 'true' : 'false';
+          },
         },
       });
 
       evolutionCards.forEach((card, idx) => {
+        const fanRotateY = idx === 0 ? 14 : idx === 2 ? -14 : 0;
+        const fanRotateX = idx === 1 ? 12 : 6;
         evoTl.fromTo(
           card,
-          { y: 34, scale: 0.95, opacity: 0.25 },
-          { y: 0, scale: 1, opacity: 1, duration: 0.45, ease: 'power2.out' },
+          {
+            y: 34,
+            scale: 0.94,
+            opacity: 0.25,
+            ...(enable3DSpatial
+              ? {
+                  transformPerspective: 1200,
+                  rotateY: fanRotateY,
+                  rotateX: fanRotateX,
+                  transformOrigin: 'center bottom',
+                }
+              : {}),
+          },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            ...(enable3DSpatial
+              ? { transformPerspective: 1200, rotateY: 0, rotateX: 0 }
+              : {}),
+            duration: 0.45,
+            ease: 'power2.out',
+          },
           idx * 0.28
         );
 
@@ -1761,28 +2073,39 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
-    // 11. Recommendations (07 / review)
+    // 11. Recommendations (07 / review) — crisp 3D perspective unfurl (preserves carousel & GIF hover)
     const recCards = Array.from(
       document.querySelectorAll<HTMLElement>('#recommendations [data-recommendation-card]')
     );
     revealStagger(recCards, document.getElementById('recommendations-track'), {
-      y: 18,
-      scale: 0.98,
-      stagger: 0.06,
-      duration: 0.46,
+      y: 24,
+      scale: 0.97,
+      rotateY: 8,
+      perspective: 1100,
+      transformOrigin: 'left center',
+      stagger: 0.065,
+      duration: 0.52,
     });
 
-    // 12. Contact (08 / deploy): Scrub Clip-Path Unfold + Completion Pulse Ring
+    // 12. Contact (08 / deploy): Scrub 3D Deploy Stage Unfold + Completion Pulse Ring
     if (deployFinale) {
       gsap.fromTo(
         deployFinale,
         {
           clipPath: 'inset(7% 3.5% 7% 3.5% round 30px)',
-          scale: 0.95,
+          scale: 0.93,
+          ...(enable3DSpatial
+            ? {
+                transformPerspective: 1200,
+                rotateX: 10,
+                transformOrigin: 'center bottom',
+              }
+            : {}),
         },
         {
           clipPath: 'inset(0% 0% 0% 0% round 24px)',
           scale: 1,
+          ...(enable3DSpatial ? { transformPerspective: 1200, rotateX: 0 } : {}),
           ease: 'none',
           scrollTrigger: {
             trigger: deployFinale,
@@ -1824,8 +2147,9 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     ctx.revert();
   });
 
-  // Desktop interactive polish: 3D project card tilt, spotlight cursor, minimalist cursor ring
+  // Desktop interactive polish: 3D project + section card tilt, spotlight cursor, minimalist cursor ring
   setupProjectCardTilt(cleanups);
+  setupSection3DTilt(cleanups, (el) => gsap.isTweening(el));
   setupSpotlightCursor(cleanups);
   setupCursorRing(cleanups);
 

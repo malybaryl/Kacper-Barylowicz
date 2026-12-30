@@ -277,14 +277,14 @@ html[data-motion="full"][data-contrast="normal"]
   background-color: color-mix(in srgb, var(--bg-subtle) 18%, transparent) !important;
 }
 
-/* Foreground 3D Weave Canvas (z-20 above <main>, below PipelineRail z-30 & Navbar z-40) */
+/* Foreground 3D Weave & Traveling Artifact Canvas (z-20 above <main>, below PipelineRail z-30 & Navbar z-40) */
 .global-3d-front {
   display: block;
-  opacity: 0.78;
+  opacity: 0.86;
 }
 
 html[data-theme="light"] .global-3d-front {
-  opacity: 0.62;
+  opacity: 0.76;
 }
 
 html[data-motion="reduced"] .global-3d-front,
@@ -377,6 +377,13 @@ html[data-contrast="high"] .global-3d-front {
   html[data-theme="dark"][data-contrast="normal"][data-motion="full"]
     .kb-spotlight-card[data-spotlight-active="true"]::before {
     opacity: 1;
+  }
+}
+
+/* Interactive Desktop 3D Glass Tilt smoothing (applied ONLY while actively hovering/settling) */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  html[data-motion="full"][data-contrast="normal"] [data-kb-tilting="true"] {
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 }
 

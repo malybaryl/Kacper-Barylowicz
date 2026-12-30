@@ -157,6 +157,16 @@ const GYRO_SAMPLES_MOBILE = 20;
 const PORTAL_DURATION_SEC = 0.72;
 const PORTAL_SURGE_DURATION_SEC = 0.55;
 
+// Tier 2 zero-overhead live FPS guard thresholds (piggybacks on existing RAF loop)
+const FPS_WARMUP_FRAMES = 12;
+const FPS_RESUME_SKIP_FRAMES = 6;
+const FPS_WINDOW_FRAMES = 30;
+const FPS_MAX_VALID_DELTA_MS = 400;
+const FPS_SLOW_AVG_DELTA_MS = 38;
+const FPS_SLOW_FRAME_MS = 45;
+const FPS_SLOW_FRAME_COUNT_THRESHOLD = 12;
+const FPS_CONSECUTIVE_WINDOWS_REQUIRED = 2;
+
 // Normalized directional studio key light (upper-left-front)
 const LIGHT_X = -0.48;
 const LIGHT_Y = -0.62;
@@ -850,7 +860,8 @@ function readThemeColors(): ThemeColors {
 
 export function initMorphStage3D(
   backCanvas: HTMLCanvasElement,
-  frontCanvas?: HTMLCanvasElement | null
+  frontCanvas?: HTMLCanvasElement | null,
+  onLowFps?: () => void
 ): MorphStageController {
   const ctx = backCanvas.getContext('2d', { alpha: true });
   if (!ctx) {
@@ -976,6 +987,15 @@ export function initMorphStage3D(
   let lastArtRadius = 90;
   let hasArtifactFrame = false;
 
+  // Tier 2 live FPS monitor state (zero allocations, zero extra RAF loops)
+  let fpsProbeDone = !onLowFps;
+  let fpsSkipFrames = FPS_WARMUP_FRAMES;
+  let fpsPrevNow = 0;
+  let fpsWindowFrames = 0;
+  let fpsWindowDeltaSum = 0;
+  let fpsWindowSlowFrames = 0;
+  let fpsConsecutiveSlowWindows = 0;
+
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   function refreshTargets(): void {
@@ -1070,6 +1090,14 @@ export function initMorphStage3D(
         rafId = 0;
       }
     } else if (!rafId) {
+      if (!fpsProbeDone) {
+        fpsSkipFrames = Math.max(fpsSkipFrames, FPS_RESUME_SKIP_FRAMES);
+        fpsPrevNow = 0;
+        fpsWindowFrames = 0;
+        fpsWindowDeltaSum = 0;
+        fpsWindowSlowFrames = 0;
+        fpsConsecutiveSlowWindows = 0;
+      }
       lastTime = performance.now();
       rafId = window.requestAnimationFrame(render);
     }
@@ -1881,6 +1909,46 @@ export function initMorphStage3D(
   function render(now: number): void {
     if (destroyed) return;
     rafId = window.requestAnimationFrame(render);
+
+    // Tier 2 live FPS probe: measures raw un-clamped frame deltas across 30-frame windows
+    if (!fpsProbeDone) {
+      if (fpsSkipFrames > 0) {
+        fpsSkipFrames -= 1;
+        fpsPrevNow = now;
+      } else {
+        const rawDeltaMs = fpsPrevNow > 0 ? now - fpsPrevNow : 0;
+        fpsPrevNow = now;
+
+        if (rawDeltaMs > 0 && rawDeltaMs <= FPS_MAX_VALID_DELTA_MS) {
+          fpsWindowFrames += 1;
+          fpsWindowDeltaSum += rawDeltaMs;
+          if (rawDeltaMs > FPS_SLOW_FRAME_MS) {
+            fpsWindowSlowFrames += 1;
+          }
+
+          if (fpsWindowFrames >= FPS_WINDOW_FRAMES) {
+            const avgDelta = fpsWindowDeltaSum / fpsWindowFrames;
+            const isSlowWindow =
+              avgDelta > FPS_SLOW_AVG_DELTA_MS ||
+              fpsWindowSlowFrames >= FPS_SLOW_FRAME_COUNT_THRESHOLD;
+
+            if (isSlowWindow) {
+              fpsConsecutiveSlowWindows += 1;
+              if (fpsConsecutiveSlowWindows >= FPS_CONSECUTIVE_WINDOWS_REQUIRED) {
+                fpsProbeDone = true;
+                onLowFps?.();
+              }
+            } else {
+              fpsConsecutiveSlowWindows = 0;
+            }
+
+            fpsWindowFrames = 0;
+            fpsWindowDeltaSum = 0;
+            fpsWindowSlowFrames = 0;
+          }
+        }
+      }
+    }
 
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;

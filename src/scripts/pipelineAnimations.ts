@@ -22,6 +22,32 @@ const SPOTLIGHT_SELECTOR = [
 const INTERACTIVE_CURSOR_SELECTOR =
   'a, button, summary, [role="button"], [role="menuitemradio"], [data-project-card], [data-recommendation-card]';
 
+const PERF_DISMISSED_KEY = 'kb_perf_dismissed';
+const BOT_UA_RE = /bot|crawl|spider|slurp|lighthouse|pagespeed|headless/i;
+
+function isPerfDismissed(): boolean {
+  try {
+    return window.sessionStorage.getItem(PERF_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function isBotUserAgent(): boolean {
+  return BOT_UA_RE.test(navigator.userAgent || '');
+}
+
+function isLowSpecDevice(): boolean {
+  const nav = navigator as Navigator & {
+    connection?: { saveData?: boolean };
+    deviceMemory?: number;
+  };
+  if (nav.connection?.saveData === true) return true;
+  if ((navigator.hardwareConcurrency ?? 8) <= 2) return true;
+  if ((nav.deviceMemory ?? 8) <= 2) return true;
+  return false;
+}
+
 let initialized = false;
 let generation = 0;
 let activeCleanups: CleanupFn[] = [];
@@ -920,7 +946,13 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     try {
       const { initMorphStage3D } = await import('./morphStage3d');
       if (myGen !== generation) return;
-      morphStage = initMorphStage3D(morphCanvas, morphFrontCanvas);
+      morphStage = initMorphStage3D(morphCanvas, morphFrontCanvas, () => {
+        if (!isPerfDismissed() && resolveMotionMode() === 'full') {
+          window.dispatchEvent(
+            new CustomEvent('kb:perf-notice', { detail: { reason: 'low-fps' } })
+          );
+        }
+      });
       cleanups.push(() => {
         morphStage?.destroy();
         morphStage = null;
@@ -2348,6 +2380,23 @@ function applyCurrentMotionMode(): void {
 export function initPipelineAnimations(): void {
   if (initialized) return;
   initialized = true;
+
+  // Tier 1: Instant hardware pre-check (0 ms) before booting full 3D engine
+  if (
+    !getCookie('kb_motion') &&
+    resolveMotionMode() === 'full' &&
+    !isPerfDismissed() &&
+    !isBotUserAgent() &&
+    isLowSpecDevice()
+  ) {
+    document.documentElement.dataset.motion = 'reduced';
+    window.dispatchEvent(
+      new CustomEvent('kb:motion-change', { detail: { motion: 'reduced' } })
+    );
+    window.dispatchEvent(
+      new CustomEvent('kb:perf-notice', { detail: { reason: 'low-spec' } })
+    );
+  }
 
   window.addEventListener('kb:motion-change', () => {
     applyCurrentMotionMode();

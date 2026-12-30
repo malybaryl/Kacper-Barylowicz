@@ -263,17 +263,18 @@ html.kb-theme-transitioning article {
 }
 
 /* =========================================================
-   Living 3D Stage Translucent Section Surfaces (Full Motion + Normal Contrast)
-   Lets the 3D morphing canvas shine cleanly behind sections while preserving WCAG 2.2 AA contrast.
+   Living 3D Stage Transparent Section Surfaces (Full Motion + Normal Contrast)
+   Lets the 3D morphing sculpture shine crisply behind sections while cards
+   keep opaque elevated surfaces for strict WCAG 2.2 AA contrast.
    ========================================================= */
-html[data-motion="full"][data-contrast="normal"] main[data-has-pipeline-rail] > section:not(#hero) {
-  background-color: color-mix(in srgb, var(--bg) 76%, transparent);
+html[data-motion="full"][data-contrast="normal"] main[data-has-pipeline-rail] > section {
+  background-color: transparent !important;
 }
 
 html[data-motion="full"][data-contrast="normal"]
   main[data-has-pipeline-rail]
   > section:is(#skills, #education, #articles, #evolution, #contact) {
-  background-color: color-mix(in srgb, var(--bg-subtle) 58%, transparent);
+  background-color: color-mix(in srgb, var(--bg-subtle) 18%, transparent) !important;
 }
 
 /* Accent underline rule drawn left -> right on section headers */

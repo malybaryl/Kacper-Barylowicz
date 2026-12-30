@@ -40,29 +40,16 @@
 
   .global-3d-canvas {
     display: block;
-    opacity: 0.36;
-    -webkit-mask-image: radial-gradient(
-      ellipse 78% 72% at 50% 50%,
-      rgba(0, 0, 0, 1) 42%,
-      rgba(0, 0, 0, 0.55) 75%,
-      transparent 100%
-    );
-    mask-image: radial-gradient(
-      ellipse 78% 72% at 50% 50%,
-      rgba(0, 0, 0, 1) 42%,
-      rgba(0, 0, 0, 0.55) 75%,
-      transparent 100%
-    );
+    opacity: 0.72;
   }
 
   :global(html[data-theme='light']) .global-3d-canvas {
-    opacity: 0.24;
+    opacity: 0.52;
   }
 
   .backdrop-wash {
     position: absolute;
     border-radius: 9999px;
-    will-change: transform;
   }
 
   .backdrop-wash-primary {

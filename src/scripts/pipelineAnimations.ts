@@ -1061,6 +1061,55 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     // Helper: reveal below-the-fold elements without ever trapping visible elements at opacity 0
     const enable3DSpatial = !isHighContrast();
 
+    // Helper: briefly toggle pure-GPU solidification diagonal sheen (~650ms) with deterministic per-element cleanup
+    const flashTimersByEl = new Map<HTMLElement, { startId?: number; endId?: number }>();
+
+    const clearElementFlash = (el: HTMLElement) => {
+      const entry = flashTimersByEl.get(el);
+      if (entry) {
+        if (entry.startId !== undefined) window.clearTimeout(entry.startId);
+        if (entry.endId !== undefined) window.clearTimeout(entry.endId);
+        flashTimersByEl.delete(el);
+      }
+      el.classList.remove('kb-solidify-flash');
+    };
+
+    const clearSolidifyFlash = (els?: HTMLElement[]) => {
+      if (!els) {
+        flashTimersByEl.forEach((entry, el) => {
+          if (entry.startId !== undefined) window.clearTimeout(entry.startId);
+          if (entry.endId !== undefined) window.clearTimeout(entry.endId);
+          el.classList.remove('kb-solidify-flash');
+        });
+        flashTimersByEl.clear();
+        return;
+      }
+      els.forEach((el) => clearElementFlash(el));
+    };
+
+    const triggerSolidifyFlash = (els: HTMLElement[], staggerSec = 0) => {
+      if (!enable3DSpatial) return;
+      els.forEach((el, idx) => {
+        clearElementFlash(el);
+        const delayMs = Math.round(idx * staggerSec * 1000);
+        const entry: { startId?: number; endId?: number } = {};
+        flashTimersByEl.set(el, entry);
+        entry.startId = window.setTimeout(() => {
+          entry.startId = undefined;
+          el.classList.add('kb-solidify-flash');
+          entry.endId = window.setTimeout(() => {
+            entry.endId = undefined;
+            el.classList.remove('kb-solidify-flash');
+            flashTimersByEl.delete(el);
+          }, 700);
+        }, delayMs);
+      });
+    };
+
+    cleanups.push(() => {
+      clearSolidifyFlash();
+    });
+
     const revealStagger = (
       elements: HTMLElement[],
       triggerEl: Element | null,
@@ -1125,7 +1174,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     };
 
-    // Helper: directional 3D section emergence directly out of the live traveling 3D artifact
+    // Helper: directional 3D section launch directly out of the live traveling 3D artifact
     const emergeFromArtifact = (
       elements: HTMLElement[],
       triggerEl: Element | null,
@@ -1139,7 +1188,8 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       if (!triggerEl || elements.length === 0) return { kill: () => {} };
       if (!isBelowViewport(triggerEl, 0.96)) return { kill: () => {} };
 
-      const { stagger = 0.08, duration = 0.78, start = 'top 89%', portalTarget = null } = options;
+      const { stagger = 0.08, duration = 0.86, start = 'top 89%', portalTarget = null } = options;
+      const effectiveStagger = Math.min(stagger, 0.35 / Math.max(1, elements.length));
 
       if (!enable3DSpatial) {
         gsap.set(elements, { opacity: 0, y: 20, scale: 0.98 });
@@ -1148,7 +1198,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           y: 0,
           scale: 1,
           duration: 0.5,
-          stagger,
+          stagger: effectiveStagger,
           ease: 'power3.out',
           clearProps: 'transform,opacity,willChange',
           scrollTrigger: {
@@ -1187,6 +1237,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         activeTween?.kill();
         activeTween = null;
         clearFlags();
+        clearSolidifyFlash(elements);
         gsap.set(elements, { clearProps: 'transform,opacity,clipPath,willChange' });
       };
 
@@ -1207,8 +1258,8 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         }
 
         const isDesktop = window.innerWidth >= 1024;
-        const maxX = isDesktop ? 210 : 52;
-        const maxY = isDesktop ? 88 : 44;
+        const maxX = isDesktop ? 360 : 96;
+        const maxY = isDesktop ? 150 : 68;
         const origin = morphStage?.getArtifactOrigin() ?? {
           x: window.innerWidth * 0.5,
           y: window.innerHeight * 0.5,
@@ -1220,20 +1271,22 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           const cy = rect.top + rect.height * 0.5;
           const dx = Math.max(-maxX, Math.min(maxX, origin.x - cx));
           const dy = Math.max(-maxY, Math.min(maxY, origin.y - cy));
-          const ry = Math.max(-18, Math.min(18, -dx * 0.075));
-          return { dx, dy, ry };
+          const ry = Math.max(-32, Math.min(32, -dx * 0.095));
+          const rz = Math.max(-4.5, Math.min(4.5, dx * 0.014));
+          return { dx, dy, ry, rz };
         });
 
         activeTween = gsap.fromTo(
           elements,
           {
             x: (idx: number) => deltas[idx]?.dx ?? 0,
-            y: (idx: number) => deltas[idx]?.dy ?? 32,
-            scale: isDesktop ? 0.78 : 0.88,
+            y: (idx: number) => deltas[idx]?.dy ?? 44,
+            scale: isDesktop ? 0.42 : 0.64,
             rotateY: (idx: number) => deltas[idx]?.ry ?? 0,
-            rotateX: 14,
-            opacity: 0.08,
-            clipPath: 'inset(10% 8% 10% 8% round 26px)',
+            rotateX: isDesktop ? 26 : 18,
+            rotateZ: (idx: number) => deltas[idx]?.rz ?? 0,
+            opacity: 0.06,
+            clipPath: 'inset(24% 20% 24% 20% round 34px)',
             transformPerspective: 1200,
             transformOrigin: 'center center',
           },
@@ -1243,13 +1296,17 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             scale: 1,
             rotateY: 0,
             rotateX: 0,
+            rotateZ: 0,
             opacity: 1,
             clipPath: 'inset(0% 0% 0% 0% round 16px)',
             duration,
-            stagger,
-            ease: 'expo.out',
+            stagger: effectiveStagger,
+            ease: 'back.out(1.22)',
             overwrite: 'auto',
             clearProps: 'transform,opacity,clipPath,willChange',
+            onStart: () => {
+              triggerSolidifyFlash(elements, effectiveStagger);
+            },
             onComplete: () => {
               activeTween = null;
               clearFlags();
@@ -1268,6 +1325,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           if (!hasTriggered) {
             settleImmediately();
           } else if (activeTween && triggerEl.getBoundingClientRect().bottom < -40) {
+            clearSolidifyFlash(elements);
             activeTween.progress(1);
           }
         },
@@ -1464,12 +1522,13 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       gsap.fromTo(
         heroPortraitFrame,
         {
-          clipPath: 'inset(12% 10% 12% 10% round 28px)',
-          scale: 0.88,
+          clipPath: 'inset(18% 14% 18% 14% round 34px)',
+          scale: 0.72,
           ...(enable3DSpatial
             ? {
                 transformPerspective: 1200,
-                rotateX: 12,
+                rotateX: 22,
+                rotateY: -8,
                 transformOrigin: 'center bottom',
               }
             : {}),
@@ -1477,7 +1536,9 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         {
           clipPath: 'inset(0% 0% 0% 0% round 20px)',
           scale: 1,
-          ...(enable3DSpatial ? { transformPerspective: 1200, rotateX: 0 } : {}),
+          ...(enable3DSpatial
+            ? { transformPerspective: 1200, rotateX: 0, rotateY: 0 }
+            : {}),
           ease: 'none',
           scrollTrigger: {
             trigger: heroPortraitFrame,
@@ -1487,6 +1548,21 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           },
         }
       );
+
+      // Fire a 3D morph-portal burst from the Hero crystal on first enter
+      if (enable3DSpatial && isBelowViewport(heroPortraitFrame, 0.96)) {
+        ScrollTrigger.create({
+          trigger: heroPortraitFrame,
+          start: 'top 90%',
+          once: true,
+          onEnter: () => {
+            if (heroPortraitFrame.getBoundingClientRect().bottom >= 0) {
+              morphStage?.triggerSectionPortal(heroPortraitFrame);
+              triggerSolidifyFlash([heroPortraitFrame], 0);
+            }
+          },
+        });
+      }
     }
 
     if (heroQuoteCard) {
@@ -2077,6 +2153,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         }
 
         const visibleCards = allProjectCards.filter((card) => !card.hidden);
+        clearSolidifyFlash(allProjectCards);
         gsap.killTweensOf(allProjectCards);
         gsap.set(visibleCards, { clearProps: 'clipPath,transform' });
         gsap.fromTo(
@@ -2086,8 +2163,8 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             opacity: 1,
             y: 0,
             scale: 1,
-            duration: 0.38,
-            stagger: 0.045,
+            duration: 0.36,
+            stagger: Math.min(0.04, 0.2 / Math.max(1, visibleCards.length)),
             ease: 'power3.out',
             clearProps: 'transform,opacity,willChange',
           }

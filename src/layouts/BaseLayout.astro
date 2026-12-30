@@ -3,6 +3,7 @@ import '../styles/global.css';
 import '../styles/print.css';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
+import PipelineRail from '../components/PipelineRail.astro';
 import AccessibilityPanel from '../components/AccessibilityPanel.astro';
 import CookieBanner from '../components/CookieBanner.astro';
 import { getUi, SOCIAL_LINKS } from '../i18n/ui';
@@ -20,6 +21,9 @@ interface Props {
   description?: string;
   canonicalPath?: string;
   ogImage?: string;
+  ogImageAlt?: string;
+  showPipeline?: boolean;
+  noindex?: boolean;
 }
 
 const {
@@ -28,11 +32,15 @@ const {
   description,
   canonicalPath = '/',
   ogImage = '/img/me-2026.webp',
+  ogImageAlt,
+  showPipeline = false,
+  noindex = false,
 } = Astro.props;
 
 const t = getUi(locale);
 const pageTitle = title ?? t.meta.siteTitle;
 const pageDescription = description ?? t.meta.siteDescription;
+const resolvedOgImageAlt = ogImageAlt ?? pageTitle;
 
 const siteUrl = Astro.site ?? new URL('https://malybaryl.github.io');
 const canonicalUrl = getAbsoluteUrl(getLocalePath(canonicalPath, locale), siteUrl);
@@ -106,15 +114,22 @@ const jsonLd = {
     <meta name="description" content={pageDescription} />
     <meta name="theme-color" content="#0F172A" id="meta-theme-color" />
     <meta name="author" content="Kacper Baryłowicz" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
 
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <link rel="manifest" href={withBase('/manifest.webmanifest')} />
 
     <!-- Canonical & hreflang -->
     <link rel="canonical" href={canonicalUrl} />
-    <link rel="alternate" hreflang="pl" href={plAlternateUrl} />
-    <link rel="alternate" hreflang="en" href={enAlternateUrl} />
-    <link rel="alternate" hreflang="x-default" href={plAlternateUrl} />
+    {
+      !noindex && (
+        <>
+          <link rel="alternate" hreflang="pl" href={plAlternateUrl} />
+          <link rel="alternate" hreflang="en" href={enAlternateUrl} />
+          <link rel="alternate" hreflang="x-default" href={plAlternateUrl} />
+        </>
+      )
+    }
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -122,6 +137,7 @@ const jsonLd = {
     <meta property="og:description" content={pageDescription} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:alt" content={resolvedOgImageAlt} />
     <meta property="og:locale" content={locale === 'pl' ? 'pl_PL' : 'en_US'} />
     <meta property="og:locale:alternate" content={locale === 'pl' ? 'en_US' : 'pl_PL'} />
     <meta property="og:site_name" content="Kacper Baryłowicz — Portfolio" />
@@ -131,6 +147,7 @@ const jsonLd = {
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={pageDescription} />
     <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={resolvedOgImageAlt} />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -233,9 +250,16 @@ const jsonLd = {
   <body class="min-h-screen-dvh flex flex-col bg-[var(--bg)] text-[var(--text)]">
     <a href="#main-content" class="skip-link">{t.skipToContent}</a>
 
-    <Navbar locale={locale} currentPath={canonicalPath} />
+    <Navbar locale={locale} currentPath={canonicalPath} showPipeline={showPipeline} />
 
-    <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
+    {showPipeline && <PipelineRail locale={locale} />}
+
+    <main
+      id="main-content"
+      tabindex="-1"
+      data-has-pipeline-rail={showPipeline ? '' : undefined}
+      class="flex-1 focus:outline-none"
+    >
       <slot />
     </main>
 
@@ -243,6 +267,38 @@ const jsonLd = {
 
     <AccessibilityPanel locale={locale} />
     <CookieBanner locale={locale} />
+
+    <!-- Non-blocking dynamic import of the Pipeline Run animation engine (homepages only) -->
+    <script>
+      if (document.querySelector('section[data-pipeline-stage]')) {
+        const loadEngine = () => {
+          import('../scripts/pipelineAnimations')
+            .then((mod) => {
+              mod.initPipelineAnimations();
+            })
+            .catch(() => {
+              // Fail gracefully: all content remains 100% visible without JS animations
+            });
+        };
+
+        const scheduleEngine = () => {
+          const w = window as Window & {
+            requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+          };
+          if (typeof w.requestIdleCallback === 'function') {
+            w.requestIdleCallback(loadEngine, { timeout: 900 });
+          } else {
+            window.setTimeout(loadEngine, 1);
+          }
+        };
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', scheduleEngine, { once: true });
+        } else {
+          scheduleEngine();
+        }
+      }
+    </script>
 
     <!-- F10: DevTools Console Easter Egg -->
     <script

@@ -146,6 +146,22 @@ export interface UiDictionary {
     body: string;
     cta: string;
   };
+  pipeline: {
+    railAriaLabel: string;
+    railHeader: string;
+    mobileSuiteWord: string;
+    stageJumpTemplate: string;
+    stageLabels: {
+      checkout: string;
+      install: string;
+      lint: string;
+      unit: string;
+      e2e: string;
+      build: string;
+      review: string;
+      deploy: string;
+    };
+  };
 }
 
 export const UI: Record<Locale, UiDictionary> = {
@@ -347,6 +363,22 @@ export const UI: Record<Locale, UiDictionary> = {
       body: 'Skoro sprawdzasz DevTools — pewnie cenisz czysty kod, testy i dobrą architekturę tak samo jak ja.',
       cta: 'Odezwij się: kacper.barylowicz@outlook.com | https://github.com/malybaryl',
     },
+    pipeline: {
+      railAriaLabel: 'Nawigacja etapów potoku CI/CD',
+      railHeader: 'PIPELINE',
+      mobileSuiteWord: 'suites',
+      stageJumpTemplate: 'Przejdź do etapu {num}: {slug} — {label}',
+      stageLabels: {
+        checkout: 'Start',
+        install: 'O mnie',
+        lint: 'Umiejętności',
+        unit: 'Doświadczenie',
+        e2e: 'Projekty',
+        build: 'Edukacja',
+        review: 'Rekomendacje',
+        deploy: 'Kontakt',
+      },
+    },
   },
   en: {
     meta: {
@@ -545,6 +577,22 @@ export const UI: Record<Locale, UiDictionary> = {
       headline: 'Hey Inspector! Peeking under the hood of Portfolio v3.0',
       body: 'If you open DevTools on portfolios, you probably care about clean code, QA, and solid architecture as much as I do.',
       cta: 'Say hi: kacper.barylowicz@outlook.com | https://github.com/malybaryl',
+    },
+    pipeline: {
+      railAriaLabel: 'CI/CD pipeline stage navigation',
+      railHeader: 'PIPELINE',
+      mobileSuiteWord: 'suites',
+      stageJumpTemplate: 'Jump to stage {num}: {slug} — {label}',
+      stageLabels: {
+        checkout: 'Hero',
+        install: 'About',
+        lint: 'Skills',
+        unit: 'Experience',
+        e2e: 'Projects',
+        build: 'Education',
+        review: 'Recommendations',
+        deploy: 'Contact',
+      },
     },
   },
 };

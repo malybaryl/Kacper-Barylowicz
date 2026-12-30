@@ -29,9 +29,14 @@ const experience = getExperienceData(locale);
     <!-- Vertical Timeline (PR #5 Scroll-Draw Ready) -->
     <div data-timeline-track class="relative pl-6 sm:pl-10">
       <div
+        aria-hidden="true"
+        class="pointer-events-none absolute top-2 bottom-2 left-2 w-0.5 bg-[var(--border)]/55 sm:left-3.5"
+      >
+      </div>
+      <div
         data-timeline-line
         aria-hidden="true"
-        class="pointer-events-none absolute top-2 bottom-2 left-2 w-0.5 origin-top bg-[var(--border)] sm:left-3.5"
+        class="pointer-events-none absolute top-2 bottom-2 left-2 w-0.5 origin-top bg-[var(--accent)] sm:left-3.5"
       >
       </div>
 

@@ -9,6 +9,7 @@ export default defineConfig({
   base,
   integrations: [
     sitemap({
+      filter: (page) => !page.endsWith('/404/') && !page.endsWith('/404.html'),
       i18n: {
         defaultLocale: 'pl',
         locales: {

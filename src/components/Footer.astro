@@ -1,6 +1,7 @@
 ---
+import { CV_PATHS } from '../data/profile';
 import { getUi, SOCIAL_LINKS } from '../i18n/ui';
-import { getLocalePath, type Locale } from '../utils/paths';
+import { getLocalePath, withBase, type Locale } from '../utils/paths';
 
 interface Props {
   locale: Locale;
@@ -21,13 +22,13 @@ const navLinks = [
 ];
 
 const socialItems = [
-  { label: 'GitHub', href: SOCIAL_LINKS.github },
-  { label: 'GitLab', href: SOCIAL_LINKS.gitlab },
-  { label: 'LinkedIn', href: SOCIAL_LINKS.linkedin },
-  { label: 'itch.io', href: SOCIAL_LINKS.itchio },
-  { label: 'Discord', href: SOCIAL_LINKS.discord },
-  { label: 'Email', href: `mailto:${SOCIAL_LINKS.email}` },
-];
+  { id: 'github', label: 'GitHub', ariaLabel: t.footer.socialLabels.github, href: SOCIAL_LINKS.github },
+  { id: 'gitlab', label: 'GitLab', ariaLabel: t.footer.socialLabels.gitlab, href: SOCIAL_LINKS.gitlab },
+  { id: 'linkedin', label: 'LinkedIn', ariaLabel: t.footer.socialLabels.linkedin, href: SOCIAL_LINKS.linkedin },
+  { id: 'itchio', label: 'itch.io', ariaLabel: t.footer.socialLabels.itchio, href: SOCIAL_LINKS.itchio },
+  { id: 'discord', label: 'Discord', ariaLabel: t.footer.socialLabels.discord, href: SOCIAL_LINKS.discord },
+  { id: 'email', label: 'Email', ariaLabel: t.footer.socialLabels.email, href: `mailto:${SOCIAL_LINKS.email}` },
+] as const;
 ---
 
 <footer class="relative z-10 mt-auto border-t border-[var(--border)] bg-[var(--bg-subtle)]/50">
@@ -67,7 +68,7 @@ const socialItems = [
         </ul>
       </div>
 
-      <!-- Column 3: Socials & Privacy -->
+      <!-- Column 3: Social Brand Icons & Utility Bar (CV, Privacy, Cookies, Source) -->
       <div class="space-y-4">
         <div>
           <h2 class="text-xs font-bold tracking-wider text-[var(--text)] uppercase">
@@ -81,9 +82,64 @@ const socialItems = [
                     href={item.href}
                     target={item.href.startsWith('http') ? '_blank' : undefined}
                     rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                    class="touch-target inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                    aria-label={item.ariaLabel}
+                    title={item.label}
+                    class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
                   >
-                    {item.label}
+                    {item.id === 'github' && (
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z" />
+                      </svg>
+                    )}
+                    {item.id === 'gitlab' && (
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="m21.94 13.11-1.05-3.22c0-.03-.01-.06-.02-.09l-2.11-6.48a.86.86 0 0 0-.8-.57c-.36 0-.68.25-.79.58l-2 6.17H8.84L6.83 3.33a.85.85 0 0 0-.79-.58.86.86 0 0 0-.8.57L3.13 9.8a.18.18 0 0 0-.02.09l-1.05 3.22a1.72 1.72 0 0 0 .62 1.92l8.84 6.42a.82.82 0 0 0 .96 0l8.84-6.42a1.72 1.72 0 0 0 .62-1.92Z" />
+                      </svg>
+                    )}
+                    {item.id === 'linkedin' && (
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                      </svg>
+                    )}
+                    {item.id === 'itchio' && (
+                      <svg
+                        class="h-5 w-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <line x1="6" x2="10" y1="11" y2="11" />
+                        <line x1="8" x2="8" y1="9" y2="13" />
+                        <line x1="15" x2="15.01" y1="12" y2="12" />
+                        <line x1="18" x2="18.01" y1="10" y2="10" />
+                        <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" />
+                      </svg>
+                    )}
+                    {item.id === 'discord' && (
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.34-.35-.76-.54-1.09-.01-.02-.04-.03-.07-.03-1.5.26-2.93.71-4.27 1.33-.01 0-.02.01-.03.02-2.72 4.07-3.47 8.03-3.1 11.95 0 .02.01.04.03.05 1.8 1.32 3.53 2.12 5.24 2.65.03.01.06 0 .07-.02.4-.55.76-1.13 1.07-1.74.02-.04 0-.08-.04-.09-.57-.22-1.11-.48-1.64-.78-.04-.02-.04-.08-.01-.11.11-.08.22-.17.33-.25.02-.02.05-.02.07-.01 3.44 1.57 7.15 1.57 10.55 0 .02-.01.05-.01.07.01.11.09.22.17.33.26.04.03.04.09-.01.11-.52.31-1.07.56-1.64.78-.04.01-.05.06-.04.09.32.61.68 1.19 1.07 1.74.03.01.06.02.09.01 1.72-.53 3.45-1.33 5.25-2.65.02-.01.03-.03.03-.05.44-4.53-.73-8.46-3.1-11.95-.01-.01-.02-.02-.04-.02zM8.52 14.91c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.84 2.12-1.89 2.12zm6.97 0c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.83 2.12-1.89 2.12z" />
+                      </svg>
+                    )}
+                    {item.id === 'email' && (
+                      <svg
+                        class="h-5 w-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                      </svg>
+                    )}
+                    <span class="sr-only">{item.label}</span>
                   </a>
                 </li>
               ))
@@ -93,6 +149,24 @@ const socialItems = [
 
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--border)] pt-3 text-xs">
           <a
+            href={withBase(CV_PATHS.pl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t.footer.cvPlAria}
+            class="inline-flex min-h-[44px] items-center font-semibold text-[var(--accent)] underline underline-offset-4 hover:text-[var(--accent-hover)]"
+          >
+            {t.footer.cvPlLabel}
+          </a>
+          <a
+            href={withBase(CV_PATHS.en)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t.footer.cvEnAria}
+            class="inline-flex min-h-[44px] items-center font-semibold text-[var(--accent)] underline underline-offset-4 hover:text-[var(--accent-hover)]"
+          >
+            {t.footer.cvEnLabel}
+          </a>
+          <a
             href={privacyHref}
             class="inline-flex min-h-[44px] items-center font-medium text-[var(--text-muted)] underline underline-offset-4 hover:text-[var(--accent)]"
           >
@@ -101,7 +175,7 @@ const socialItems = [
           <button
             type="button"
             data-open-cookie-banner
-            class="inline-flex min-h-[44px] items-center font-medium text-[var(--text-muted)] underline underline-offset-4 hover:text-[var(--accent)] cursor-pointer"
+            class="inline-flex min-h-[44px] cursor-pointer items-center font-medium text-[var(--text-muted)] underline underline-offset-4 hover:text-[var(--accent)]"
           >
             {t.footer.cookieSettingsButton}
           </button>

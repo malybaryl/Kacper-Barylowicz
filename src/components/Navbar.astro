@@ -1136,11 +1136,11 @@ const motionLevels = ['full', 'reduced', 'off'] as const;
     });
   });
 
-  // Close CV dropdown after picking a PDF link
+  // Close CV dropdown after picking a PDF link (restore focus on keyboard activation)
   document.querySelectorAll<HTMLAnchorElement>('[data-cv-link]').forEach((link) => {
-    link.addEventListener('click', () => {
+    link.addEventListener('click', (event) => {
       const cvState = dropdowns.get('cv');
-      if (cvState) closeDropdown(cvState, false);
+      if (cvState) closeDropdown(cvState, event.detail === 0);
     });
   });
 

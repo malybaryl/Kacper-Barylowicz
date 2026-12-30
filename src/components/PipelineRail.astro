@@ -191,7 +191,7 @@ const STAGES = [
 
   .pipeline-stage-link[data-stage-state='running'] .pipeline-stage-duration {
     color: var(--pipeline-running);
-    opacity: 0.9;
+    opacity: 1;
   }
 
   /* Spin only when full motion is active */
@@ -236,7 +236,13 @@ const STAGES = [
 
   .pipeline-stage-link[data-stage-state='passed'] .pipeline-stage-duration {
     color: var(--pipeline-passed);
-    opacity: 0.95;
+    opacity: 1;
+  }
+
+  :global(html[data-theme='light'])
+    .pipeline-stage-link[data-stage-state='passed']
+    .pipeline-stage-duration {
+    color: #047857;
   }
 
   :global(html[data-contrast='high']) .pipeline-rail {

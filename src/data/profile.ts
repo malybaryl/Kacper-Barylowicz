@@ -42,7 +42,6 @@ export interface ProfileContent {
     ctaCvEn: string;
     ctaCvPlAria: string;
     ctaCvEnAria: string;
-    ctaContact: string;
     quoteHeading: string;
     nextQuoteLabel: string;
     quoteCounterPrefix: string;
@@ -52,6 +51,10 @@ export interface ProfileContent {
     stageSlug: string;
     title: string;
     subtitle: string;
+    consoleWindowTitle: string;
+    consoleStatus: string;
+    consolePrompt: string;
+    consoleCommand: string;
     paragraphs: string[];
     passionsHeading: string;
     passions: ProfilePassion[];
@@ -97,7 +100,6 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       ctaCvEn: 'CV (EN)',
       ctaCvPlAria: 'Pobierz CV w języku polskim (PDF, otwiera się w nowej karcie)',
       ctaCvEnAria: 'Pobierz CV w języku angielskim (PDF, otwiera się w nowej karcie)',
-      ctaContact: 'Kontakt',
       quoteHeading: 'Inspiracje inżynierskie',
       nextQuoteLabel: 'Następny cytat',
       quoteCounterPrefix: 'Cytat',
@@ -107,8 +109,12 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       stageSlug: 'install',
       title: 'O mnie',
       subtitle: 'Testowanie oprogramowania w CKEditor, automatyzacje AI i własna infrastruktura Linux.',
+      consoleWindowTitle: 'about — kacper.md',
+      consoleStatus: 'READY',
+      consolePrompt: '$',
+      consoleCommand: 'cat about.md --bio',
       paragraphs: [
-        'Na co dzień pracuję jako Junior QA Engineer w CKSource (CKEditor). Zajmuję się jakością wydań, testami automatycznymi i manualnymi oraz niezawodnością usług chmurowych i konwerterów dokumentów.',
+        'Na co dzień pracuję jako Junior QA Engineer w CKSource (CKEditor). Zajmuję się jakością i niezawodnością wydań produktów CKEditor oraz testami automatycznymi, manualnymi i wydajnościowymi.',
         'Wcześniej tworzyłem aplikacje webowe, konfiguracje DevOps i automatyzacje AI dla klientów z Polski i zagranicy (Devesol, autoMEE), a także prowadziłem zajęcia z programowania w Gigantach Programowania. Dzięki pracy po stronie developmentu, infrastruktury i testów patrzę na produkt całościowo: od kodu i architektury, przez wdrożenie, aż po monitoring.',
         'Ukończyłem studia inżynierskie z informatyki na Politechnice Śląskiej (tytuł inż.), a obecnie robię magisterkę na Uniwersytecie Śląskim w Katowicach. Po godzinach prowadzę domowy homelab na Linuksie, rozwijam inteligentny dom, drukuję w 3D, tworzę małe gry i buduję własne workflow z agentami AI.',
       ],
@@ -182,7 +188,6 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       ctaCvEn: 'CV (EN)',
       ctaCvPlAria: 'Download Polish CV (PDF, opens in a new tab)',
       ctaCvEnAria: 'Download English CV (PDF, opens in a new tab)',
-      ctaContact: 'Contact',
       quoteHeading: 'Engineering Perspectives',
       nextQuoteLabel: 'Next quote',
       quoteCounterPrefix: 'Quote',
@@ -192,8 +197,12 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       stageSlug: 'install',
       title: 'About Me',
       subtitle: 'QA engineering at CKEditor, AI automations, and Linux infrastructure.',
+      consoleWindowTitle: 'about — kacper.md',
+      consoleStatus: 'READY',
+      consolePrompt: '$',
+      consoleCommand: 'cat about.md --bio',
       paragraphs: [
-        'I work as a Junior QA Engineer at CKSource (CKEditor), focusing on release quality, automated and manual testing, and the reliability of cloud services and document converters.',
+        'I work as a Junior QA Engineer at CKSource (CKEditor), focusing on release reliability for CKEditor products through automated, manual, and performance testing.',
         'Previously, I built web applications, DevOps pipelines, and AI automations for clients in Poland and abroad (Devesol, autoMEE), and taught programming at Coding Giants. Having worked across development, infrastructure, and QA helps me look at software end to end, from architecture and code to deployment and monitoring.',
         'I hold a B.Eng. in Computer Science from the Silesian University of Technology and am currently pursuing a Master’s degree in Computer Science at the University of Silesia in Katowice. Outside of work, I run a Linux homelab, tinker with smart home systems, 3D printing, small indie games, and custom AI agent workflows.',
       ],

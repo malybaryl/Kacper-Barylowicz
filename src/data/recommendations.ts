@@ -165,9 +165,9 @@ const COPY: Record<Locale, RecommendationsCopy> = {
     stageBadge: '07 / review',
     heading: 'Rekomendacje',
     subtitle:
-      'Opinie współpracowników, managerów i partnerów projektowych z LinkedIn. Dla poszanowania prywatności autorów wyświetlane są wyłącznie ich imiona.',
+      'Opinie współpracowników, managerów i osób ze studiów opublikowane na LinkedIn. Dla zachowania prywatności autorów pokazuję wyłącznie ich imiona.',
     translationNote:
-      'Uwaga: polskie wersje są wiernym tłumaczeniem oryginalnych rekomendacji opublikowanych po angielsku na LinkedIn.',
+      'Polskie wersje to wierne tłumaczenia oryginalnych rekomendacji opublikowanych po angielsku na LinkedIn.',
     verifiedLabel: 'zweryfikowana',
     avatarPlayLabel: (firstName) => `Odtwórz animację awatara (${firstName})`,
     carouselAriaLabel: 'Karuzela rekomendacji',
@@ -184,7 +184,7 @@ const COPY: Record<Locale, RecommendationsCopy> = {
     stageBadge: '07 / review',
     heading: 'Recommendations',
     subtitle:
-      'Endorsements from teammates, project managers, and university peers on LinkedIn. First names only are displayed to respect each author’s privacy.',
+      'Endorsements from teammates, managers, and university peers on LinkedIn. Only first names are shown to respect each author’s privacy.',
     verifiedLabel: 'verified',
     avatarPlayLabel: (firstName) => `Play avatar animation (${firstName})`,
     carouselAriaLabel: 'Recommendations carousel',

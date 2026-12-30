@@ -14,7 +14,7 @@ const copy =
         badge: 'Publikacje techniczne',
         heading: 'Artykuły',
         subtitle:
-          'Praktyczne teksty mojego autorstwa napisane dla firmy Devesol o bezpieczeństwie serwerów Linux/VPS, aktualizacjach narzędzi self-hosted i działaniu firmowych chatbotów AI. Opublikowane na blogu Devesol.',
+          'Praktyczne teksty mojego autorstwa napisane dla firmy Devesol o bezpieczeństwie serwerów Linux/VPS, aktualizacjach narzędzi self-hosted, firmowych chatbotach AI oraz odpornych systemach fallback dla modeli LLM. Opublikowane na blogu Devesol.',
         readArticle: 'Czytaj artykuł',
         linkedinLabel: 'LinkedIn',
         linkedinAria: 'Zobacz wpis na LinkedIn',
@@ -24,7 +24,7 @@ const copy =
         badge: 'Technical Writing',
         heading: 'Articles',
         subtitle:
-          'Practical articles I wrote for Devesol covering Linux/VPS security, self-hosted tool updates, and business AI chatbots. Published on the Devesol blog.',
+          'Practical articles I wrote for Devesol covering Linux/VPS security, self-hosted tool updates, business AI chatbots, and resilient multi-model LLM fallback systems. Published on the Devesol blog.',
         readArticle: 'Read article',
         linkedinLabel: 'LinkedIn',
         linkedinAria: 'View post on LinkedIn',
@@ -55,7 +55,7 @@ const copy =
       </p>
     </div>
 
-    <div data-stage-frame="default" class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div data-stage-frame="default" class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
       {
         ARTICLES.map((article, idx) => (
           <article class="article-card group flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] transition-transform duration-200 hover:-translate-y-1 hover:border-[var(--accent)]">

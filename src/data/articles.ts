@@ -110,4 +110,32 @@ export const ARTICLES: readonly ArticleItem[] = [
       en: 'Published in Polish',
     },
   },
+  {
+    id: 'ai-fallback-systems',
+    url: 'https://devesol.pl/nigdy-nie-ufaj-jednemu-modelowi-ai-dlaczego-systemy-fallback-to-nowe-must-have-w-automatyzacjach/',
+    linkedinUrl: 'https://lnkd.in/p/dzKtW9q7',
+    publisher: 'Devesol Blog',
+    cover: '/img/articles/ai-fallback-systems.webp',
+    coverAlt: {
+      pl: 'Minimalistyczna ilustracja pryzmatu przekierowującego szmaragdową wiązkę z przeciążonego modelu AI na zapasowe węzły w architekturze fallback',
+      en: 'Minimalist illustration of a glass prism rerouting an emerald beam from a dimmed primary AI node to backup cores in a fallback architecture',
+    },
+    topic: {
+      pl: 'AI & Niezawodność',
+      en: 'AI & Reliability',
+    },
+    title: {
+      pl: 'Nigdy nie ufaj jednemu modelowi AI. Dlaczego systemy fallback to nowe „must-have” w automatyzacjach?',
+      en: 'Never Trust a Single AI Model. Why Fallback Systems Are the New Must-Have in Automations',
+    },
+    summary: {
+      pl: 'O projektowaniu odpornych automatyzacji AI bez pojedynczego punktu awarii: kaskadowe przełączanie dostawców (Gemini → OpenAI → Anthropic), wzorzec Circuit Breaker / Fallback oraz dlaczego własna logika awaryjna daje większą niezależność niż pojedynczy agregator API.',
+      en: 'Designing resilient production AI automations without a single point of failure: cascading multi-provider failover (Gemini → OpenAI → Anthropic), the Circuit Breaker / Fallback pattern, and why owning failover logic beats relying on a single API aggregator.',
+    },
+    tags: ['AI Agents', 'Fallback', 'LLM', 'Circuit Breaker', 'Automation'],
+    languageNote: {
+      pl: 'Artykuł w języku polskim',
+      en: 'Published in Polish',
+    },
+  },
 ] as const;

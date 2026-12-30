@@ -821,7 +821,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     };
 
-    // 3. Hero (01 / checkout): Terminal typewriter + Role scramble + Split-word H1 reveal
+    // 3. Hero (01 / checkout): Sequential Console Boot + Role Scramble + Split-Word H1
     const terminalEl = document.querySelector<HTMLElement>('[data-terminal-cmd]');
     if (terminalEl && terminalEl.dataset.terminalCmd) {
       const fullCmd = terminalEl.dataset.terminalCmd;
@@ -840,7 +840,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
       gsap.to(proxy, {
         count: fullCmd.length,
-        duration: 0.55,
+        duration: 0.5,
         ease: 'none',
         onUpdate: () => {
           textSpan.textContent = fullCmd.slice(0, Math.round(proxy.count));
@@ -860,6 +860,23 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
+    const consoleLines = Array.from(document.querySelectorAll<HTMLElement>('[data-console-line]'));
+    if (consoleLines.length > 0 && window.scrollY < 160) {
+      gsap.fromTo(
+        consoleLines,
+        { y: 12, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.38,
+          delay: 0.24,
+          stagger: 0.14,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,willChange',
+        }
+      );
+    }
+
     const scrambleEl = document.querySelector<HTMLElement>('[data-scramble-role]');
     if (scrambleEl && scrambleEl.dataset.scrambleRole) {
       const finalRole = scrambleEl.dataset.scrambleRole;
@@ -873,8 +890,8 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       const proxy = { progress: 0 };
       gsap.to(proxy, {
         progress: 1,
-        duration: 0.5,
-        delay: 0.08,
+        duration: 0.52,
+        delay: 0.34,
         ease: 'power2.out',
         onUpdate: () => {
           const resolved = Math.floor(proxy.progress * finalRole.length);
@@ -924,17 +941,18 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
     }
 
-    // 3b. Hero -> About Continuous Scrub Handoff (Multi-layer parallax + scale/opacity soften)
-    const heroSection = document.getElementById('hero');
+    // 3b. Hero Stage 1 -> Stage 2 Cinematic Portrait Unfold & Quote Slide-In
     const heroMedia = document.querySelector<HTMLElement>('[data-hero-media]');
-    const heroStage = document.querySelector<HTMLElement>('[data-hero-stage]');
+    const heroOpening = document.querySelector<HTMLElement>('[data-hero-opening]');
     const heroContent = document.querySelector<HTMLElement>('[data-hero-content]');
-    const heroPortrait = document.querySelector<HTMLElement>('[data-hero-portrait]');
+    const heroConsole = document.querySelector<HTMLElement>('[data-hero-console]');
+    const heroPortraitFrame = document.querySelector<HTMLElement>('[data-hero-portrait-frame]');
+    const heroQuoteCard = document.querySelector<HTMLElement>('[data-hero-quote-card]');
 
-    if (heroSection && heroStage) {
-      const heroTl = gsap.timeline({
+    if (heroOpening) {
+      const openingTl = gsap.timeline({
         scrollTrigger: {
-          trigger: heroSection,
+          trigger: heroOpening,
           start: 'top top',
           end: 'bottom top',
           scrub: 0.5,
@@ -942,18 +960,54 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
 
       if (heroMedia) {
-        heroTl.to(heroMedia, { yPercent: 14, scale: 1.06, ease: 'none' }, 0);
+        openingTl.to(heroMedia, { yPercent: 10, ease: 'none' }, 0);
       }
       if (heroContent) {
-        heroTl.to(heroContent, { y: -22, ease: 'none' }, 0);
+        openingTl.to(heroContent, { y: -24, opacity: 0.7, ease: 'none' }, 0);
       }
-      if (heroPortrait) {
-        heroTl.to(heroPortrait, { y: -42, ease: 'none' }, 0);
+      if (heroConsole) {
+        openingTl.to(heroConsole, { y: -38, opacity: 0.72, ease: 'none' }, 0);
       }
-      heroTl.to(
-        heroStage,
-        { scale: 0.94, opacity: 0.55, transformOrigin: 'center top', ease: 'none' },
-        0
+    }
+
+    if (heroPortraitFrame) {
+      gsap.fromTo(
+        heroPortraitFrame,
+        {
+          clipPath: 'inset(12% 10% 12% 10% round 28px)',
+          scale: 0.9,
+        },
+        {
+          clipPath: 'inset(0% 0% 0% 0% round 20px)',
+          scale: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroPortraitFrame,
+            start: 'top 92%',
+            end: 'top 28%',
+            scrub: 0.6,
+          },
+        }
+      );
+    }
+
+    if (heroQuoteCard) {
+      const isDesktopQuote = window.matchMedia('(min-width: 1024px)').matches;
+      gsap.fromTo(
+        heroQuoteCard,
+        isDesktopQuote ? { x: 36, opacity: 0.2 } : { y: 24, opacity: 0.2 },
+        {
+          x: 0,
+          y: 0,
+          opacity: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroPortraitFrame ?? heroQuoteCard,
+            start: 'top 86%',
+            end: 'top 30%',
+            scrub: 0.6,
+          },
+        }
       );
     }
 

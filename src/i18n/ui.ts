@@ -10,13 +10,6 @@ export const SOCIAL_LINKS = {
   repo: 'https://github.com/malybaryl/Kacper-Barylowicz',
 } as const;
 
-export interface ChangelogEntry {
-  version: string;
-  year: string;
-  stack: string;
-  summary: string;
-}
-
 export interface UiDictionary {
   meta: {
     siteTitle: string;
@@ -114,12 +107,6 @@ export interface UiDictionary {
     privacyLink: string;
     cookieSettingsButton: string;
     sourceCodeLabel: string;
-    changelog: {
-      heading: string;
-      toggleLabel: string;
-      narrative: string;
-      entries: ChangelogEntry[];
-    };
   };
   home: {
     placeholders: {
@@ -274,33 +261,6 @@ export const UI: Record<Locale, UiDictionary> = {
       privacyLink: 'Polityka prywatności i cookies',
       cookieSettingsButton: 'Ustawienia cookies',
       sourceCodeLabel: 'Kod źródłowy (GitHub)',
-      changelog: {
-        heading: 'Historia wersji (v1 → v2 → v3)',
-        toggleLabel: 'Pokaż ewolucję portfolio',
-        narrative:
-          'Wersje v1 i v2 napisałem w całości ręcznie, bez wsparcia AI. W v3.0 łączę narzędzia AI z doświadczeniem i nawykami inżynierskimi zdobytymi przez lata samodzielnego pisania kodu.',
-        entries: [
-          {
-            version: 'v1.0',
-            year: '2024',
-            stack: 'HTML, CSS, Vanilla JS',
-            summary: 'Pierwsza ręcznie napisana strona statyczna, stworzona od zera bez AI.',
-          },
-          {
-            version: 'v2.0',
-            year: '2025',
-            stack: 'OOP JavaScript, Bootstrap 5, JSON i18n',
-            summary: 'Ręcznie zakodowana architektura obiektowa z przełączaniem PL/EN z JSON i trybem ciemnym.',
-          },
-          {
-            version: 'v3.0',
-            year: '2026',
-            stack: 'Astro 5, TypeScript, Tailwind CSS v4, WCAG 2.2 AA',
-            summary:
-              'Motywy ciemny i jasny, dostępność WCAG 2.2 AA, trasy PL/EN i połączenie własnego warsztatu z narzędziami AI.',
-          },
-        ],
-      },
     },
     home: {
       placeholders: {
@@ -498,33 +458,6 @@ export const UI: Record<Locale, UiDictionary> = {
       privacyLink: 'Privacy & cookies policy',
       cookieSettingsButton: 'Cookie settings',
       sourceCodeLabel: 'Source code (GitHub)',
-      changelog: {
-        heading: 'Version history (v1 → v2 → v3)',
-        toggleLabel: 'View portfolio evolution',
-        narrative:
-          'Versions v1 and v2 were written completely by hand without AI. In v3.0, I pair AI tools with the coding skills and engineering habits built over years of writing code myself.',
-        entries: [
-          {
-            version: 'v1.0',
-            year: '2024',
-            stack: 'HTML, CSS, Vanilla JS',
-            summary: 'First static portfolio written from scratch by hand without AI.',
-          },
-          {
-            version: 'v2.0',
-            year: '2025',
-            stack: 'OOP JavaScript, Bootstrap 5, JSON i18n',
-            summary: 'Hand-coded object-oriented JS architecture with JSON PL/EN switching and dark mode.',
-          },
-          {
-            version: 'v3.0',
-            year: '2026',
-            stack: 'Astro 5, TypeScript, Tailwind CSS v4, WCAG 2.2 AA',
-            summary:
-              'Dark and Light themes, WCAG 2.2 AA accessibility, bilingual routes, and hands-on coding paired with AI tools.',
-          },
-        ],
-      },
     },
     home: {
       placeholders: {

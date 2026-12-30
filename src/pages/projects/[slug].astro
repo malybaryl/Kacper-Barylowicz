@@ -24,7 +24,7 @@ const { project, similarProjects } = Astro.props;
 const title = `${project.data.title.pl} — inż. Kacper Baryłowicz`;
 const description = project.data.brief.pl;
 const canonicalPath = `/projects/${project.data.slug}/`;
-const ogImage = project.data.images[0]?.src ?? '/img/me-2026.webp';
+const ogImage = project.data.images[0]?.src ?? '/img/og-card.png';
 ---
 
 <BaseLayout

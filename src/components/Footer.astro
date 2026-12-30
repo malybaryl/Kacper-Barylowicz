@@ -116,64 +116,6 @@ const socialItems = [
         </div>
       </div>
     </div>
-
-    <!-- F20: Changelog v1 -> v2 -> v3 -->
-    <details
-      class="group mt-8 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4"
-    >
-      <summary
-        class="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[var(--text)]"
-      >
-        <span class="flex items-center gap-2">
-          <span class="inline-block h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
-          <span>{t.footer.changelog.heading}</span>
-        </span>
-        <span class="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)] group-open:text-[var(--accent)]">
-          <span>{t.footer.changelog.toggleLabel}</span>
-          <svg
-            class="h-4 w-4 shrink-0 transition-transform duration-150 group-open:rotate-180"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m6 9 6 6 6-6"></path>
-          </svg>
-        </span>
-      </summary>
-
-      <div class="mt-4 space-y-4 border-t border-[var(--border)] pt-4">
-        <p class="max-w-3xl text-sm leading-relaxed text-[var(--text-muted)]">
-          {t.footer.changelog.narrative}
-        </p>
-
-        <ol class="grid grid-cols-1 gap-3 md:grid-cols-3">
-          {
-            t.footer.changelog.entries.map((entry) => (
-              <li class="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-mono text-sm font-bold text-[var(--accent)]">
-                    {entry.version}
-                  </span>
-                  <span class="font-mono text-xs text-[var(--text-muted)]">
-                    {entry.year}
-                  </span>
-                </div>
-                <p class="mt-1 font-mono text-xs text-[var(--text)]">
-                  {entry.stack}
-                </p>
-                <p class="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
-                  {entry.summary}
-                </p>
-              </li>
-            ))
-          }
-        </ol>
-      </div>
-    </details>
   </div>
 </footer>
 

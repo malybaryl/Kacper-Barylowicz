@@ -22,6 +22,8 @@
 export interface MorphStageController {
   setScrollState: (progress: number, velocity: number, allPassed: boolean) => void;
   refreshTargets: () => void;
+  getArtifactOrigin: () => { x: number; y: number };
+  triggerSectionPortal: (targetEl: HTMLElement) => void;
   destroy: () => void;
 }
 
@@ -70,6 +72,19 @@ interface ActiveTargetSlot {
   vx: number;
   vy: number;
   weight: number;
+}
+
+interface PortalSlot {
+  active: boolean;
+  phase: number;
+  docLeft: number;
+  docTop: number;
+  width: number;
+  height: number;
+  radius: number;
+  ringTiltX: number;
+  ringTiltZ: number;
+  spinOffset: number;
 }
 
 interface PerimeterSample {
@@ -139,6 +154,8 @@ const ARTIFACT_VERTEX_COUNT = 2 + ARTIFACT_RING_SEGS * 2; // 18
 const ARTIFACT_FACET_COUNT = ARTIFACT_RING_SEGS * 4; // 32
 const GYRO_SAMPLES_DESKTOP = 36;
 const GYRO_SAMPLES_MOBILE = 20;
+const PORTAL_DURATION_SEC = 0.72;
+const PORTAL_SURGE_DURATION_SEC = 0.55;
 
 // Normalized directional studio key light (upper-left-front)
 const LIGHT_X = -0.48;
@@ -840,6 +857,8 @@ export function initMorphStage3D(
     return {
       setScrollState: () => {},
       refreshTargets: () => {},
+      getArtifactOrigin: () => ({ x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 }),
+      triggerSectionPortal: () => {},
       destroy: () => {},
     };
   }
@@ -895,6 +914,33 @@ export function initMorphStage3D(
     { target: null, vx: 0, vy: 0, weight: 0 },
     { target: null, vx: 0, vy: 0, weight: 0 },
   ];
+  // Fixed 2-slot pool for 3D section emergence portals (zero per-frame GC)
+  const portalSlots: [PortalSlot, PortalSlot] = [
+    {
+      active: false,
+      phase: 0,
+      docLeft: 0,
+      docTop: 0,
+      width: 0,
+      height: 0,
+      radius: 16,
+      ringTiltX: 0.62,
+      ringTiltZ: 0.34,
+      spinOffset: 0,
+    },
+    {
+      active: false,
+      phase: 0,
+      docLeft: 0,
+      docTop: 0,
+      width: 0,
+      height: 0,
+      radius: 16,
+      ringTiltX: 0.78,
+      ringTiltZ: -0.34,
+      spinOffset: 0,
+    },
+  ];
   const anchorX = new Float32Array(4);
   const anchorY = new Float32Array(4);
   const sampleOut: PerimeterSample = { px: 0, py: 0, nx: 0, ny: 0 };
@@ -923,6 +969,12 @@ export function initMorphStage3D(
   let nodeTravelPhase = 0;
   let hasPulsed = false;
   let pulsePhase = 0;
+  let portalSurge = 0;
+  let portalTriggerSeq = 0;
+  let lastArtCenterX = 0;
+  let lastArtCenterY = 0;
+  let lastArtRadius = 90;
+  let hasArtifactFrame = false;
 
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -1427,8 +1479,12 @@ export function initMorphStage3D(
     let artCenterY = height * normY + parallaxY;
 
     const pulseScale = pulsePhase > 0 ? 1 + Math.sin(pulsePhase * Math.PI) * 0.16 : 1;
+    const surgeEnvelope = portalSurge > 0 ? Math.sin(Math.pow(portalSurge, 0.55) * Math.PI) : 0;
+    const surgeScale = 1 + surgeEnvelope * 0.22;
     const artRadius =
-      (isDesktop ? Math.min(width, height) * 0.13 : Math.min(44, width * 0.112)) * pulseScale;
+      (isDesktop ? Math.min(width, height) * 0.13 : Math.min(44, width * 0.112)) *
+      pulseScale *
+      surgeScale;
 
     // Smooth dynamic detour around visible [data-video-exclude] frame so the artifact
     // glides cleanly beside the YouTube showcase (evenodd clip still guarantees 0px bleed)
@@ -1460,6 +1516,11 @@ export function initMorphStage3D(
         }
       }
     }
+
+    lastArtCenterX = artCenterX;
+    lastArtCenterY = artCenterY;
+    lastArtRadius = artRadius;
+    hasArtifactFrame = true;
 
     // Velocity-reactive 3-axis rotation + subtle pointer tilt
     const aRotY = artifactSpin + smoothProgress * Math.PI * 4.4 + smoothPointerX * 0.55;
@@ -1655,13 +1716,13 @@ export function initMorphStage3D(
     // Luminous energy core vertex (desktop: halo + core; mobile: single crisp core)
     if (isDesktop) {
       frontCtx.beginPath();
-      frontCtx.arc(artCenterX, artCenterY, 9.5 * pulseScale, 0, TAU);
-      frontCtx.globalAlpha = isLightTheme ? 0.18 : 0.24;
+      frontCtx.arc(artCenterX, artCenterY, (9.5 + surgeEnvelope * 5.5) * pulseScale, 0, TAU);
+      frontCtx.globalAlpha = (isLightTheme ? 0.18 : 0.24) + surgeEnvelope * 0.16;
       frontCtx.fillStyle = colors.artifactCoreHalo;
       frontCtx.fill();
     }
     frontCtx.beginPath();
-    frontCtx.arc(artCenterX, artCenterY, isDesktop ? 3.5 : 2.7, 0, TAU);
+    frontCtx.arc(artCenterX, artCenterY, (isDesktop ? 3.5 : 2.7) + surgeEnvelope * 1.1, 0, TAU);
     frontCtx.globalAlpha = isLightTheme ? 0.88 : 0.95;
     frontCtx.fillStyle = colors.artifactCoreCenter;
     frontCtx.fill();
@@ -1680,6 +1741,143 @@ export function initMorphStage3D(
     frontCtx.globalAlpha = 1;
   }
 
+  function traceFacetedPortalRing(
+    targetCtx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    radius: number,
+    sides: number,
+    spin: number,
+    tiltX: number,
+    tiltZ: number
+  ): void {
+    const cTx = Math.cos(tiltX);
+    const sTx = Math.sin(tiltX);
+    const cTz = Math.cos(tiltZ);
+    const sTz = Math.sin(tiltZ);
+    const fov = 3.6;
+
+    for (let k = 0; k <= sides; k += 1) {
+      const a = (k / sides) * TAU + spin;
+      const lx = Math.cos(a);
+      const ly = Math.sin(a);
+      const y1 = ly * cTx;
+      const z1 = ly * sTx;
+      const rx = lx * cTz - y1 * sTz;
+      const ry = lx * sTz + y1 * cTz;
+      const persp = fov / (fov + z1 + 1.4);
+      const px = cx + rx * radius * persp;
+      const py = cy + ry * radius * persp;
+      if (k === 0) {
+        targetCtx.moveTo(px, py);
+      } else {
+        targetCtx.lineTo(px, py);
+      }
+    }
+  }
+
+  /**
+   * Renders active 3D section-emergence portals inside the main RAF loop.
+   * Strict +2 batched draw calls per active portal (0 when idle), zero GC, zero rgba():
+   *   1. backCtx (z-0): 4 corner projection rays shooting from live artifact to target corners.
+   *   2. frontCtx (z-20, inside evenodd video cutout): bright near-core ray streaks +
+   *      expanding 3D angled faceted portal ring (scale 0.25 -> 1.75).
+   */
+  function drawSectionPortals(scrollX: number, scrollY: number, isDesktop: boolean): void {
+    const ox = lastArtCenterX;
+    const oy = lastArtCenterY;
+    const ringSides = isDesktop ? 8 : 6;
+
+    for (let p = 0; p < 2; p += 1) {
+      const slot = portalSlots[p];
+      if (!slot.active) continue;
+
+      const phase = slot.phase;
+      const rampIn = Math.min(1, phase / 0.07);
+      const fade = rampIn * (1 - phase) * (1 - phase);
+      if (fade <= 0.004) continue;
+
+      const rayReach = smoothstep(Math.min(1, phase / 0.26));
+      const rayTail = smoothstep(Math.max(0, (phase - 0.34) / 0.66)) * 0.42;
+
+      const vx = slot.docLeft - scrollX;
+      const vy = slot.docTop - scrollY;
+      const cornerIn = Math.min(slot.radius * 0.3, 10);
+
+      anchorX[0] = vx + cornerIn;
+      anchorY[0] = vy + cornerIn;
+      anchorX[1] = vx + slot.width - cornerIn;
+      anchorY[1] = vy + cornerIn;
+      anchorX[2] = vx + slot.width - cornerIn;
+      anchorY[2] = vy + slot.height - cornerIn;
+      anchorX[3] = vx + cornerIn;
+      anchorY[3] = vy + slot.height - cornerIn;
+
+      // Batched Draw Call 1 (backCtx z-0): 4 corner projection rays
+      ctx!.beginPath();
+      for (let c = 0; c < 4; c += 1) {
+        const dx = anchorX[c] - ox;
+        const dy = anchorY[c] - oy;
+        ctx!.moveTo(ox + dx * rayTail, oy + dy * rayTail);
+        ctx!.lineTo(ox + dx * rayReach, oy + dy * rayReach);
+      }
+      ctx!.globalAlpha = (isLightTheme ? 0.54 : 0.68) * fade;
+      ctx!.strokeStyle = colors.ribbonPrimary;
+      ctx!.lineWidth = isDesktop ? 1.55 : 1.2;
+      ctx!.stroke();
+      ctx!.globalAlpha = 1;
+
+      // Batched Draw Call 2 (frontCtx z-20, strictly inside evenodd video cutout):
+      // bright near-core streaks + expanding 3D faceted portal ring (0.25 -> 1.75)
+      if (frontCtx) {
+        const coreTip = Math.min(rayReach, 0.38);
+        const coreTail = rayTail * 0.55;
+        const ringEase = 1 - Math.pow(1 - phase, 3);
+        const ringRadius = lastArtRadius * (0.25 + ringEase * 1.5);
+        const ringSpin = slot.spinOffset + phase * 1.05;
+
+        frontCtx.beginPath();
+        if (coreTip > coreTail) {
+          for (let c = 0; c < 4; c += 1) {
+            const dx = anchorX[c] - ox;
+            const dy = anchorY[c] - oy;
+            frontCtx.moveTo(ox + dx * coreTail, oy + dy * coreTail);
+            frontCtx.lineTo(ox + dx * coreTip, oy + dy * coreTip);
+          }
+        }
+
+        traceFacetedPortalRing(
+          frontCtx,
+          ox,
+          oy,
+          ringRadius,
+          ringSides,
+          ringSpin,
+          slot.ringTiltX,
+          slot.ringTiltZ
+        );
+        if (isDesktop) {
+          traceFacetedPortalRing(
+            frontCtx,
+            ox,
+            oy,
+            ringRadius * 0.74,
+            ringSides,
+            -ringSpin * 0.85,
+            slot.ringTiltX * 0.8,
+            -slot.ringTiltZ
+          );
+        }
+
+        frontCtx.globalAlpha = (isLightTheme ? 0.74 : 0.88) * fade;
+        frontCtx.strokeStyle = colors.artifactGyroFront;
+        frontCtx.lineWidth = isDesktop ? 1.85 : 1.4;
+        frontCtx.stroke();
+        frontCtx.globalAlpha = 1;
+      }
+    }
+  }
+
   function render(now: number): void {
     if (destroyed) return;
     rafId = window.requestAnimationFrame(render);
@@ -1696,14 +1894,36 @@ export function initMorphStage3D(
 
     const absVel = Math.abs(scrollVelocity);
     const speedBoost = 1 + Math.min(3.2, absVel * 0.0015);
+    const surgeSpinBoost = portalSurge > 0 ? Math.sin(portalSurge * Math.PI) * 3.8 : 0;
     idleAngleY += dt * 0.24 * speedBoost;
-    artifactSpin += dt * (0.42 + Math.min(2.6, absVel * 0.0014));
+    artifactSpin += dt * (0.42 + Math.min(2.6, absVel * 0.0014) + surgeSpinBoost);
     nodeTravelPhase = (nodeTravelPhase + dt * (0.11 + Math.min(0.7, absVel * 0.00055))) % 1;
 
     if (pulsePhase > 0) {
       pulsePhase += dt * 0.85;
       if (pulsePhase >= 1) {
         pulsePhase = 0;
+      }
+    }
+
+    if (portalSurge > 0) {
+      portalSurge += dt / PORTAL_SURGE_DURATION_SEC;
+      if (portalSurge >= 1) {
+        portalSurge = 0;
+      }
+    }
+
+    let hasActivePortal = false;
+    for (let p = 0; p < 2; p += 1) {
+      const slot = portalSlots[p];
+      if (slot.active) {
+        slot.phase += dt / PORTAL_DURATION_SEC;
+        if (slot.phase >= 1) {
+          slot.active = false;
+          slot.phase = 0;
+        } else {
+          hasActivePortal = true;
+        }
       }
     }
 
@@ -1893,14 +2113,15 @@ export function initMorphStage3D(
             frontCtx.rect(0, 0, width, height);
             hasVideoClip = true;
           }
-          // Expand 2px outward (inside the ribbon gap) so 0 AA pixels ever bleed into the video box
+          // Expand 3px outward (strictly inside the 4px+ ribbon gap) so 0 AA pixels ever bleed
+          // into the video box even on mobile fractional DPR (1.25) during active portal bursts
           roundedRectPath(
             frontCtx,
-            vx - 2,
-            vy - 2,
-            vt.width + 4,
-            vt.height + 4,
-            Math.max(0, vt.radius - 2)
+            vx - 3,
+            vy - 3,
+            vt.width + 6,
+            vt.height + 6,
+            Math.max(0, vt.radius - 4)
           );
         }
       }
@@ -1976,6 +2197,11 @@ export function initMorphStage3D(
     // Heroic Traveling Volumetric 3D Faceted Artifact (backCtx z-0 + frontCtx z-20, video-clipped)
     drawTravelingArtifact(idxA, idxB, localT, scrollX, scrollY, isDesktop);
 
+    // Active 3D Section-Emergence Portals (still strictly inside frontCtx evenodd video cutout!)
+    if (hasActivePortal) {
+      drawSectionPortals(scrollX, scrollY, isDesktop);
+    }
+
     if (frontCtx && hasVideoClip) {
       frontCtx.restore();
     }
@@ -2018,8 +2244,96 @@ export function initMorphStage3D(
       }
     },
     refreshTargets,
+    getArtifactOrigin(): { x: number; y: number } {
+      if (hasArtifactFrame) {
+        return { x: lastArtCenterX, y: lastArtCenterY };
+      }
+      const fallbackW = width > 0 ? width : window.innerWidth;
+      const fallbackH = height > 0 ? height : window.innerHeight;
+      return { x: fallbackW * 0.5, y: fallbackH * 0.5 };
+    },
+    triggerSectionPortal(targetEl: HTMLElement): void {
+      if (destroyed || !targetEl) return;
+
+      let docLeft = 0;
+      let docTop = 0;
+      let tWidth = 0;
+      let tHeight = 0;
+      let tRadius = 16;
+      let found = false;
+
+      for (let i = 0; i < wrapTargets.length; i += 1) {
+        if (wrapTargets[i].el === targetEl) {
+          docLeft = wrapTargets[i].left;
+          docTop = wrapTargets[i].top;
+          tWidth = wrapTargets[i].width;
+          tHeight = wrapTargets[i].height;
+          tRadius = wrapTargets[i].radius;
+          found = true;
+          break;
+        }
+      }
+
+      if (!found) {
+        for (let i = 0; i < videoExcludeTargets.length; i += 1) {
+          if (videoExcludeTargets[i].el === targetEl) {
+            docLeft = videoExcludeTargets[i].left;
+            docTop = videoExcludeTargets[i].top;
+            tWidth = videoExcludeTargets[i].width;
+            tHeight = videoExcludeTargets[i].height;
+            tRadius = videoExcludeTargets[i].radius;
+            found = true;
+            break;
+          }
+        }
+      }
+
+      if (!found) {
+        if (targetEl.offsetParent === null || targetEl.offsetWidth <= 0 || targetEl.offsetHeight <= 0) {
+          return;
+        }
+        const layoutRect = getLayoutDocumentRect(targetEl);
+        docLeft = layoutRect.left;
+        docTop = layoutRect.top;
+        tWidth = layoutRect.width;
+        tHeight = layoutRect.height;
+      }
+
+      // Select free slot from 2-slot fixed pool, or recycle the oldest active slot
+      let slot: PortalSlot;
+      if (!portalSlots[0].active) {
+        slot = portalSlots[0];
+      } else if (!portalSlots[1].active) {
+        slot = portalSlots[1];
+      } else {
+        slot = portalSlots[0].phase >= portalSlots[1].phase ? portalSlots[0] : portalSlots[1];
+      }
+
+      const parity = portalTriggerSeq % 2;
+      portalTriggerSeq += 1;
+
+      slot.active = true;
+      slot.phase = 0.001;
+      slot.docLeft = docLeft;
+      slot.docTop = docTop;
+      slot.width = tWidth;
+      slot.height = tHeight;
+      slot.radius = tRadius;
+      slot.ringTiltX = parity === 0 ? 0.62 : 0.78;
+      slot.ringTiltZ = parity === 0 ? 0.34 : -0.34;
+      slot.spinOffset = artifactSpin;
+
+      // Kinetic surge on the 3D artifact so it visibly ejects/projects the section
+      portalSurge = 0.001;
+    },
     destroy(): void {
       destroyed = true;
+      portalSlots[0].active = false;
+      portalSlots[0].phase = 0;
+      portalSlots[1].active = false;
+      portalSlots[1].phase = 0;
+      portalSurge = 0;
+      hasArtifactFrame = false;
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;

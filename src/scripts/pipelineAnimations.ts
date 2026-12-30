@@ -729,9 +729,11 @@ function setupProjectCardTilt(
   const cachedRects = new WeakMap<HTMLElement, DOMRect>();
   const pendingRafs = new Map<HTMLElement, number>();
   const perCardCleanups: CleanupFn[] = [];
+  const activeTilts = new Map<HTMLElement, CleanupFn>();
 
   const clearRects = () => {
     cards.forEach((card) => cachedRects.delete(card));
+    activeTilts.forEach((reset) => reset());
   };
 
   window.addEventListener('scroll', clearRects, { passive: true });
@@ -740,6 +742,7 @@ function setupProjectCardTilt(
 
   cards.forEach((card) => {
     const resetCard = () => {
+      activeTilts.delete(card);
       const raf = pendingRafs.get(card);
       if (raf !== undefined) {
         window.cancelAnimationFrame(raf);
@@ -757,6 +760,7 @@ function setupProjectCardTilt(
       if (card.dataset.kbEmerging === 'true' || isTweeningFn(card)) return;
       cachedRects.set(card, card.getBoundingClientRect());
       card.style.willChange = 'transform';
+      activeTilts.set(card, resetCard);
     };
 
     const onMove = (event: PointerEvent) => {
@@ -794,6 +798,7 @@ function setupProjectCardTilt(
       });
 
       pendingRafs.set(card, raf);
+      activeTilts.set(card, resetCard);
     };
 
     card.addEventListener('pointerenter', onEnter);
@@ -1741,8 +1746,8 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     }
 
     if (heroPortraitFrame && enable3DSpatial) {
-      // Finish the iris while the portrait is still entering the lower half of the viewport.
-      const portraitRange = getSafeScrubRange(heroPortraitFrame, 0.99, 0.72);
+      // Start when the portrait's center aperture reaches the viewport and finish before it fills the screen.
+      const portraitRange = getSafeScrubRange(heroPortraitFrame, 0.65, 0.24);
       const portraitTimeline = gsap.timeline({
         scrollTrigger: {
           start: portraitRange.start,
@@ -1759,7 +1764,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
-    const aboutHandoff = document.querySelector<HTMLElement>('[data-about-handoff]');
+    const aboutHandoff = document.querySelector<HTMLElement>('[data-about-handoff] > header');
     if (aboutHandoff) {
       gsap.fromTo(
         aboutHandoff,

@@ -47,6 +47,7 @@ const initialQuote = quotes[0];
   </div>
 
   <!-- Stage 1: Opening Viewport — Minimal Impact Headline + Sequential Boot Console -->
+  <div class="hero-opening-gutter">
   <div
     data-hero-opening
     data-stage-frame="default"
@@ -284,8 +285,9 @@ const initialQuote = quotes[0];
       </a>
     </div>
   </div>
+  </div>
 
-  <div id="hero-showcase" class="hero-showcase relative z-10 border-t border-[var(--border)]">
+  <div id="hero-showcase" class="relative z-10 border-t border-[var(--border)]">
     <figure data-hero-portrait-frame data-wrap-target class="hero-portrait-frame relative isolate m-0">
       <img
         src={withBase('/img/me-2026.webp')}
@@ -294,21 +296,21 @@ const initialQuote = quotes[0];
         height="1198"
         fetchpriority="high"
         decoding="async"
-        class="absolute inset-0 h-full w-full object-cover object-[50%_30%]"
+        class="hero-portrait-image absolute inset-0 h-full w-full object-cover"
       />
-      <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 to-transparent px-6 pt-16 pb-6 font-mono text-sm font-semibold text-slate-100 sm:px-10">
+      <figcaption class="hero-portrait-caption absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 to-transparent px-6 pt-16 pb-6 font-mono text-sm font-semibold text-slate-100 sm:px-10">
         {hero.name}
       </figcaption>
     </figure>
 
     <div
       data-text-safe
-      class="hero-quote-panel flex min-w-0 flex-col justify-center gap-8 bg-[var(--bg-elevated)] text-[var(--text)]"
+      class="hero-quote-panel flex min-w-0 flex-col gap-8 bg-[var(--bg-elevated)] text-[var(--text)]"
       data-quote-widget
       data-quotes={JSON.stringify(quotes)}
       data-counter-prefix={hero.quoteCounterPrefix}
     >
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)]/80 pb-4">
+      <div class="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 border-b border-[var(--border)]/80 pb-4">
         <span class="font-mono text-xs font-semibold tracking-wider text-[var(--accent)] uppercase">
           {hero.quoteHeading}
         </span>
@@ -371,7 +373,7 @@ const initialQuote = quotes[0];
       <figure
         data-quote-body
         aria-atomic="true"
-        class="space-y-5 transition-opacity duration-200"
+        class="mx-auto w-full max-w-3xl space-y-5 transition-opacity duration-200"
       >
         <span
           class="block font-mono text-5xl leading-none font-bold text-[var(--accent)]/60 select-none"
@@ -437,14 +439,13 @@ const initialQuote = quotes[0];
     );
   }
 
-  .hero-showcase {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .hero-portrait-frame {
     min-block-size: 100svh;
     background: var(--bg-subtle);
+  }
+
+  .hero-portrait-image {
+    object-position: 50% 30%;
   }
 
   .hero-quote-panel {
@@ -452,14 +453,29 @@ const initialQuote = quotes[0];
     border-block-start: 1px solid var(--border);
   }
 
-  @media (min-width: 48rem) and (min-height: 36rem) {
-    .hero-showcase {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  @media screen and (min-width: 1280px) {
+    .hero-opening-gutter {
+      padding-left: var(--pipeline-rail-clearance, 0px);
+    }
+
+    .hero-portrait-caption {
+      padding-left: 9rem;
     }
 
     .hero-quote-panel {
-      border-block-start: 0;
-      border-inline-start: 1px solid var(--border);
+      padding-left: calc(clamp(1.5rem, 5vw, 5rem) + var(--pipeline-rail-clearance, 0px));
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) {
+    .hero-portrait-image {
+      object-position: 50% 20%;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-height: 36rem) {
+    .hero-portrait-image {
+      object-position: 50% 15%;
     }
   }
 

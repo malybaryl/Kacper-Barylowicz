@@ -117,6 +117,7 @@ interface PortalSlot {
 
 interface MaterializerSlot {
   active: boolean;
+  visible: boolean;
   el: HTMLElement | null;
   docLeft: number;
   docTop: number;
@@ -2931,7 +2932,8 @@ export function initMorphStage3D(
     dt: number,
     scrollX: number,
     scrollY: number,
-    isDesktop: boolean
+    isDesktop: boolean,
+    materializerEnvelope: number
   ): void {
     const damp = 1 - Math.exp(-8.5 * dt);
     if (!hasSmoothInit || needsSmoothSnap) {
@@ -3022,8 +3024,10 @@ export function initMorphStage3D(
     const pulseScale = pulsePhase > 0 ? 1 + Math.sin(pulsePhase * Math.PI) * 0.16 : 1;
     const surgeEnvelope = portalSurge > 0 ? Math.sin(Math.pow(portalSurge, 0.55) * Math.PI) : 0;
     const surgeScale = 1 + surgeEnvelope * 0.2;
+    const materializerScale = 1 + materializerEnvelope * 0.12;
     const baseArtSize = isDesktop ? Math.min(width, height) * 0.125 : Math.min(34, width * 0.085);
-    const artRadius = baseArtSize * smoothArtScale * pulseScale * surgeScale * breathScale;
+    const artRadius =
+      baseArtSize * smoothArtScale * pulseScale * surgeScale * breathScale * materializerScale;
 
     // Text-Safe Proximity Repulsion & Auto-Ghosting (O(N) zero-GC scan over cached [data-text-safe] boxes)
     const textPad = isDesktop ? 18 : 10;
@@ -4277,24 +4281,16 @@ export function initMorphStage3D(
     }
   }
 
-  /**
-   * Batched zero-GC live scrub-synced 3D laser & object materializer renderer.
-   * Strictly 1 draw call on backCtx (z-0) + 1 draw call on frontCtx (z-20, inside evenodd video clip).
-   * Zero shadowBlur, zero gradients, zero rgba() strings — hex palette + globalAlpha only.
-   */
-  function drawActiveMaterializers(
-    scrollX: number,
-    scrollY: number,
-    isDesktop: boolean
-  ): number {
-    let activeCount = 0;
-    let maxEnv = 0;
+  function getMaterializerEnvelope(scrollX: number, scrollY: number): number {
+    const focused = document.activeElement;
+    let envelope = 0;
 
     for (let m = 0; m < materializerSlots.length; m += 1) {
       const slot = materializerSlots[m];
+      slot.visible = false;
       if (!slot.active || slot.width <= 0 || slot.height <= 0) continue;
-      const p = clamp(slot.progress, 0, 1);
-      if (p <= 0.015 || p >= 0.985) continue;
+      // The focused target's aperture is open, so there is no seam to illuminate.
+      if (slot.el?.contains(focused)) continue;
 
       const pad = slot.isVideoExclude ? 8 : 0;
       const vx = slot.docLeft - scrollX - pad;
@@ -4305,14 +4301,23 @@ export function initMorphStage3D(
         continue;
       }
 
-      const env = Math.sin(p * Math.PI);
-      if (env <= 0.015) continue;
-      activeCount += 1;
-      if (env > maxEnv) maxEnv = env;
+      slot.visible = true;
+      envelope = Math.max(envelope, Math.sin(slot.progress * Math.PI));
     }
 
-    if (activeCount === 0) return 0;
+    return envelope;
+  }
 
+  /** Draw the conduits behind the scene and the aperture edges in the clipped foreground. */
+  function drawActiveMaterializers(
+    scrollX: number,
+    scrollY: number,
+    isDesktop: boolean,
+    envelope: number
+  ): number {
+    if (envelope === 0) return 0;
+
+    let activeCount = 0;
     const ox = hasArtifactFrame ? lastArtCenterX : width * 0.5;
     const oy = hasArtifactFrame ? lastArtCenterY : height * 0.5;
 
@@ -4320,21 +4325,16 @@ export function initMorphStage3D(
     ctx!.beginPath();
     for (let m = 0; m < materializerSlots.length; m += 1) {
       const slot = materializerSlots[m];
-      if (!slot.active || slot.width <= 0 || slot.height <= 0) continue;
-      const p = clamp(slot.progress, 0, 1);
-      if (p <= 0.015 || p >= 0.985) continue;
+      if (!slot.visible) continue;
+      activeCount += 1;
+      const p = slot.progress;
 
       const pad = slot.isVideoExclude ? 8 : 0;
       const vx = slot.docLeft - scrollX - pad;
       const vy = slot.docTop - scrollY - pad;
       const w = slot.width + pad * 2;
       const h = slot.height + pad * 2;
-      if (vy + h < -60 || vy > height + 60 || vx + w < -60 || vx > width + 60) {
-        continue;
-      }
-
       const env = Math.sin(p * Math.PI);
-      if (env <= 0.015) continue;
 
       const r = slot.radius + pad * 0.5;
       const cx = vx + w * 0.5;
@@ -4484,7 +4484,7 @@ export function initMorphStage3D(
         }
       }
     }
-    ctx!.globalAlpha = (isLightTheme ? 0.44 : 0.58) * maxEnv;
+    ctx!.globalAlpha = (isLightTheme ? 0.44 : 0.58) * envelope;
     ctx!.strokeStyle = colors.ribbonPrimary;
     ctx!.lineWidth = isDesktop ? 1.45 : 1.15;
     ctx!.stroke();
@@ -4495,21 +4495,15 @@ export function initMorphStage3D(
       frontCtx.beginPath();
       for (let m = 0; m < materializerSlots.length; m += 1) {
         const slot = materializerSlots[m];
-        if (!slot.active || slot.width <= 0 || slot.height <= 0) continue;
-        const p = clamp(slot.progress, 0, 1);
-        if (p <= 0.015 || p >= 0.985) continue;
+        if (!slot.visible) continue;
+        const p = slot.progress;
 
         const pad = slot.isVideoExclude ? 8 : 0;
         const vx = slot.docLeft - scrollX - pad;
         const vy = slot.docTop - scrollY - pad;
         const w = slot.width + pad * 2;
         const h = slot.height + pad * 2;
-        if (vy + h < -60 || vy > height + 60 || vx + w < -60 || vx > width + 60) {
-          continue;
-        }
-
         const env = Math.sin(p * Math.PI);
-        if (env <= 0.015) continue;
 
         const cx = vx + w * 0.5;
         const cy = vy + h * 0.5;
@@ -4633,7 +4627,7 @@ export function initMorphStage3D(
           }
         }
       }
-      frontCtx.globalAlpha = (isLightTheme ? 0.68 : 0.86) * maxEnv;
+      frontCtx.globalAlpha = (isLightTheme ? 0.68 : 0.86) * envelope;
       frontCtx.strokeStyle = colors.artifactGyroFront;
       frontCtx.lineWidth = isDesktop ? 1.7 : 1.3;
       frontCtx.stroke();
@@ -5022,7 +5016,8 @@ export function initMorphStage3D(
     drawAmbientConstellation(dt, isDesktop);
 
     // Heroic Traveling Volumetric 3D Faceted Artifact (8 shapes, 3 spatial depth modes, damped C¹ tracking)
-    drawTravelingArtifact(dt, scrollX, scrollY, isDesktop);
+    const materializerEnvelope = getMaterializerEnvelope(scrollX, scrollY);
+    drawTravelingArtifact(dt, scrollX, scrollY, isDesktop, materializerEnvelope);
 
     // Luminous Architectural Screen-Under Mode on backCtx (z-0, About / Recommendations / Contact)
     drawScreenPlateMode(isDesktop);
@@ -5031,7 +5026,12 @@ export function initMorphStage3D(
     drawStageLifecycle(scrollX, scrollY, isDesktop);
 
     // Live scrub-synced 3D laser & object materializers (strictly inside evenodd video cutout!)
-    const activeMaterializerCount = drawActiveMaterializers(scrollX, scrollY, isDesktop);
+    const activeMaterializerCount = drawActiveMaterializers(
+      scrollX,
+      scrollY,
+      isDesktop,
+      materializerEnvelope
+    );
 
     // Active 3D Morph-to-Div Portals & Corner Burst Sparks (strictly inside evenodd video cutout!)
     if (hasActivePortal) {
@@ -5142,6 +5142,7 @@ export function initMorphStage3D(
         if (!slot) {
           slot = {
             active: false,
+            visible: false,
             el: null,
             docLeft: 0,
             docTop: 0,

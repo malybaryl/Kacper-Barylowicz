@@ -248,6 +248,7 @@ const dotTemplate =
         <!-- Pinned Horizontal Showcase Progress Rail (visible only when scroll-pinned on desktop) -->
         <div
           data-rec-pin-bar
+          role="group"
           class="rec-pin-bar mt-3.5 hidden items-center gap-4"
           aria-label={copy.pinProgressAriaLabel}
         >
@@ -886,6 +887,13 @@ const dotTemplate =
 
       if (nextView === 'carousel') {
         window.requestAnimationFrame(() => syncControls());
+      }
+    });
+
+    window.addEventListener('kb:rec-pin-change', (event: Event) => {
+      const detail = (event as CustomEvent<{ pinned?: boolean }>).detail;
+      if (!detail?.pinned && carousel.dataset.view === 'carousel') {
+        syncControls();
       }
     });
 

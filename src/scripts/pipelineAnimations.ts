@@ -2972,6 +2972,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       };
 
       const clearPinVisualState = () => {
+        const wasPinned = recCarousel.dataset.pinned === 'true';
         delete recCarousel.dataset.pinned;
         delete recCarousel.dataset.pinnedPage;
         delete recSection.dataset.recPinned;
@@ -2987,6 +2988,11 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           pinCounterEl.textContent = `1 / ${recCards.length}`;
         }
         morphStage?.setPinnedShowcaseProgress(0, false);
+        if (wasPinned) {
+          window.dispatchEvent(
+            new CustomEvent('kb:rec-pin-change', { detail: { pinned: false } })
+          );
+        }
       };
 
       const destroyPin = (shouldRefresh: boolean) => {

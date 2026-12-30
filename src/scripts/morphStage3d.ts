@@ -2872,22 +2872,27 @@ export function initMorphStage3D(
       smoothFrontWeight += (targetFrontWeight - smoothFrontWeight) * damp;
       smoothScreenWeight += (targetScreenWeight - smoothScreenWeight) * damp;
       if (targetScrW > 20 && targetScrH > 20) {
-        if (smoothScrW <= 20) {
+        if (smoothScrW <= 20 || smoothScreenWeight <= 0.02) {
           smoothScrX = targetScrX;
           smoothScrY = targetScrY;
           smoothScrW = targetScrW;
           smoothScrH = targetScrH;
           smoothScrR = targetScrR;
+          smoothScrKindRec = targetScrKindRec;
+          smoothScrKindContact = targetScrKindContact;
         } else {
           smoothScrX += (targetScrX - smoothScrX) * damp;
           smoothScrY += (targetScrY - smoothScrY) * damp;
           smoothScrW += (targetScrW - smoothScrW) * damp;
           smoothScrH += (targetScrH - smoothScrH) * damp;
           smoothScrR += (targetScrR - smoothScrR) * damp;
+          smoothScrKindRec += (targetScrKindRec - smoothScrKindRec) * damp;
+          smoothScrKindContact += (targetScrKindContact - smoothScrKindContact) * damp;
         }
+      } else {
+        smoothScrKindRec += (targetScrKindRec - smoothScrKindRec) * damp;
+        smoothScrKindContact += (targetScrKindContact - smoothScrKindContact) * damp;
       }
-      smoothScrKindRec += (targetScrKindRec - smoothScrKindRec) * damp;
-      smoothScrKindContact += (targetScrKindContact - smoothScrKindContact) * damp;
       for (let k = 0; k < ARTIFACT_SHAPE_COUNT; k += 1) {
         smoothShapeWeights[k] += (targetShapeWeights[k] - smoothShapeWeights[k]) * damp;
       }

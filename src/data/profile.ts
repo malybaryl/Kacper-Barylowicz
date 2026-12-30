@@ -13,6 +13,13 @@ export interface ProfilePassion {
   label: string;
 }
 
+export interface HeroConsoleLine {
+  key: string;
+  value: string;
+  isRole?: boolean;
+  isReady?: boolean;
+}
+
 export interface ProfileContent {
   hero: {
     stageNumber: string;
@@ -20,6 +27,9 @@ export interface ProfileContent {
     terminalPrompt: string;
     terminalCommand: string;
     terminalStatus: string;
+    consoleWindowTitle: string;
+    consoleLines: HeroConsoleLine[];
+    scrollCue: string;
     name: string;
     role: string;
     positioning: string;
@@ -47,11 +57,6 @@ export interface ProfileContent {
     passions: ProfilePassion[];
     video: {
       youtubeId: string;
-      heading: string;
-      title: string;
-      durationBadge: string;
-      playLabel: string;
-      privacyNote: string;
       iframeTitle: string;
     };
     metricsHeading: string;
@@ -72,11 +77,18 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       terminalPrompt: '$',
       terminalCommand: 'npx playwright test --project=kacper',
       terminalStatus: 'PASS',
+      consoleWindowTitle: 'checkout — playwright',
+      consoleLines: [
+        { key: 'identity', value: 'inż. Kacper Baryłowicz' },
+        { key: 'role', value: 'Junior QA Engineer @ CKSource', isRole: true },
+        { key: 'status', value: 'ready', isReady: true },
+      ],
+      scrollCue: 'Przewiń · portret i cytaty',
       name: 'inż. Kacper Baryłowicz',
       role: 'Junior QA Engineer @ CKSource (CKEditor)',
       positioning: 'QA Automation / SDET · DevOps & Cloud · AI Engineering',
       valueStatement:
-        'Piszę testy automatyczne, konfiguruję potoki CI/CD i wdrażam praktyczne narzędzia AI. W codziennej pracy łączę QA z doświadczeniem w backendzie i DevOps.',
+        'Testy automatyczne, potoki CI/CD i praktyczne narzędzia AI — od kodu po produkcję.',
       location: 'Katowice, PL · Zdalnie / Hybrydowo',
       portraitAlt: 'Portret inż. Kacpra Baryłowicza',
       ctaProjects: 'Zobacz projekty',
@@ -110,12 +122,6 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       ],
       video: {
         youtubeId: 'apWtpNXUQeg',
-        heading: 'Wideo-wizytówka',
-        title: 'Poznaj mnie w 2 minuty (PL)',
-        durationBadge: 'YouTube · PL',
-        playLabel: 'Odtwórz wideo-wizytówkę (YouTube, tryb bez ciasteczek)',
-        privacyNote:
-          'Osadzony odtwarzacz YouTube w trybie rozszerzonej prywatności (youtube-nocookie.com), ładowany leniwie (loading="lazy").',
         iframeTitle: 'Wideo-wizytówka: inż. Kacper Baryłowicz (PL)',
       },
       metricsHeading: 'Kluczowe liczby',
@@ -156,11 +162,18 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       terminalPrompt: '$',
       terminalCommand: 'npx playwright test --project=kacper',
       terminalStatus: 'PASS',
+      consoleWindowTitle: 'checkout — playwright',
+      consoleLines: [
+        { key: 'identity', value: 'Kacper Baryłowicz, B.Eng.' },
+        { key: 'role', value: 'Junior QA Engineer @ CKSource', isRole: true },
+        { key: 'status', value: 'ready', isReady: true },
+      ],
+      scrollCue: 'Scroll · portrait & quotes',
       name: 'Kacper Baryłowicz, B.Eng.',
       role: 'Junior QA Engineer @ CKSource (CKEditor)',
       positioning: 'QA Automation / SDET · DevOps & Cloud · AI Engineering',
       valueStatement:
-        'I write automated tests, build CI/CD pipelines, and ship practical AI workflows. My QA work builds on hands-on experience in backend development and DevOps.',
+        'Automated tests, CI/CD pipelines, and practical AI tooling — from code to production.',
       location: 'Katowice, PL · Remote / Hybrid',
       portraitAlt: 'Portrait of Kacper Baryłowicz, B.Eng.',
       ctaProjects: 'View projects',
@@ -194,12 +207,6 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       ],
       video: {
         youtubeId: 'zaVYda3tvXg',
-        heading: 'Video Introduction',
-        title: 'Meet me in 2 minutes (EN)',
-        durationBadge: 'YouTube · EN',
-        playLabel: 'Play introduction video (YouTube privacy-enhanced mode)',
-        privacyNote:
-          'Lazily loaded YouTube player in privacy-enhanced mode (youtube-nocookie.com).',
         iframeTitle: 'Video Introduction: Kacper Baryłowicz, B.Eng. (EN)',
       },
       metricsHeading: 'By the numbers',

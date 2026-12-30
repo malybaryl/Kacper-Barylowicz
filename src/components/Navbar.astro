@@ -37,30 +37,27 @@ const motionLevels = ['full', 'reduced', 'off'] as const;
     class="nav-shell relative mx-auto max-w-[82rem] border-b border-[var(--border)]/80 bg-[var(--surface-glass)] backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300 xl:rounded-2xl xl:border xl:shadow-sm"
   >
     <div class="flex h-16 items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
-      <!-- Brand -->
+      <!-- Brand / Home Logo -->
       <a
         href={homeHref}
-        class="touch-target inline-flex shrink-0 items-center gap-2 rounded-xl pr-1.5 text-sm font-bold tracking-tight text-[var(--text)] transition-colors hover:text-[var(--accent)]"
+        class="touch-target inline-flex shrink-0 items-center justify-center rounded-xl p-1.5 text-[var(--text)] transition-opacity hover:opacity-80"
       >
         <img
           src={withBase('/img/light_logo.svg')}
           alt=""
-          width="28"
-          height="28"
-          class="logo-dark h-7 w-7 shrink-0"
+          width="32"
+          height="32"
+          class="logo-dark h-8 w-8 shrink-0"
           aria-hidden="true"
         />
         <img
           src={withBase('/img/black_logo.svg')}
           alt=""
-          width="28"
-          height="28"
-          class="logo-light hidden h-7 w-7 shrink-0"
+          width="32"
+          height="32"
+          class="logo-light hidden h-8 w-8 shrink-0"
           aria-hidden="true"
         />
-        <span class="font-mono text-sm font-semibold tracking-tight">
-          KB<span class="text-[var(--accent)]">.v3</span>
-        </span>
         <span class="sr-only">{t.nav.brandSrOnly}</span>
       </a>
 

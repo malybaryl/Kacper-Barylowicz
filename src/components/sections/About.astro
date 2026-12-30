@@ -29,7 +29,7 @@ const { about } = getProfileData(locale);
     <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
       <!-- Narrative & Passions -->
       <div class="min-w-0 space-y-6 lg:col-span-7">
-        <div class="space-y-4 text-base leading-relaxed text-[var(--text-muted)]">
+        <div class="max-w-[65ch] space-y-4 text-base leading-[1.7] text-[var(--text-muted)]">
           {
             about.paragraphs.map((paragraph) => (
               <p class="text-[var(--text-muted)]">{paragraph}</p>

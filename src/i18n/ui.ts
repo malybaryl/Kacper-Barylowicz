@@ -169,7 +169,7 @@ export const UI: Record<Locale, UiDictionary> = {
     meta: {
       siteTitle: 'inż. Kacper Baryłowicz — QA Automation & AI Engineer',
       siteDescription:
-        'Portfolio inż. Kacpra Baryłowicza — Junior QA Engineer w CKSource (CKEditor), twórcy automatyzacji AI i systemów testowych.',
+        'Portfolio inż. Kacpra Baryłowicza: Junior QA Engineer w CKSource (CKEditor), automatyzacja testów, DevOps i systemy AI.',
       privacyTitle: 'Polityka prywatności i cookies — Kacper Baryłowicz',
       privacyDescription:
         'Informacje o plikach cookies i przetwarzaniu preferencji w portfolio Kacpra Baryłowicza.',
@@ -249,7 +249,7 @@ export const UI: Record<Locale, UiDictionary> = {
     },
     footer: {
       copyright: '© 2026 Kacper Baryłowicz',
-      tagline: 'Inżynieria jakości, automatyzacja i praktyczne systemy AI.',
+      tagline: 'QA, automatyzacja testów, DevOps i praktyczne narzędzia AI.',
       navigationHeading: 'Sekcje',
       socialHeading: 'Profile i kontakt',
       legalHeading: 'Prywatność i projekt',
@@ -260,26 +260,26 @@ export const UI: Record<Locale, UiDictionary> = {
         heading: 'Historia wersji (v1 → v2 → v3)',
         toggleLabel: 'Pokaż ewolucję portfolio',
         narrative:
-          'Wersje v1 i v2 napisałem w całości ręcznie bez wsparcia AI. W v3.0 — widząc, jak szybko rozwija się sztuczna inteligencja — świadomie łączę narzędzia AI z umiejętnościami i warsztatem inżynierskim zdobytymi przez lata samodzielnego pisania kodu.',
+          'Wersje v1 i v2 napisałem w całości ręcznie, bez wsparcia AI. W v3.0 łączę narzędzia AI z doświadczeniem i nawykami inżynierskimi zdobytymi przez lata samodzielnego pisania kodu.',
         entries: [
           {
             version: 'v1.0',
             year: '2024',
             stack: 'HTML, CSS, Vanilla JS',
-            summary: 'Pierwsza ręcznie napisana wizytówka — klasyczny układ statyczny bez AI.',
+            summary: 'Pierwsza ręcznie napisana strona statyczna, stworzona od zera bez AI.',
           },
           {
             version: 'v2.0',
             year: '2025',
             stack: 'OOP JavaScript, Bootstrap 5, JSON i18n',
-            summary: 'Ręcznie zakodowana architektura obiektowa z dynamicznym i18n PL/EN i trybem ciemnym.',
+            summary: 'Ręcznie zakodowana architektura obiektowa z przełączaniem PL/EN z JSON i trybem ciemnym.',
           },
           {
             version: 'v3.0',
             year: '2026',
             stack: 'Astro 5, TypeScript, Tailwind CSS v4, WCAG 2.2 AA',
             summary:
-              'Architektura SDET × Enterprise, pełna dostępność, dwujęzyczność i współpraca doświadczenia inżynierskiego z narzędziami AI.',
+              'Motywy Dark SDET i Light Enterprise, dostępność WCAG 2.2 AA, trasy PL/EN i połączenie własnego warsztatu z narzędziami AI.',
           },
         ],
       },
@@ -359,8 +359,8 @@ export const UI: Record<Locale, UiDictionary> = {
       manageConsentButton: 'Zmień ustawienia cookies',
     },
     consoleEgg: {
-      headline: 'Cześć, Inspektorku! Zaglądasz pod maskę portfolio v3.0',
-      body: 'Skoro sprawdzasz DevTools — pewnie cenisz czysty kod, testy i dobrą architekturę tak samo jak ja.',
+      headline: 'Cześć! Zaglądasz pod maskę portfolio v3.0',
+      body: 'Skoro sprawdzasz DevTools, pewnie cenisz czysty kod, testy i dobrą architekturę tak samo jak ja.',
       cta: 'Odezwij się: kacper.barylowicz@outlook.com | https://github.com/malybaryl',
     },
     pipeline: {
@@ -384,7 +384,7 @@ export const UI: Record<Locale, UiDictionary> = {
     meta: {
       siteTitle: 'Kacper Baryłowicz, B.Eng. — QA Automation & AI Engineer',
       siteDescription:
-        'Portfolio of Kacper Baryłowicz, B.Eng. — Junior QA Engineer at CKSource (CKEditor), AI automation developer, and quality engineering enthusiast.',
+        'Portfolio of Kacper Baryłowicz, B.Eng.: Junior QA Engineer at CKSource (CKEditor), test automation, DevOps, and AI engineering.',
       privacyTitle: 'Privacy & Cookies Policy — Kacper Baryłowicz',
       privacyDescription:
         'Details on functional cookies and preference handling in Kacper Baryłowicz’s portfolio.',
@@ -464,7 +464,7 @@ export const UI: Record<Locale, UiDictionary> = {
     },
     footer: {
       copyright: '© 2026 Kacper Baryłowicz',
-      tagline: 'Quality engineering, automation, and practical AI systems.',
+      tagline: 'QA, test automation, DevOps, and practical AI tools.',
       navigationHeading: 'Sections',
       socialHeading: 'Profiles & contact',
       legalHeading: 'Privacy & project',
@@ -475,26 +475,26 @@ export const UI: Record<Locale, UiDictionary> = {
         heading: 'Version history (v1 → v2 → v3)',
         toggleLabel: 'View portfolio evolution',
         narrative:
-          'Versions v1 and v2 were written completely by hand without AI. In v3.0 — seeing how rapidly AI is advancing — I deliberately combine AI tools with the engineering skills and craft built through years of writing code myself.',
+          'Versions v1 and v2 were written completely by hand without AI. In v3.0, I pair AI tools with the coding skills and engineering habits built over years of writing code myself.',
         entries: [
           {
             version: 'v1.0',
             year: '2024',
             stack: 'HTML, CSS, Vanilla JS',
-            summary: 'First hand-crafted static portfolio built from scratch without AI.',
+            summary: 'First static portfolio written from scratch by hand without AI.',
           },
           {
             version: 'v2.0',
             year: '2025',
             stack: 'OOP JavaScript, Bootstrap 5, JSON i18n',
-            summary: 'Hand-coded object-oriented architecture with dynamic PL/EN i18n and dark mode.',
+            summary: 'Hand-coded object-oriented JS architecture with JSON PL/EN switching and dark mode.',
           },
           {
             version: 'v3.0',
             year: '2026',
             stack: 'Astro 5, TypeScript, Tailwind CSS v4, WCAG 2.2 AA',
             summary:
-              'SDET × Enterprise dual-theme architecture, full accessibility, bilingual routing, and engineering craft paired with AI tooling.',
+              'Dark SDET and Light Enterprise themes, WCAG 2.2 AA accessibility, bilingual routes, and hands-on coding paired with AI tools.',
           },
         ],
       },

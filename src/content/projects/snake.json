@@ -17,17 +17,17 @@
     "en": "Snake (Python + CustomTkinter)"
   },
   "brief": {
-    "pl": "Nowoczesna interpretacja klasycznej gry Snake w Pythonie z interfejsem CustomTkinter, kilkoma poziomami trudności i stabilną pętlą zdarzeń.",
-    "en": "Modern Python take on the classic Snake arcade game built with CustomTkinter, featuring selectable difficulty levels and a crisp, reliable event loop."
+    "pl": "Desktopowa wersja klasycznej gry Snake w Pythonie z interfejsem CustomTkinter, kilkoma poziomami trudności i stabilną pętlą zdarzeń.",
+    "en": "Python desktop version of the classic Snake game built with CustomTkinter, selectable difficulty levels, and a reliable event loop."
   },
   "description": {
     "pl": {
-      "overview": "Odświeżona desktopowa implementacja kultowego Snake'a łącząca minimalistyczny, nowoczesny interfejs CustomTkinter z responsywnym sterowaniem i kilkoma poziomami prędkości.",
+      "overview": "Desktopowa implementacja klasycznego Snake'a w Pythonie z przejrzystym interfejsem CustomTkinter, responsywnym sterowaniem i kilkoma poziomami prędkości.",
       "challenge": "Zapewnienie płynnego rysowania na płótnie Tkinter oraz zapobieganie błędom kolizji przy bardzo szybkim wciskaniu dwóch klawiszy kierunku w obrębie jednego kroku gry.",
       "solution": "Wdrożono buforowanie kierunku ruchu w ramach pojedynczego tyknięcia zegara, czytelne plansze i ekran wyboru trudności w CustomTkinter, gwarantując przewidywalne zachowanie na Windows, macOS i Linux.",
       "architecture": "Aplikacja Python oparta o CustomTkinter/Tkinter rozdzielająca konfigurację trudności, stan planszy, pętlę czasową oraz renderowanie interfejsu.",
       "highlights": [
-        "Nowoczesny, czytelny interfejs desktopowy w CustomTkinter",
+        "Czytelny interfejs desktopowy w CustomTkinter",
         "Wiele poziomów trudności regulujących tempo rozgrywki",
         "Stabilna obsługa wejścia eliminująca przypadkowe samokolizje przy szybkich zwrotach"
       ],
@@ -47,7 +47,7 @@
       "solution": "Implemented single-tick input locking alongside a polished CustomTkinter difficulty menu and crisp board rendering that runs smoothly across Windows, macOS, and Linux.",
       "architecture": "Python application using CustomTkinter/Tkinter separating difficulty presets, grid state logic, tick scheduler, and UI rendering.",
       "highlights": [
-        "Clean, modern desktop UI built with CustomTkinter",
+        "Clean desktop UI built with CustomTkinter",
         "Multiple selectable difficulty speeds for casual or fast-paced runs",
         "Reliable tick-locked input handling preventing rapid-turn glitches"
       ],

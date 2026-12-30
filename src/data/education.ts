@@ -27,7 +27,7 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
     stageNumber: '06',
     stageSlug: 'build',
     title: 'Edukacja',
-    subtitle: 'Fundament inżynierski z informatyki, aktualne studia magisterskie oraz planowany rozwój kompetencji zarządczych w IT.',
+    subtitle: 'Studia inżynierskie z informatyki, trwająca magisterka oraz planowane studia z zarządzania projektami IT.',
     items: [
       {
         id: 'us',
@@ -38,7 +38,7 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
         degreeLine: 'Studia magisterskie (II stopnia)',
         status: 'in_progress',
         statusLabel: 'W trakcie',
-        note: 'Rozszerzanie wiedzy z zaawansowanej inżynierii oprogramowania, systemów rozproszonych oraz metod sztucznej inteligencji.',
+        note: 'Pogłębianie wiedzy z inżynierii oprogramowania, systemów rozproszonych i praktycznych metod AI.',
       },
       {
         id: 'polsl',
@@ -48,8 +48,8 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
         faculty: 'Wydział Automatyki, Elektroniki i Informatyki',
         degreeLine: 'Studia inżynierskie (I stopnia)',
         status: 'completed',
-        statusLabel: 'Ukończone — inż.',
-        note: 'Solidne podstawy algorytmiki, sieci komputerowych, inżynierii oprogramowania oraz praca inżynierska w obszarze systemów agentowych AI.',
+        statusLabel: 'Ukończone · inż.',
+        note: 'Podstawy algorytmiki, sieci komputerowych i inżynierii oprogramowania. Praca inżynierska dotyczyła platformy agentów AI typu Computer Use.',
       },
       {
         id: 'wsb',
@@ -57,10 +57,10 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
         period: '2027 – 2030',
         field: 'Zarządzanie',
         faculty: 'Specjalność: Zarządzanie Projektami IT',
-        degreeLine: 'Kolejny etap rozwoju akademickiego',
+        degreeLine: 'Kolejny etap studiów',
         status: 'planned',
-        statusLabel: 'Planowany kierunek rozwoju',
-        note: 'Świadomy krok w stronę łączenia wiedzy inżynierskiej z zarządzaniem zespołami, jakością procesów oraz projektami technologicznymi.',
+        statusLabel: 'Planowany kierunek',
+        note: 'Planowane studia łączące zaplecze techniczne z zarządzaniem zespołami i projektami IT.',
       },
     ],
   },
@@ -68,7 +68,7 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
     stageNumber: '06',
     stageSlug: 'build',
     title: 'Education',
-    subtitle: 'Engineering foundation in Computer Science, ongoing Master’s studies, and a planned management track for IT leadership.',
+    subtitle: 'Computer Science B.Eng. degree, ongoing Master’s studies, and a planned IT Project Management track.',
     items: [
       {
         id: 'us',
@@ -79,7 +79,7 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
         degreeLine: "Master's Degree (Second-Cycle)",
         status: 'in_progress',
         statusLabel: 'In progress',
-        note: 'Deepening expertise in advanced software engineering, distributed systems, and applied artificial intelligence.',
+        note: 'Expanding knowledge in software engineering, distributed systems, and applied AI.',
       },
       {
         id: 'polsl',
@@ -89,8 +89,8 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
         faculty: 'Faculty of Automatic Control, Electronics, and Computer Science',
         degreeLine: "Bachelor of Engineering (B.Eng.)",
         status: 'completed',
-        statusLabel: 'Completed — B.Eng.',
-        note: 'Strong foundations in algorithms, computer networks, and software engineering, culminating in an engineering thesis on AI computer-use agents.',
+        statusLabel: 'Completed · B.Eng.',
+        note: 'Core foundations in algorithms, computer networks, and software engineering, finished with a B.Eng. thesis on AI Computer-Use agents.',
       },
       {
         id: 'wsb',
@@ -101,7 +101,7 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
         degreeLine: 'Next academic milestone',
         status: 'planned',
         statusLabel: 'Planned Next Step',
-        note: 'Developing leadership, delivery management, and IT project governance competencies to complement a hands-on engineering background.',
+        note: 'Planned next step to pair technical engineering experience with team and IT project management.',
       },
     ],
   },

@@ -17,19 +17,19 @@
     "en": "Evolution Conquer (GMTK Game Jam 2024)"
   },
   "brief": {
-    "pl": "Gra 2D w silniku Godot stworzona w 96 godzin na GMTK Game Jam 2024 — ewolucja od mikroskopijnej komórki aż do skali kosmicznej z ręcznie rysowaną oprawą graficzną.",
-    "en": "2D Godot game built in 96 hours for GMTK Game Jam 2024 — evolving from a microscopic cell all the way to a cosmic entity with hand-drawn artwork."
+    "pl": "Gra 2D w silniku Godot stworzona w 96 godzin na GMTK Game Jam 2024: ewolucja od mikroskopijnej komórki aż do skali kosmicznej z ręcznie rysowaną grafiką.",
+    "en": "2D Godot game built in 96 hours for GMTK Game Jam 2024, evolving from a microscopic cell to cosmic scale with hand-drawn artwork."
   },
   "description": {
     "pl": {
-      "overview": "Evolution Conquer powstało podczas międzynarodowego GMTK Game Jam 2024 (temat: Built to Scale). Gracz rozpoczyna jako pojedyncza komórka i poprzez kolejne etapy wzrostu przechodzi przez coraz większe ekosystemy — aż do skali planetarnej i kosmicznej.",
+      "overview": "Evolution Conquer powstało podczas międzynarodowego GMTK Game Jam 2024 (temat: Built to Scale). Gracz zaczyna jako pojedyncza komórka i w kolejnych etapach wzrostu przechodzi przez coraz większe ekosystemy, aż do skali planetarnej i kosmicznej.",
       "challenge": "Przekazanie poczucia ciągłego wzrostu skali w trakcie 96-godzinnego jamu tak, aby każda kolejna faza gry wprowadzała nowe zasady ruchu i interakcji bez przytłaczania gracza.",
-      "solution": "W silniku Godot (GDScript) zaprojektowano płynne przejścia między warstwami skali, spójną pętlę zbierania biomasy/energii oraz ręcznie rysowaną grafikę 2D utrzymującą wysoką czytelność na każdym etapie rozgrywki.",
+      "solution": "W silniku Godot (GDScript) zaprojektowano płynne przejścia między warstwami skali, pętlę zbierania biomasy/energii oraz ręcznie rysowaną grafikę 2D utrzymującą wysoką czytelność na każdym etapie rozgrywki.",
       "architecture": "Modularna struktura scen w Godot Engine (GDScript) z systemem progresji skali, generatorami obiektów otoczenia zależnymi od etapu ewolucji oraz eksportem webowym na itch.io.",
       "highlights": [
-        "Zrealizowana w 96 godzin na jednym z największych game jamów na świecie — GMTK Game Jam 2024",
-        "Wielostopniowa progresja skali od świata mikroskopijnego po kosmiczny",
-        "Ręcznie rysowana, spójna oprawa 2D i grywalna wersja przeglądarkowa na itch.io"
+        "Stworzona w 96 godzin na GMTK Game Jam 2024",
+        "Wielostopniowa progresja skali od mikroskopijnej komórki aż po kosmos",
+        "Ręcznie rysowana grafika 2D i grywalna wersja przeglądarkowa na itch.io"
       ],
       "tech": [
         "Godot Engine",
@@ -43,14 +43,14 @@
       ]
     },
     "en": {
-      "overview": "Evolution Conquer was created for the international GMTK Game Jam 2024 (theme: Built to Scale). Players start as a single microscopic cell and evolve across escalating environments — growing all the way to planetary and cosmic scale.",
+      "overview": "Evolution Conquer was created for the international GMTK Game Jam 2024 (theme: Built to Scale). Players start as a single microscopic cell and grow across bigger environments, reaching planetary and cosmic scale.",
       "challenge": "Conveying an escalating sense of scale inside a 96-hour game jam while giving each evolutionary tier distinct movement and interaction dynamics without breaking readability.",
-      "solution": "Built seamless scale transitions and an intuitive growth loop in Godot Engine (GDScript), paired with cohesive hand-drawn 2D artwork that keeps threats and targets instantly legible at every stage.",
+      "solution": "Built smooth scale transitions and a clear growth loop in Godot Engine (GDScript), paired with hand-drawn 2D artwork that keeps threats and targets easy to read at every stage.",
       "architecture": "Modular Godot scene hierarchy driven by GDScript with stage-aware entity spawners, dynamic camera scaling, and browser-ready itch.io packaging.",
       "highlights": [
-        "Shipped in 96 hours for GMTK Game Jam 2024, one of the largest game jams worldwide",
+        "Shipped in 96 hours for GMTK Game Jam 2024",
         "Multi-stage scale progression from microscopic cell to cosmic entity",
-        "Cohesive hand-drawn 2D art style and instant browser play on itch.io"
+        "Hand-drawn 2D art style and instant browser play on itch.io"
       ],
       "tech": [
         "Godot Engine",

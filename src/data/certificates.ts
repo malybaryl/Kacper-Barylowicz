@@ -129,7 +129,7 @@ export const CERTIFICATES: readonly CertificateItem[] = [
     },
     description: {
       pl: 'Wieloletni kurs języka angielskiego rozwijający czytanie, pisanie, słuchanie i mówienie. Program obejmował dwa wyjazdy językowe do Chester w Wielkiej Brytanii z lekcjami prowadzonymi przez native speakerów i pobytem u rodzin goszczących.',
-      en: 'Comprehensive English language program covering reading, writing, listening, and speaking skills. Included two language immersion trips to Chester, UK with native-speaker classes and host family stays.',
+      en: 'Multi-year English course covering reading, writing, listening, and speaking. Included two language trips to Chester, UK with native-speaker classes and host family stays.',
     },
     tags: ['English', 'B1+', 'Chester UK', 'Communication'],
   },

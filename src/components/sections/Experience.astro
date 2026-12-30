@@ -95,12 +95,12 @@ const experience = getExperienceData(locale);
                 </div>
 
                 <!-- Summary -->
-                <p class="mt-4 text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+                <p class="mt-4 max-w-[65ch] text-sm leading-[1.68] text-[var(--text-muted)] sm:text-base">
                   {item.summary}
                 </p>
 
                 <!-- Key Highlights -->
-                <ul class="mt-4 space-y-2 text-sm leading-relaxed text-[var(--text)]">
+                <ul class="mt-4 max-w-[65ch] space-y-2 text-sm leading-relaxed text-[var(--text)]">
                   {item.highlights.map((highlight) => (
                     <li class="flex items-start gap-2.5">
                       <span

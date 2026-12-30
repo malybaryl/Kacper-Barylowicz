@@ -26,9 +26,9 @@
   },
   "description": {
     "pl": {
-      "overview": "Zestaw komercyjnych rozwiązań enterprise zaprojektowanych i wdrożonych we współpracy z Devesol sp. z o.o. (objętych umową NDA — opis i wizualizacja prezentują wyłącznie publiczny, bezpieczny zakres architektoniczny). Obejmuje dedykowane moduły TMS (Transport Management System) i MES (Manufacturing Execution System), integracje API, rozwiązania konwersacyjne AI oraz warstwę DevOps i niezawodności.",
-      "challenge": "Klienci przemysłowi i logistyczni potrzebowali elastycznych systemów dopasowanych do realnych procesów operacyjnych, zapewniających wysoką dostępność na serwerach Linux, szybką diagnostykę błędów na produkcji oraz pewne mechanizmy odtwarzania danych po awarii.",
-      "solution": "Wdrożono spójną architekturę opartą o backend Python/FastAPI, nowoczesny frontend Vue.js i relacyjną bazę PostgreSQL w kontenerach Docker za reverse proxy Nginx. Proces wydawania zautomatyzowano w GitHub Actions w modelu zero-downtime, uzupełniając go o własny system śledzenia błędów (Python + Vue.js), monitoring zasobów (Beszel + skrypty Bash) oraz zautomatyzowane, szyfrowane kopie zapasowe baz danych wysyłane off-site.",
+      "overview": "Zestaw komercyjnych systemów zaprojektowanych i wdrożonych we współpracy z Devesol sp. z o.o. Projekt jest objęty umową NDA, dlatego opis i wizualizacja pokazują wyłącznie publiczny, bezpieczny zakres architektoniczny. Obejmuje moduły TMS (zarządzanie transportem) i MES (zarządzanie produkcją), integracje API, chatboty AI oraz warstwę DevOps.",
+      "challenge": "Klienci przemysłowi i logistyczni potrzebowali systemów dopasowanych do codziennych procesów operacyjnych, z wysoką dostępnością na serwerach Linux, szybką diagnostyką błędów na produkcji i pewnym odtwarzaniem danych po awarii.",
+      "solution": "Wdrożono architekturę opartą na backendzie Python/FastAPI, frontendzie Vue.js i bazie PostgreSQL w kontenerach Docker za reverse proxy Nginx. Wdrożenia zautomatyzowano w GitHub Actions bez przestojów (zero-downtime). Do tego doszedł własny system śledzenia błędów (Python + Vue.js), monitoring zasobów (Beszel + skrypty Bash) oraz automatyczne, szyfrowane backupy baz danych wysyłane off-site.",
       "architecture": "Każde wdrożenie działa na utwardzonych serwerach Ubuntu Server / Debian z izolacją usług w Dockerze, terminacją TLS w Nginx i potokami GitHub Actions. Równolegle funkcjonują integracje z zewnętrznymi API (m.in. PrestaShop, CRM), orkiestracja n8n oraz komponenty konwersacyjnego AI (Typebot + n8n + PostgreSQL / baza wektorowa).",
       "highlights": [
         "Dedykowane systemy TMS i MES w stosie Python (FastAPI) + Vue.js + PostgreSQL",
@@ -58,12 +58,12 @@
       ]
     },
     "en": {
-      "overview": "A suite of commercial enterprise platforms engineered in collaboration with Devesol sp. z o.o. (under NDA — all copy and abstract motion visuals strictly cover public, NDA-safe architectural scope). Includes bespoke TMS (Transport Management System) and MES (Manufacturing Execution System) modules, API integrations, conversational AI workflows, and production DevOps.",
-      "challenge": "Industrial and logistics clients required tailored operational software running reliably on Linux infrastructure, featuring seamless releases without interrupting live workflows, rapid production error triage, and dependable disaster recovery.",
-      "solution": "Delivered a cohesive stack powered by Python/FastAPI APIs, Vue.js interfaces, and PostgreSQL databases containerized in Docker behind Nginx reverse proxies. Automated zero-downtime releases via GitHub Actions and built an internal error-tracking service (Python + Vue.js), paired with Beszel/Bash server observability and automated encrypted off-site database backups.",
+      "overview": "Commercial enterprise systems built in collaboration with Devesol sp. z o.o. Because the work is under NDA, all text and abstract visuals strictly cover public, NDA-safe architecture. Scope includes custom TMS (Transport Management System) and MES (Manufacturing Execution System) modules, API integrations, AI chatbots, and production DevOps.",
+      "challenge": "Industrial and logistics clients needed operational software tailored to their daily workflows on Linux servers, with zero-downtime releases, fast production error triage, and dependable disaster recovery.",
+      "solution": "Built a unified stack using Python/FastAPI APIs, Vue.js frontends, and PostgreSQL databases running in Docker behind Nginx reverse proxies. Automated zero-downtime deployments with GitHub Actions, built an internal error tracker (Python + Vue.js), and added Beszel/Bash monitoring plus encrypted off-site database backups.",
       "architecture": "Workloads run on hardened Ubuntu Server and Debian hosts with Docker service isolation, Nginx TLS termination, and CI/CD deployment pipelines. Adjacent automation services connect external systems (PrestaShop, CRM) via n8n and power conversational AI assistants using Typebot, n8n, and PostgreSQL vector storage.",
       "highlights": [
-        "Bespoke enterprise TMS & MES platforms built with Python (FastAPI), Vue.js, and PostgreSQL",
+        "Custom enterprise TMS & MES platforms built with Python (FastAPI), Vue.js, and PostgreSQL",
         "Zero-downtime CI/CD deployments via GitHub Actions onto Docker + Nginx Linux hosts",
         "Custom internal error-tracking platform (Python, Vue.js) alongside Beszel & Bash observability",
         "Disaster recovery pipeline with automated encrypted database backups stored off-site",

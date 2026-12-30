@@ -105,6 +105,28 @@ function getLayoutDocTop(el: Element): number {
     : el.getBoundingClientRect().top + window.scrollY;
 }
 
+/**
+ * Untransformed document-space X coordinate via offsetParent walk.
+ * Immune to active GSAP x/scale/rotateY transforms during ScrollTrigger.refresh().
+ */
+function getLayoutDocLeft(el: Element): number {
+  if (!(el instanceof HTMLElement)) {
+    return el.getBoundingClientRect().left + window.scrollX;
+  }
+  let left = 0;
+  let curr: HTMLElement | null = el;
+  while (curr) {
+    left += curr.offsetLeft;
+    if (curr !== el) {
+      left += curr.clientLeft;
+    }
+    curr = curr.offsetParent as HTMLElement | null;
+  }
+  return el.offsetParent !== null || el === document.body || left > 0
+    ? left
+    : el.getBoundingClientRect().left + window.scrollX;
+}
+
 function isBelowInitialFold(el: Element, threshold = 0.92): boolean {
   return getLayoutDocTop(el) > window.innerHeight * threshold;
 }
@@ -1493,8 +1515,8 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           const computeDelta = (idx: number) => {
             const el = els[idx];
             if (!el) return { dx: 0, dy: 44, ry: 0, rz: 0 };
-            const rect = el.getBoundingClientRect();
-            const cx = rect.left + rect.width * 0.5;
+            const layoutW = el.offsetWidth || el.getBoundingClientRect().width;
+            const cx = getLayoutDocLeft(el) - window.scrollX + layoutW * 0.5;
             const dx = Math.max(-maxX, Math.min(maxX, corridorX - cx));
             const dy = Math.max(-maxY, Math.min(maxY, isDesktop ? 74 : 42));
             const ry = Math.max(-28, Math.min(28, -dx * 0.085));

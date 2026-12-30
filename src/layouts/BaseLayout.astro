@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import '../styles/print.css';
+import BootLoader from '../components/BootLoader.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 import PipelineRail from '../components/PipelineRail.astro';
@@ -172,8 +173,8 @@ const jsonLd = {
     <!-- Structured Data (JSON-LD) -->
     <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-    <!-- Anti-FOUC Theme, Motion, Accessibility & First-Visit Locale Detection -->
-    <script is:inline define:vars={{ basePath, enHomePath, locale }}>
+    <!-- Anti-FOUC Theme, Motion, Accessibility, Boot Loader & First-Visit Locale Detection -->
+    <script is:inline define:vars={{ basePath, enHomePath, locale, showPipeline }}>
       (function () {
         function readCookie(name) {
           var match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
@@ -250,10 +251,51 @@ const jsonLd = {
             var browserLang = (navigator.language || '').toLowerCase();
             if (browserLang && !browserLang.startsWith('pl')) {
               window.location.replace(enHomePath + window.location.search + window.location.hash);
+              return;
             }
           }
         } catch (_) {
           // Ignore storage restrictions
+        }
+
+        // 5. Smooth Boot Loader activation (homepages only; SEO/LCP/a11y/hash safe)
+        var isSeoBot = /bot|crawl|spider|slurp|lighthouse|pagespeed/i.test(
+          navigator.userAgent || ''
+        );
+        var isReload = false;
+        try {
+          var navEntries =
+            window.performance && typeof window.performance.getEntriesByType === 'function'
+              ? window.performance.getEntriesByType('navigation')
+              : null;
+          var navEntry = navEntries && navEntries[0];
+          isReload = Boolean(navEntry && navEntry.type === 'reload');
+        } catch (_) {
+          isReload = false;
+        }
+
+        var bootSeen = false;
+        try {
+          bootSeen = sessionStorage.getItem('kb_boot_seen') === '1';
+        } catch (_) {
+          bootSeen = false;
+        }
+
+        var shouldBoot =
+          showPipeline === true &&
+          motion === 'full' &&
+          root.dataset.contrast !== 'high' &&
+          !isSeoBot &&
+          !window.location.hash &&
+          (!bootSeen || isReload);
+
+        root.dataset.boot = shouldBoot ? 'active' : 'done';
+        if (shouldBoot) {
+          try {
+            sessionStorage.setItem('kb_boot_seen', '1');
+          } catch (_) {
+            // Ignore storage restrictions
+          }
         }
       })();
     </script>
@@ -261,6 +303,8 @@ const jsonLd = {
 
   <body class="min-h-screen-dvh flex flex-col bg-[var(--bg)] text-[var(--text)]">
     <a href="#main-content" class="skip-link">{t.skipToContent}</a>
+
+    {showPipeline && <BootLoader locale={locale} />}
 
     {showPipeline && <GlobalScrollBackdrop />}
 
@@ -308,6 +352,10 @@ const jsonLd = {
         };
 
         const scheduleEngine = () => {
+          if (document.documentElement.dataset.boot === 'active') {
+            loadEngine();
+            return;
+          }
           const w = window as Window & {
             requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
           };

@@ -83,6 +83,22 @@ function isBelowViewport(el: Element, threshold = 0.94): boolean {
   return el.getBoundingClientRect().top > window.innerHeight * threshold;
 }
 
+function createStageReadyEmitter(cleanups: CleanupFn[]): () => void {
+  let emitted = false;
+  let disposed = false;
+
+  cleanups.push(() => {
+    disposed = true;
+  });
+
+  return () => {
+    if (emitted || disposed) return;
+    emitted = true;
+    (window as unknown as { __KB_STAGE_READY__?: boolean }).__KB_STAGE_READY__ = true;
+    window.dispatchEvent(new CustomEvent('kb:stage-ready'));
+  };
+}
+
 function runCleanups(): void {
   const fns = activeCleanups;
   activeCleanups = [];
@@ -406,6 +422,7 @@ function createPipelineUpdater(cleanups: CleanupFn[]): {
  * Passive scroll listener for Pipeline Rail + Mobile progress (used in reduced & off modes).
  */
 function setupPassivePipelineProgress(cleanups: CleanupFn[]): void {
+  const emitStageReady = createStageReadyEmitter(cleanups);
   const pipeline = createPipelineUpdater(cleanups);
   let rafId = 0;
 
@@ -434,6 +451,7 @@ function setupPassivePipelineProgress(cleanups: CleanupFn[]): void {
     });
   }
   pipeline.update();
+  emitStageReady();
 
   cleanups.push(() => {
     disposed = true;
@@ -1028,6 +1046,8 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
   }
 
   // Deterministic GSAP context for full revert on motion switch
+  const emitStageReady = createStageReadyEmitter(cleanups);
+
   const ctx = gsap.context(() => {
     // 2. Pipeline Rail, Mobile Suite Badge, 3D Morph Stage & Deploy Finale Sync
     const pipeline = createPipelineUpdater(cleanups);
@@ -1492,122 +1512,195 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
     // 3. Hero (01 / checkout): Sequential Console Boot + Role Scramble + Split-Word H1
     const terminalEl = document.querySelector<HTMLElement>('[data-terminal-cmd]');
+    let terminalFullCmd = '';
+    let terminalTextSpan: HTMLSpanElement | null = null;
+    let terminalCaret: HTMLSpanElement | null = null;
+    let caretFadeTimer: number | undefined;
+
     if (terminalEl && terminalEl.dataset.terminalCmd) {
-      const fullCmd = terminalEl.dataset.terminalCmd;
-      terminalEl.setAttribute('aria-label', fullCmd);
+      terminalFullCmd = terminalEl.dataset.terminalCmd;
+      terminalEl.setAttribute('aria-label', terminalFullCmd);
 
-      const textSpan = document.createElement('span');
-      textSpan.setAttribute('aria-hidden', 'true');
-      const caret = document.createElement('span');
-      caret.className = 'kb-terminal-caret';
-      caret.setAttribute('aria-hidden', 'true');
+      terminalTextSpan = document.createElement('span');
+      terminalTextSpan.setAttribute('aria-hidden', 'true');
+      terminalCaret = document.createElement('span');
+      terminalCaret.className = 'kb-terminal-caret';
+      terminalCaret.setAttribute('aria-hidden', 'true');
 
-      terminalEl.replaceChildren(textSpan, caret);
-
-      const proxy = { count: 0 };
-      let caretFadeTimer: number | undefined;
-
-      gsap.to(proxy, {
-        count: fullCmd.length,
-        duration: 0.5,
-        ease: 'none',
-        onUpdate: () => {
-          textSpan.textContent = fullCmd.slice(0, Math.round(proxy.count));
-        },
-        onComplete: () => {
-          textSpan.textContent = fullCmd;
-          caretFadeTimer = window.setTimeout(() => {
-            caret.remove();
-          }, 900);
-        },
-      });
+      terminalEl.replaceChildren(terminalTextSpan, terminalCaret);
 
       cleanups.push(() => {
         if (caretFadeTimer !== undefined) window.clearTimeout(caretFadeTimer);
-        terminalEl.textContent = fullCmd;
+        terminalEl.textContent = terminalFullCmd;
         terminalEl.removeAttribute('aria-label');
       });
     }
 
     const consoleLines = Array.from(document.querySelectorAll<HTMLElement>('[data-console-line]'));
-    if (consoleLines.length > 0 && window.scrollY < 160) {
-      gsap.fromTo(
-        consoleLines,
-        { y: 12, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.38,
-          delay: 0.24,
-          stagger: 0.14,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity,willChange',
-        }
-      );
+    const animateConsoleLines = consoleLines.length > 0 && window.scrollY < 160;
+    if (animateConsoleLines) {
+      gsap.set(consoleLines, { y: 12, opacity: 0 });
     }
 
     const scrambleEl = document.querySelector<HTMLElement>('[data-scramble-role]');
+    let scrambleFinalRole = '';
+    let scrambleVisualSpan: HTMLSpanElement | null = null;
+
     if (scrambleEl && scrambleEl.dataset.scrambleRole) {
-      const finalRole = scrambleEl.dataset.scrambleRole;
-      scrambleEl.setAttribute('aria-label', finalRole);
+      scrambleFinalRole = scrambleEl.dataset.scrambleRole;
+      scrambleEl.setAttribute('aria-label', scrambleFinalRole);
 
-      const visualSpan = document.createElement('span');
-      visualSpan.setAttribute('aria-hidden', 'true');
-      visualSpan.textContent = finalRole;
-      scrambleEl.replaceChildren(visualSpan);
-
-      const proxy = { progress: 0 };
-      gsap.to(proxy, {
-        progress: 1,
-        duration: 0.52,
-        delay: 0.34,
-        ease: 'power2.out',
-        onUpdate: () => {
-          const resolved = Math.floor(proxy.progress * finalRole.length);
-          let out = '';
-          for (let i = 0; i < finalRole.length; i += 1) {
-            const ch = finalRole[i];
-            if (i < resolved || ch === ' ') {
-              out += ch;
-            } else {
-              out +=
-                SCRAMBLE_CHARS[
-                  (i * 7 + Math.floor(proxy.progress * 37)) % SCRAMBLE_CHARS.length
-                ];
-            }
-          }
-          visualSpan.textContent = out;
-        },
-        onComplete: () => {
-          visualSpan.textContent = finalRole;
-        },
-      });
+      scrambleVisualSpan = document.createElement('span');
+      scrambleVisualSpan.setAttribute('aria-hidden', 'true');
+      scrambleVisualSpan.textContent = scrambleFinalRole;
+      scrambleEl.replaceChildren(scrambleVisualSpan);
 
       cleanups.push(() => {
-        scrambleEl.textContent = finalRole;
+        scrambleEl.textContent = scrambleFinalRole;
         scrambleEl.removeAttribute('aria-label');
       });
     }
 
     const heroHeading = document.getElementById('hero-heading');
+    let heroWords: HTMLElement[] = [];
     if (heroHeading && window.scrollY < 160) {
       const { words, revert } = splitHeadingWords(heroHeading);
       cleanups.push(revert);
+      heroWords = words;
+      if (heroWords.length > 0) {
+        gsap.set(heroWords, { yPercent: 68, opacity: 0 });
+      }
+    }
 
-      if (words.length > 0) {
-        gsap.fromTo(
-          words,
-          { yPercent: 68, opacity: 0 },
-          {
+    let heroOpeningStarted = false;
+    let heroOpeningDisposed = false;
+    const heroOpeningTweens: gsap.core.Tween[] = [];
+
+    const startHeroOpening = () => {
+      if (heroOpeningStarted || heroOpeningDisposed) return;
+      heroOpeningStarted = true;
+
+      if (terminalEl && terminalTextSpan && terminalCaret && terminalFullCmd) {
+        const proxy = { count: 0 };
+        const textNode = terminalTextSpan;
+        const caretNode = terminalCaret;
+        const fullCmd = terminalFullCmd;
+
+        heroOpeningTweens.push(
+          gsap.to(proxy, {
+            count: fullCmd.length,
+            duration: 0.5,
+            ease: 'none',
+            onUpdate: () => {
+              if (heroOpeningDisposed) return;
+              textNode.textContent = fullCmd.slice(0, Math.round(proxy.count));
+            },
+            onComplete: () => {
+              if (heroOpeningDisposed) return;
+              textNode.textContent = fullCmd;
+              caretFadeTimer = window.setTimeout(() => {
+                caretNode.remove();
+              }, 900);
+            },
+          })
+        );
+      }
+
+      if (animateConsoleLines) {
+        heroOpeningTweens.push(
+          gsap.to(consoleLines, {
+            y: 0,
+            opacity: 1,
+            duration: 0.38,
+            delay: 0.24,
+            stagger: 0.14,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity,willChange',
+          })
+        );
+      }
+
+      if (scrambleEl && scrambleVisualSpan && scrambleFinalRole) {
+        const proxy = { progress: 0 };
+        const visualSpan = scrambleVisualSpan;
+        const finalRole = scrambleFinalRole;
+
+        heroOpeningTweens.push(
+          gsap.to(proxy, {
+            progress: 1,
+            duration: 0.52,
+            delay: 0.34,
+            ease: 'power2.out',
+            onUpdate: () => {
+              if (heroOpeningDisposed) return;
+              const resolved = Math.floor(proxy.progress * finalRole.length);
+              let out = '';
+              for (let i = 0; i < finalRole.length; i += 1) {
+                const ch = finalRole[i];
+                if (i < resolved || ch === ' ') {
+                  out += ch;
+                } else {
+                  out +=
+                    SCRAMBLE_CHARS[
+                      (i * 7 + Math.floor(proxy.progress * 37)) % SCRAMBLE_CHARS.length
+                    ];
+                }
+              }
+              visualSpan.textContent = out;
+            },
+            onComplete: () => {
+              if (heroOpeningDisposed) return;
+              visualSpan.textContent = finalRole;
+            },
+          })
+        );
+      }
+
+      if (heroWords.length > 0) {
+        heroOpeningTweens.push(
+          gsap.to(heroWords, {
             yPercent: 0,
             opacity: 1,
             duration: 0.55,
             stagger: 0.05,
             ease: 'power3.out',
             clearProps: 'transform,opacity,willChange',
-          }
+          })
         );
       }
+    };
+
+    let heroBootFallbackTimer: number | undefined;
+    const onBootComplete = () => {
+      if (heroBootFallbackTimer !== undefined) {
+        window.clearTimeout(heroBootFallbackTimer);
+        heroBootFallbackTimer = undefined;
+      }
+      startHeroOpening();
+    };
+
+    cleanups.push(() => {
+      heroOpeningDisposed = true;
+      if (heroBootFallbackTimer !== undefined) {
+        window.clearTimeout(heroBootFallbackTimer);
+        heroBootFallbackTimer = undefined;
+      }
+      window.removeEventListener('kb:boot-complete', onBootComplete);
+      heroOpeningTweens.forEach((tw) => tw.kill());
+      heroOpeningTweens.length = 0;
+      if (animateConsoleLines) {
+        gsap.set(consoleLines, { clearProps: 'transform,opacity,willChange' });
+      }
+      if (heroWords.length > 0) {
+        gsap.set(heroWords, { clearProps: 'transform,opacity,willChange' });
+      }
+    });
+
+    if (document.documentElement.dataset.boot === 'active') {
+      window.addEventListener('kb:boot-complete', onBootComplete, { once: true });
+      heroBootFallbackTimer = window.setTimeout(onBootComplete, 1650);
+    } else {
+      startHeroOpening();
     }
 
     // 3b. Hero Stage 1 -> Stage 2 Cinematic Portrait Unfold & Quote Slide-In
@@ -2836,6 +2929,49 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
   // Keep lenis reference utilized cleanly if needed for future extensions
   void lenisInstance;
+
+  // Signal boot loader once 3D stage, Hero initial states, fonts (max 600ms), and 1 paint frame are ready
+  let readyDisposed = false;
+  let readyRafId = 0;
+  let readyTimeoutId: number | undefined;
+
+  cleanups.push(() => {
+    readyDisposed = true;
+    if (readyRafId) window.cancelAnimationFrame(readyRafId);
+    if (readyTimeoutId !== undefined) window.clearTimeout(readyTimeoutId);
+  });
+
+  const emitAfterFrame = () => {
+    if (readyDisposed || myGen !== generation) return;
+    readyRafId = window.requestAnimationFrame(() => {
+      readyRafId = 0;
+      if (readyDisposed || myGen !== generation) return;
+      emitStageReady();
+    });
+  };
+
+  const fontsReady =
+    document.fonts && typeof document.fonts.ready?.then === 'function'
+      ? document.fonts.ready.then(
+          () => undefined,
+          () => undefined
+        )
+      : Promise.resolve();
+
+  const fontRaceTimeout = new Promise<void>((resolve) => {
+    readyTimeoutId = window.setTimeout(() => {
+      readyTimeoutId = undefined;
+      resolve();
+    }, 600);
+  });
+
+  void Promise.race([fontsReady, fontRaceTimeout]).then(() => {
+    if (readyTimeoutId !== undefined) {
+      window.clearTimeout(readyTimeoutId);
+      readyTimeoutId = undefined;
+    }
+    emitAfterFrame();
+  });
 }
 
 function applyCurrentMotionMode(): void {

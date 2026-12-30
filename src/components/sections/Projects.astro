@@ -44,6 +44,7 @@ const copy =
         viewDetails: 'Zobacz case study',
         showingTemplate: 'Wyświetlane projekty: {count} z {total}',
         emptyState: 'Brak projektów w wybranej kategorii.',
+        hscrollHint: 'Przewijaj pionowo, aby płynnie przeglądać projekty poziomo',
       }
     : {
         stageBadge: '05 / e2e',
@@ -57,6 +58,7 @@ const copy =
         viewDetails: 'View case study',
         showingTemplate: 'Showing {count} of {total} projects',
         emptyState: 'No projects found in this category.',
+        hscrollHint: 'Scroll vertically to glide smoothly across project cards',
       };
 ---
 
@@ -136,8 +138,27 @@ const copy =
       }
     </div>
 
-    <!-- Projects Wrapper & Track (CSS Grid by default; ready for PR #5 desktop horizontal scroll) -->
+    <!-- Projects Wrapper & Track (CSS Grid by default; desktop horizontal scroll in full motion mode) -->
     <div class="mt-10" data-projects-wrapper>
+      <div
+        data-projects-hscroll-ui
+        aria-hidden="true"
+        class="projects-hscroll-ui mb-4 hidden items-center justify-between gap-4"
+      >
+        <span class="inline-flex items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
+          <span class="h-1.5 w-1.5 rounded-full bg-[var(--accent)]"></span>
+          <span>{copy.hscrollHint}</span>
+        </span>
+        <div class="h-1 w-32 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+          <div
+            data-projects-hscroll-bar
+            class="h-full w-full origin-left bg-[var(--accent)]"
+            style="transform: scaleX(0);"
+          >
+          </div>
+        </div>
+      </div>
+
       <div
         class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
         data-projects-track
@@ -322,6 +343,71 @@ const copy =
       display: flex;
     }
   }
+
+  /* Desktop horizontal pinned scroll layout (activated only in full motion mode when > 2 cards visible) */
+  :global([data-projects-wrapper].projects-hscroll-active) {
+    overflow: hidden;
+  }
+
+  :global([data-projects-wrapper].projects-hscroll-active .projects-hscroll-ui) {
+    display: flex;
+  }
+
+  :global([data-projects-track].projects-hscroll-track) {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 1.5rem;
+    width: max-content;
+    padding-block: 0.25rem;
+  }
+
+  :global([data-projects-track].projects-hscroll-track > [data-project-card]) {
+    flex: 0 0 360px;
+    width: 360px;
+  }
+
+  @media (min-width: 1280px) {
+    :global([data-projects-track].projects-hscroll-track > [data-project-card]) {
+      flex: 0 0 390px;
+      width: 390px;
+    }
+  }
+
+  /* M5: Subtle 3D tilt glare overlay (desktop hover + fine pointer + full motion only) */
+  .project-card {
+    position: relative;
+  }
+
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+    :global(html[data-motion="full"][data-contrast="normal"]) .project-card {
+      transform-style: preserve-3d;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease;
+    }
+
+    :global(html[data-motion="full"][data-contrast="normal"]) .project-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 2;
+      opacity: var(--tilt-glare-opacity, 0);
+      transition: opacity 220ms ease;
+      background: radial-gradient(
+        280px circle at var(--tilt-glare-x, 50%) var(--tilt-glare-y, 50%),
+        rgba(255, 255, 255, 0.06),
+        transparent 62%
+      );
+    }
+
+    :global(html[data-theme="light"][data-motion="full"][data-contrast="normal"]) .project-card::after {
+      background: radial-gradient(
+        280px circle at var(--tilt-glare-x, 50%) var(--tilt-glare-y, 50%),
+        rgba(37, 99, 235, 0.045),
+        transparent 62%
+      );
+    }
+  }
 </style>
 
 <script>
@@ -391,6 +477,12 @@ const copy =
         if (emptyEl) {
           emptyEl.classList.toggle('hidden', visibleCount > 0);
         }
+
+        window.dispatchEvent(
+          new CustomEvent('kb:projects-filter-change', {
+            detail: { category: selected, visibleCount },
+          })
+        );
       };
 
       buttons.forEach((btn) => {

@@ -46,10 +46,10 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
         logo: '/img/experience/ckeditor.webp',
         logoAlt: 'Logo CKSource CKEditor',
         summary:
-          'Dbanie o jakość produktów CKEditor i CKEditor Cloud Services przez testy automatyczne, manualne oraz weryfikację wydań.',
+          'Dbanie o jakość produktów CKSource przez testy automatyczne, manualne, wydajnościowe oraz weryfikację wydań.',
         highlights: [
-          'Projektowanie i utrzymanie testów automatycznych oraz manualnych dla produktów CKEditor i Cloud Services.',
-          'Weryfikacja konwerterów dokumentów (Export to PDF / Word, Import from Word) oraz jakości wydań produkcyjnych.',
+          'Projektowanie i utrzymanie testów automatycznych oraz manualnych dla produktów CKSource.',
+          'Pisanie i utrzymanie testów wydajnościowych (performance testing) oraz dbanie o stabilność i jakość wydań produktu.',
           'Praca z potokami CI/CD (GitHub Actions, CircleCI, GitLab CI) oraz środowiskami chmurowymi AWS i Azure.',
           'Wykorzystanie Playwright, TypeScript/JavaScript, Jest, Postman/API oraz narzędzi AI (Codex, Claude) do przyspieszania analizy i automatyzacji.',
         ],
@@ -57,6 +57,7 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
           'Playwright',
           'TypeScript',
           'JavaScript',
+          'Performance Testing',
           'Jest',
           'Postman / API',
           'GitHub Actions',
@@ -173,10 +174,10 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
         logo: '/img/experience/ckeditor.webp',
         logoAlt: 'CKSource CKEditor logo',
         summary:
-          'Ensuring release reliability across the CKEditor ecosystem and CKEditor Cloud Services through automated testing, exploratory QA, and CI/CD quality verification.',
+          'Ensuring release reliability across CKSource products through automated, manual, and performance testing plus CI/CD quality verification.',
         highlights: [
-          'Designing and maintaining automated and manual test coverage for CKEditor and Cloud Services.',
-          'Validating document converters (Export to PDF / Word, Import from Word) and release quality.',
+          'Designing and maintaining automated and manual test coverage for CKSource products.',
+          'Writing and maintaining performance tests while safeguarding overall product stability and release quality.',
           'Working across CI/CD pipelines (GitHub Actions, CircleCI, GitLab CI) and cloud environments (AWS, Azure).',
           'Using Playwright, TypeScript/JavaScript, Jest, Postman/API, and AI tools (Codex, Claude) to speed up analysis and test automation.',
         ],
@@ -184,6 +185,7 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
           'Playwright',
           'TypeScript',
           'JavaScript',
+          'Performance Testing',
           'Jest',
           'Postman / API',
           'GitHub Actions',

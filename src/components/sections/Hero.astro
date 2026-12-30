@@ -182,13 +182,6 @@ const initialQuote = quotes[0];
               <span>{hero.ctaCvEn}</span>
             </a>
           </div>
-
-          <a
-            href={getLocalePath('/#contact', locale)}
-            class="touch-target inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)]/95 px-5 py-3 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
-          >
-            {hero.ctaContact}
-          </a>
         </div>
       </div>
 
@@ -301,7 +294,7 @@ const initialQuote = quotes[0];
       class="hero-portrait-frame overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--bg-elevated)]/95 shadow-2xl"
     >
       <div class="grid grid-cols-1 lg:grid-cols-12">
-        <!-- Near-Full-Width Cinematic Portrait Panel (object-cover object-top, face cleanly framed) -->
+        <!-- Near-Full-Width Cinematic Portrait Panel (object-cover object-[50%_20%], head & shoulders cleanly framed) -->
         <div class="relative overflow-hidden bg-[var(--bg-subtle)] lg:col-span-6">
           <img
             src={withBase('/img/me-2026.webp')}
@@ -310,7 +303,7 @@ const initialQuote = quotes[0];
             height="1198"
             fetchpriority="high"
             decoding="async"
-            class="aspect-[4/5] max-h-[460px] w-full object-cover object-top sm:aspect-auto sm:h-[520px] sm:max-h-none lg:h-[560px]"
+            class="aspect-[4/5] max-h-[480px] w-full object-cover object-[50%_20%] sm:aspect-auto sm:h-[520px] sm:max-h-none lg:h-[560px]"
           />
           <div
             class="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-slate-950/75 via-slate-950/25 to-transparent px-5 pt-12 pb-4"

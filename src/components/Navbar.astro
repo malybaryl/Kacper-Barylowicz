@@ -1,4 +1,5 @@
 ---
+import { CV_PATHS } from '../data/profile';
 import { getUi } from '../i18n/ui';
 import { getLocalePath, withBase, type Locale } from '../utils/paths';
 
@@ -77,7 +78,7 @@ const motionLevels = ['full', 'reduced', 'off'] as const;
             <a
               href={item.href}
               data-nav-section={item.key}
-              class="nav-desktop-link relative z-10 inline-flex min-h-[38px] items-center whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)] 2xl:px-3"
+              class="nav-desktop-link relative z-10 inline-flex min-h-[38px] items-center whitespace-nowrap rounded-lg px-2 py-1.5 text-sm font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)] 2xl:px-3"
             >
               {item.label}
             </a>
@@ -87,6 +88,116 @@ const motionLevels = ['full', 'reduced', 'off'] as const;
 
       <!-- Action Controls -->
       <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        <!-- Persistent CV Dropdown (desktop/tablet; dedicated CV buttons also in mobile drawer) -->
+        <div class="relative hidden sm:block" data-dropdown="cv">
+          <button
+            type="button"
+            data-dropdown-trigger="cv"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="nav-cv-menu"
+            aria-label={t.nav.cvButtonLabel}
+            title={t.nav.cvButtonLabel}
+            class="touch-target inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--accent)]/45 bg-[var(--accent)]/10 px-2.5 font-mono text-xs font-bold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)]/16 hover:text-[var(--accent)]"
+          >
+            <svg
+              class="h-4 w-4 shrink-0 text-[var(--accent)]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <path d="M12 18v-6"></path>
+              <path d="m9 15 3 3 3-3"></path>
+            </svg>
+            <span>{t.nav.cvShort}</span>
+            <svg
+              class="dropdown-chevron h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-200"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </button>
+
+          <div
+            id="nav-cv-menu"
+            role="menu"
+            aria-label={t.nav.cvMenuLabel}
+            data-dropdown-menu="cv"
+            hidden
+            class="nav-dropdown-menu absolute right-0 z-50 mt-2 w-44 origin-top-right rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-1.5 shadow-xl"
+          >
+            <a
+              href={withBase(CV_PATHS.pl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              role="menuitem"
+              aria-label={t.nav.cvOptions.plAria}
+              data-cv-link
+              class="nav-dropdown-item flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)] focus-visible:bg-[var(--bg-subtle)]"
+            >
+              <span class="inline-flex items-center gap-2">
+                <svg
+                  class="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" x2="12" y1="15" y2="3"></line>
+                </svg>
+                <span>{t.nav.cvOptions.pl}</span>
+              </span>
+              <span class="font-mono text-[10px] font-medium text-[var(--text-muted)]">PDF</span>
+            </a>
+
+            <a
+              href={withBase(CV_PATHS.en)}
+              target="_blank"
+              rel="noopener noreferrer"
+              role="menuitem"
+              aria-label={t.nav.cvOptions.enAria}
+              data-cv-link
+              class="nav-dropdown-item flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)] focus-visible:bg-[var(--bg-subtle)]"
+            >
+              <span class="inline-flex items-center gap-2">
+                <svg
+                  class="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" x2="12" y1="15" y2="3"></line>
+                </svg>
+                <span>{t.nav.cvOptions.en}</span>
+              </span>
+              <span class="font-mono text-[10px] font-medium text-[var(--text-muted)]">PDF</span>
+            </a>
+          </div>
+        </div>
+
         <!-- Theme Switcher (Plain Dark / Light with Animated Sun <-> Moon Swap) -->
         <button
           type="button"
@@ -491,6 +602,63 @@ const motionLevels = ['full', 'reduced', 'off'] as const;
     </nav>
 
     <div class="space-y-3 border-t border-[var(--border)] bg-[var(--bg-subtle)]/40 p-4">
+      <!-- Dedicated CV Downloads (PL & EN PDF) -->
+      <div>
+        <p class="mb-1.5 font-mono text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+          {t.nav.drawerCvLabel}
+        </p>
+        <div class="grid grid-cols-2 gap-1.5">
+          <a
+            href={withBase(CV_PATHS.pl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t.nav.cvOptions.plAria}
+            data-drawer-link
+            class="touch-target inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--accent)]/45 bg-[var(--accent)]/10 px-3 text-xs font-bold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            <svg
+              class="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" x2="12" y1="15" y2="3"></line>
+            </svg>
+            <span>{t.nav.cvOptions.pl}</span>
+          </a>
+          <a
+            href={withBase(CV_PATHS.en)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t.nav.cvOptions.enAria}
+            data-drawer-link
+            class="touch-target inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--accent)]/45 bg-[var(--accent)]/10 px-3 text-xs font-bold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            <svg
+              class="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" x2="12" y1="15" y2="3"></line>
+            </svg>
+            <span>{t.nav.cvOptions.en}</span>
+          </a>
+        </div>
+      </div>
+
       <!-- Plain Theme Selector -->
       <div>
         <p class="mb-1.5 font-mono text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
@@ -965,6 +1133,14 @@ const motionLevels = ['full', 'reduced', 'off'] as const;
     btn.addEventListener('click', () => {
       const level = (btn.dataset.drawerMotion ?? 'full') as MotionMode;
       applyMotion(level);
+    });
+  });
+
+  // Close CV dropdown after picking a PDF link (restore focus on keyboard activation)
+  document.querySelectorAll<HTMLAnchorElement>('[data-cv-link]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      const cvState = dropdowns.get('cv');
+      if (cvState) closeDropdown(cvState, event.detail === 0);
     });
   });
 

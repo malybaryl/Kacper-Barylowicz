@@ -62,6 +62,16 @@ export interface UiDictionary {
     };
     a11yButtonLabel: string;
     a11yButtonShort: string;
+    cvButtonLabel: string;
+    cvMenuLabel: string;
+    cvShort: string;
+    cvOptions: {
+      pl: string;
+      en: string;
+      plAria: string;
+      enAria: string;
+    };
+    drawerCvLabel: string;
     drawerThemeLabel: string;
     drawerMotionLabel: string;
     drawerLanguageLabel: string;
@@ -107,6 +117,18 @@ export interface UiDictionary {
     privacyLink: string;
     cookieSettingsButton: string;
     sourceCodeLabel: string;
+    cvPlLabel: string;
+    cvEnLabel: string;
+    cvPlAria: string;
+    cvEnAria: string;
+    socialLabels: {
+      github: string;
+      gitlab: string;
+      linkedin: string;
+      itchio: string;
+      discord: string;
+      email: string;
+    };
   };
   home: {
     placeholders: {
@@ -215,6 +237,16 @@ export const UI: Record<Locale, UiDictionary> = {
       },
       a11yButtonLabel: 'Otwórz panel dostępności',
       a11yButtonShort: 'Dostępność',
+      cvButtonLabel: 'Pobierz CV (PL / EN)',
+      cvMenuLabel: 'Wybierz wersję językową CV',
+      cvShort: 'CV',
+      cvOptions: {
+        pl: 'CV (PL)',
+        en: 'CV (EN)',
+        plAria: 'Pobierz CV w języku polskim (PDF, otwiera się w nowej karcie)',
+        enAria: 'Pobierz CV w języku angielskim (PDF, otwiera się w nowej karcie)',
+      },
+      drawerCvLabel: 'Pobierz CV (PDF)',
       drawerThemeLabel: 'Motyw',
       drawerMotionLabel: 'Animacje',
       drawerLanguageLabel: 'Język',
@@ -261,6 +293,18 @@ export const UI: Record<Locale, UiDictionary> = {
       privacyLink: 'Polityka prywatności i cookies',
       cookieSettingsButton: 'Ustawienia cookies',
       sourceCodeLabel: 'Kod źródłowy (GitHub)',
+      cvPlLabel: 'CV (PL)',
+      cvEnLabel: 'CV (EN)',
+      cvPlAria: 'Pobierz CV w języku polskim (PDF, otwiera się w nowej karcie)',
+      cvEnAria: 'Pobierz CV w języku angielskim (PDF, otwiera się w nowej karcie)',
+      socialLabels: {
+        github: 'GitHub (otwiera się w nowej karcie)',
+        gitlab: 'GitLab (otwiera się w nowej karcie)',
+        linkedin: 'LinkedIn (otwiera się w nowej karcie)',
+        itchio: 'itch.io (otwiera się w nowej karcie)',
+        discord: 'Discord (otwiera się w nowej karcie)',
+        email: 'Wyślij e-mail do Kacpra Baryłowicza',
+      },
     },
     home: {
       placeholders: {
@@ -412,6 +456,16 @@ export const UI: Record<Locale, UiDictionary> = {
       },
       a11yButtonLabel: 'Open accessibility panel',
       a11yButtonShort: 'Accessibility',
+      cvButtonLabel: 'Download CV (PL / EN)',
+      cvMenuLabel: 'Select CV language',
+      cvShort: 'CV',
+      cvOptions: {
+        pl: 'CV (PL)',
+        en: 'CV (EN)',
+        plAria: 'Download Polish CV (PDF, opens in a new tab)',
+        enAria: 'Download English CV (PDF, opens in a new tab)',
+      },
+      drawerCvLabel: 'Download CV (PDF)',
       drawerThemeLabel: 'Theme',
       drawerMotionLabel: 'Motion',
       drawerLanguageLabel: 'Language',
@@ -458,6 +512,18 @@ export const UI: Record<Locale, UiDictionary> = {
       privacyLink: 'Privacy & cookies policy',
       cookieSettingsButton: 'Cookie settings',
       sourceCodeLabel: 'Source code (GitHub)',
+      cvPlLabel: 'CV (PL)',
+      cvEnLabel: 'CV (EN)',
+      cvPlAria: 'Download Polish CV (PDF, opens in a new tab)',
+      cvEnAria: 'Download English CV (PDF, opens in a new tab)',
+      socialLabels: {
+        github: 'GitHub (opens in a new tab)',
+        gitlab: 'GitLab (opens in a new tab)',
+        linkedin: 'LinkedIn (opens in a new tab)',
+        itchio: 'itch.io (opens in a new tab)',
+        discord: 'Discord (opens in a new tab)',
+        email: 'Send email to Kacper Baryłowicz',
+      },
     },
     home: {
       placeholders: {

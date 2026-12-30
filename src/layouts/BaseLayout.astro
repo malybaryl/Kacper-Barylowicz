@@ -276,6 +276,17 @@ const jsonLd = {
       <slot />
     </main>
 
+    {
+      showPipeline && (
+        <canvas
+          id="global-3d-front"
+          data-morph-front-canvas
+          aria-hidden="true"
+          class="global-3d-front no-print pointer-events-none fixed inset-0 z-20 h-full w-full"
+        />
+      )
+    }
+
     <Footer locale={locale} />
 
     <AccessibilityPanel locale={locale} />

@@ -32,6 +32,8 @@ interface ThemeColors {
   secondaryEdge: string;
   vertexDot: string;
   pulseColor: string;
+  frontWeaveEdge: string;
+  frontWeaveDot: string;
 }
 
 const DARK_COLORS: ThemeColors = {
@@ -40,6 +42,8 @@ const DARK_COLORS: ThemeColors = {
   secondaryEdge: 'rgba(34, 211, 238, 0.56)',
   vertexDot: 'rgba(52, 211, 153, 0.9)',
   pulseColor: '#34D399',
+  frontWeaveEdge: '#34D399',
+  frontWeaveDot: '#6EE7B7',
 };
 
 const LIGHT_COLORS: ThemeColors = {
@@ -48,6 +52,8 @@ const LIGHT_COLORS: ThemeColors = {
   secondaryEdge: 'rgba(99, 102, 241, 0.54)',
   vertexDot: 'rgba(37, 99, 235, 0.86)',
   pulseColor: '#059669',
+  frontWeaveEdge: '#2563EB',
+  frontWeaveDot: '#3B82F6',
 };
 
 const U_COUNT = 10;
@@ -329,14 +335,18 @@ function readThemeColors(): ThemeColors {
   return document.documentElement.dataset.theme === 'light' ? LIGHT_COLORS : DARK_COLORS;
 }
 
-export function initMorphStage3D(canvas: HTMLCanvasElement): MorphStageController {
-  const ctx = canvas.getContext('2d', { alpha: true });
+export function initMorphStage3D(
+  backCanvas: HTMLCanvasElement,
+  frontCanvas?: HTMLCanvasElement | null
+): MorphStageController {
+  const ctx = backCanvas.getContext('2d', { alpha: true });
   if (!ctx) {
     return {
       setScrollState: () => {},
       destroy: () => {},
     };
   }
+  const frontCtx = frontCanvas ? frontCanvas.getContext('2d', { alpha: true }) : null;
 
   const forms: Vec3[][] = [
     buildCrystalForm(),
@@ -378,10 +388,18 @@ export function initMorphStage3D(canvas: HTMLCanvasElement): MorphStageControlle
     const cappedDpr = Math.min(window.devicePixelRatio || 1, 1.25);
     const widthScaleCap = MAX_BUFFER_WIDTH / width;
     const renderScale = Math.min(cappedDpr, widthScaleCap);
+    const bufW = Math.max(1, Math.floor(width * renderScale));
+    const bufH = Math.max(1, Math.floor(height * renderScale));
 
-    canvas.width = Math.max(1, Math.floor(width * renderScale));
-    canvas.height = Math.max(1, Math.floor(height * renderScale));
+    backCanvas.width = bufW;
+    backCanvas.height = bufH;
     ctx!.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+
+    if (frontCanvas && frontCtx) {
+      frontCanvas.width = bufW;
+      frontCanvas.height = bufH;
+      frontCtx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+    }
   }
 
   function onThemeChange(): void {
@@ -562,6 +580,58 @@ export function initMorphStage3D(canvas: HTMLCanvasElement): MorphStageControlle
       ctx!.stroke();
       ctx!.globalAlpha = 1;
     }
+
+    // Foreground Weave Layer (+2 batched draw calls using same projected vertices & precomputed hex colors)
+    if (frontCtx) {
+      frontCtx.clearRect(0, 0, width, height);
+
+      const weaveWave =
+        0.25 +
+        0.75 *
+          Math.pow(
+            Math.sin(smoothProgress * Math.PI * 5 + idleAngleY * 0.5) * 0.5 + 0.5,
+            1.4
+          );
+
+      // Front Draw Call 1: Nearest connecting edges (avgZ < -0.36)
+      frontCtx.beginPath();
+      let hasFrontEdges = false;
+      for (let i = 0; i < edgeCount; i += 1) {
+        const a = edgeA[i];
+        const b = edgeB[i];
+        if ((projZ[a] + projZ[b]) * 0.5 < -0.36) {
+          frontCtx.moveTo(projX[a], projY[a]);
+          frontCtx.lineTo(projX[b], projY[b]);
+          hasFrontEdges = true;
+        }
+      }
+      if (hasFrontEdges) {
+        frontCtx.globalAlpha = 0.34 * weaveWave;
+        frontCtx.strokeStyle = colors.frontWeaveEdge;
+        frontCtx.lineWidth = isDesktop ? 1.55 : 1.25;
+        frontCtx.stroke();
+      }
+
+      // Front Draw Call 2: Nearest vertex dots (projZ < -0.40)
+      const frontDotRadius = isDesktop ? 2.4 : 2.0;
+      frontCtx.beginPath();
+      let hasFrontDots = false;
+      for (let i = 0; i < VERTEX_COUNT; i += 1) {
+        if (projZ[i] < -0.4) {
+          const vx = projX[i];
+          const vy = projY[i];
+          frontCtx.moveTo(vx + frontDotRadius, vy);
+          frontCtx.arc(vx, vy, frontDotRadius, 0, TAU);
+          hasFrontDots = true;
+        }
+      }
+      if (hasFrontDots) {
+        frontCtx.globalAlpha = 0.52 * weaveWave;
+        frontCtx.fillStyle = colors.frontWeaveDot;
+        frontCtx.fill();
+      }
+      frontCtx.globalAlpha = 1;
+    }
   }
 
   resize();
@@ -606,6 +676,7 @@ export function initMorphStage3D(canvas: HTMLCanvasElement): MorphStageControlle
         document.removeEventListener('pointerleave', onPointerLeave);
       }
       ctx.clearRect(0, 0, width, height);
+      frontCtx?.clearRect(0, 0, width, height);
     },
   };
 }

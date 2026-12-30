@@ -277,6 +277,28 @@ html[data-motion="full"][data-contrast="normal"]
   background-color: color-mix(in srgb, var(--bg-subtle) 18%, transparent) !important;
 }
 
+/* Foreground 3D Weave Canvas (z-20 above <main>, below PipelineRail z-30 & Navbar z-40) */
+.global-3d-front {
+  display: block;
+  opacity: 0.78;
+}
+
+html[data-theme="light"] .global-3d-front {
+  opacity: 0.62;
+}
+
+html[data-motion="reduced"] .global-3d-front,
+html[data-motion="off"] .global-3d-front,
+html[data-contrast="high"] .global-3d-front {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .global-3d-front {
+    display: none !important;
+  }
+}
+
 /* Accent underline rule drawn left -> right on section headers */
 .section-accent-rule {
   background: linear-gradient(90deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 25%, transparent) 100%);

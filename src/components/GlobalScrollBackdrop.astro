@@ -1,7 +1,8 @@
 ---
 /**
- * Global Artistic 3D Scroll Stage + Minimalist Pointer Follower Ring.
- * - Mounted behind <main> (fixed inset-0 z-0 pointer-events-none).
+ * Global Artistic 3D Scroll Stage (Back Layer) + Minimalist Pointer Follower Ring.
+ * - Mounted behind <main> (fixed inset-0 z-0 pointer-events-none); paired with
+ *   the foreground weave canvas (`#global-3d-front`, z-20) in BaseLayout.astro.
  * - Canvas engine (`src/scripts/morphStage3d.ts`) is lazily loaded ONLY in
  *   `data-motion="full"` + `data-contrast!="high"` (0 KB in reduced/off/high-contrast).
  * - Preserves strict WCAG 2.2 AA foreground contrast via calibrated opacity.

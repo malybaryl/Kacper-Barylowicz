@@ -26,6 +26,15 @@ let initialized = false;
 let generation = 0;
 let activeCleanups: CleanupFn[] = [];
 
+// Persistent per-stage dwell time (ms), survives motion-mode switches cleanly
+const MAX_STAGE_DWELL_MS = 100_000;
+const stageDwellMs = new Map<string, number>();
+
+function formatStageDwell(ms: number): string {
+  const secs = Math.floor(ms / 1000);
+  return secs > 99 ? '99+' : `${secs}s`;
+}
+
 function resolveMotionMode(): MotionMode {
   const attr = document.documentElement.dataset.motion;
   if (attr === 'off' || attr === 'reduced' || attr === 'full') {
@@ -120,9 +129,10 @@ interface PipelineState {
 
 /**
  * Updates Desktop Pipeline Rail (`01 checkout` .. `08 deploy`) with mathematically synced
- * HTML/CSS passed (green) & running (gray) lines, plus Mobile/Tablet Navbar progress.
+ * HTML/CSS passed (green) & running (gray) lines, live per-section dwell timers,
+ * plus Mobile/Tablet Navbar progress.
  */
-function createPipelineUpdater(): {
+function createPipelineUpdater(cleanups: CleanupFn[]): {
   update: () => PipelineState;
   remeasure: () => void;
 } {
@@ -139,9 +149,22 @@ function createPipelineUpdater(): {
     document.querySelectorAll<HTMLAnchorElement>('[data-rail-stage]')
   );
   const railLinks = new Map<string, HTMLAnchorElement>();
+  const railDurations = new Map<string, HTMLElement>();
+  const lastRenderedDuration = new Map<string, string>();
+
   orderedRailLinks.forEach((link) => {
     const slug = link.dataset.railStage;
-    if (slug) railLinks.set(slug, link);
+    if (!slug) return;
+    railLinks.set(slug, link);
+    const durationEl = link.querySelector<HTMLElement>('[data-rail-duration]');
+    if (durationEl) {
+      railDurations.set(slug, durationEl);
+      const initialFormatted = formatStageDwell(stageDwellMs.get(slug) ?? 0);
+      if (durationEl.textContent !== initialFormatted) {
+        durationEl.textContent = initialFormatted;
+      }
+      lastRenderedDuration.set(slug, initialFormatted);
+    }
   });
 
   const progressBar = document.getElementById('pipeline-progress-bar');
@@ -149,6 +172,55 @@ function createPipelineUpdater(): {
   const mobileSuiteText = document.querySelector<HTMLElement>('[data-mobile-suite-text]');
   const suiteWord = mobileSuiteEl?.dataset.suiteWord ?? 'suites';
   const total = stageSections.length || 8;
+
+  // Live per-section dwell-time tracking (ticks only for currently running stage while tab visible)
+  let activeRunningSlug: string | null = null;
+  let lastTickTime = performance.now();
+
+  const syncDurationEl = (slug: string) => {
+    const el = railDurations.get(slug);
+    if (!el) return;
+    const formatted = formatStageDwell(stageDwellMs.get(slug) ?? 0);
+    if (lastRenderedDuration.get(slug) !== formatted) {
+      el.textContent = formatted;
+      lastRenderedDuration.set(slug, formatted);
+    }
+  };
+
+  const flushActiveDwell = (now = performance.now()) => {
+    if (!document.hidden && activeRunningSlug) {
+      const prev = stageDwellMs.get(activeRunningSlug) ?? 0;
+      if (prev < MAX_STAGE_DWELL_MS) {
+        const elapsed = Math.max(0, now - lastTickTime);
+        const next = Math.min(MAX_STAGE_DWELL_MS, prev + elapsed);
+        stageDwellMs.set(activeRunningSlug, next);
+        syncDurationEl(activeRunningSlug);
+      }
+    }
+    lastTickTime = now;
+  };
+
+  const dwellIntervalId = window.setInterval(() => {
+    if (!document.hidden) {
+      flushActiveDwell();
+    }
+  }, 500);
+
+  const onDwellVisibilityChange = () => {
+    if (document.hidden) {
+      flushActiveDwell();
+    } else {
+      lastTickTime = performance.now();
+    }
+  };
+
+  document.addEventListener('visibilitychange', onDwellVisibilityChange);
+
+  cleanups.push(() => {
+    flushActiveDwell();
+    window.clearInterval(dwellIntervalId);
+    document.removeEventListener('visibilitychange', onDwellVisibilityChange);
+  });
 
   // Cached exact vertical centers of each node circle relative to `railList`
   let nodeCenters: number[] = [];
@@ -216,6 +288,7 @@ function createPipelineUpdater(): {
     let passedCount = 0;
     let lastPassedIdx = -1;
     let runningIdx = -1;
+    let nextRunningSlug: string | null = null;
 
     stageSections.forEach((sec, idx) => {
       const slug = sec.dataset.pipelineStage ?? '';
@@ -239,6 +312,7 @@ function createPipelineUpdater(): {
         } else {
           state = 'running';
           runningIdx = idx;
+          nextRunningSlug = slug || null;
         }
       }
 
@@ -253,6 +327,12 @@ function createPipelineUpdater(): {
         }
       }
     });
+
+    if (nextRunningSlug !== activeRunningSlug) {
+      flushActiveDwell();
+      activeRunningSlug = nextRunningSlug;
+      lastTickTime = performance.now();
+    }
 
     const allPassed = passedCount >= total;
 
@@ -300,7 +380,7 @@ function createPipelineUpdater(): {
  * Passive scroll listener for Pipeline Rail + Mobile progress (used in reduced & off modes).
  */
 function setupPassivePipelineProgress(cleanups: CleanupFn[]): void {
-  const pipeline = createPipelineUpdater();
+  const pipeline = createPipelineUpdater(cleanups);
   let rafId = 0;
 
   const schedule = () => {
@@ -673,14 +753,16 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
   gsap.registerPlugin(ScrollTrigger);
 
-  // 0. Lazily boot the 60 fps 3D Morphing Canvas Stage (0 KB in reduced/off/high-contrast!)
+  // 0. Lazily boot the 60 fps 3D Morphing Canvas Stage + Foreground Weave Layer
+  //    (0 KB in reduced/off/high-contrast!)
   let morphStage: MorphStageController | null = null;
   const morphCanvas = document.querySelector<HTMLCanvasElement>('[data-morph-canvas]');
+  const morphFrontCanvas = document.querySelector<HTMLCanvasElement>('[data-morph-front-canvas]');
   if (morphCanvas && !isHighContrast()) {
     try {
       const { initMorphStage3D } = await import('./morphStage3d');
       if (myGen !== generation) return;
-      morphStage = initMorphStage3D(morphCanvas);
+      morphStage = initMorphStage3D(morphCanvas, morphFrontCanvas);
       cleanups.push(() => {
         morphStage?.destroy();
         morphStage = null;
@@ -758,7 +840,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
   // Deterministic GSAP context for full revert on motion switch
   const ctx = gsap.context(() => {
     // 2. Pipeline Rail, Mobile Suite Badge, 3D Morph Stage & Deploy Finale Sync
-    const pipeline = createPipelineUpdater();
+    const pipeline = createPipelineUpdater(cleanups);
     const deployFinale = document.querySelector<HTMLElement>('[data-deploy-finale]');
     let finaleTriggered = false;
 
@@ -1077,7 +1159,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     });
 
-    // 5. About (02 / install): YouTube Card Materialize out of thin air + Metric Count-Up
+    // 5. About (02 / install): Video-First Wide Showcase Materialize + Metric Count-Up
     const videoCard = document.querySelector<HTMLElement>('[data-video-materialize]');
     if (videoCard) {
       gsap.fromTo(
@@ -1089,7 +1171,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           opacity: 0.35,
         },
         {
-          clipPath: 'inset(0% 0% 0% 0% round 16px)',
+          clipPath: 'inset(0% 0% 0% 0% round 20px)',
           scale: 1,
           y: 0,
           opacity: 1,
@@ -1097,7 +1179,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           scrollTrigger: {
             trigger: videoCard,
             start: 'top 94%',
-            end: 'top 52%',
+            end: 'top 48%',
             scrub: 0.6,
           },
         }

@@ -4,7 +4,8 @@ import {
   CONTACT_SOCIALS,
   getContactCopy,
 } from '../../data/contact';
-import type { Locale } from '../../utils/paths';
+import { CV_PATHS } from '../../data/profile';
+import { withBase, type Locale } from '../../utils/paths';
 
 interface Props {
   locale: Locale;
@@ -21,210 +22,265 @@ const copy = getContactCopy(locale);
   class="relative border-t border-[var(--border)] bg-[var(--bg-subtle)]/30 py-16 sm:py-24"
 >
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <!-- Pipeline Finale Card -->
+    <!-- Cohesive macOS / Terminal Application Window -->
     <div
       data-deploy-finale
-      class="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 shadow-lg sm:p-10"
+      class="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] shadow-2xl"
     >
-      <!-- Header Row: Stage Badge + Pipeline Finale Status -->
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-6">
-        <span
-          class="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1 font-mono text-xs font-semibold text-[var(--accent)]"
-        >
-          <span class="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
-          {copy.stageBadge}
-        </span>
+      <!-- App Window Chrome Header -->
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)]/75 px-4 py-3.5 sm:px-6"
+      >
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5" aria-hidden="true">
+            <span class="h-2.5 w-2.5 rounded-full bg-rose-500/75"></span>
+            <span class="h-2.5 w-2.5 rounded-full bg-amber-400/75"></span>
+            <span class="h-2.5 w-2.5 rounded-full bg-emerald-400/80"></span>
+          </div>
+          <span class="font-mono text-xs font-semibold text-[var(--text-muted)]">
+            {copy.windowTitle}
+          </span>
+        </div>
 
         <span
-          class="inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-3.5 py-1 font-mono text-xs font-semibold text-[var(--accent)]"
+          class="inline-flex items-center gap-1.5 rounded-full border border-[var(--pipeline-passed)]/45 bg-[var(--pipeline-passed)]/12 px-3 py-1 font-mono text-[11px] font-bold text-emerald-800 dark:text-[var(--pipeline-passed)]"
         >
           <span aria-hidden="true">✓</span>
           <span>{copy.pipelineStatus}</span>
         </span>
       </div>
 
-      <!-- Heading & Location/Availability Metadata -->
-      <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-        <!-- Left Column: Intro + Direct Email Actions -->
-        <div class="space-y-6 lg:col-span-5">
-          <div class="space-y-3">
-            <h2 id="contact-heading" class="text-[var(--text)]">
-              {copy.heading}
-            </h2>
-            <span
-              data-section-rule
-              aria-hidden="true"
-              class="section-accent-rule block h-[2px] w-16 origin-left rounded-full"
-            ></span>
-            <p class="text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
-              {copy.subtitle}
-            </p>
+      <!-- Dual-Pane App Window Body -->
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+        <!-- Left Pane: Command Bar, Direct Email, CV Downloads & Metadata -->
+        <div
+          class="flex min-w-0 flex-col justify-between gap-6 border-b border-[var(--border)] p-6 sm:p-8 lg:col-span-6 lg:border-r lg:border-b-0 lg:p-10"
+        >
+          <div class="space-y-5">
+            <div class="space-y-3">
+              <span
+                class="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-xs font-semibold text-[var(--accent)]"
+              >
+                <span class="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
+                <span>{copy.stageBadge}</span>
+              </span>
+
+              <h2 id="contact-heading" class="text-[var(--text)]">
+                {copy.heading}
+              </h2>
+
+              <span
+                data-section-rule
+                aria-hidden="true"
+                class="section-accent-rule block h-[2px] w-16 origin-left rounded-full"
+              ></span>
+
+              <p class="max-w-xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+                {copy.subtitle}
+              </p>
+            </div>
+
+            <!-- Terminal Command Bar + Email Actions -->
+            <div
+              data-contact-card
+              class="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 sm:p-5"
+            >
+              <div
+                class="flex items-start gap-2 rounded-xl border border-[var(--border)]/80 bg-[var(--bg-elevated)]/80 px-3.5 py-2.5 font-mono text-xs sm:text-[13px]"
+              >
+                <span class="shrink-0 font-bold text-[var(--accent)]" aria-hidden="true">
+                  {copy.terminalPrompt}
+                </span>
+                <code class="min-w-0 break-all font-semibold text-[var(--text)]">
+                  {copy.terminalCommand}
+                </code>
+              </div>
+
+              <p class="mt-2.5 text-xs text-[var(--text-muted)]">
+                {copy.directEmailHint}
+              </p>
+
+              <div class="mt-4 flex flex-wrap gap-2.5">
+                <a
+                  href={`mailto:${CONTACT_EMAIL}`}
+                  class="touch-target inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-contrast)] transition-colors hover:bg-[var(--accent-hover)]"
+                >
+                  <svg
+                    class="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m22 2-7 20-4-9-9-4Z"></path>
+                    <path d="M22 2 11 13"></path>
+                  </svg>
+                  <span>{copy.sendEmailCta}</span>
+                </a>
+
+                <button
+                  type="button"
+                  data-copy-email-btn
+                  data-email={CONTACT_EMAIL}
+                  data-copied-text={copy.copiedToast}
+                  data-error-text={copy.copyErrorToast}
+                  class="touch-target inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                  <svg
+                    class="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                  </svg>
+                  <span>{copy.copyEmailCta}</span>
+                </button>
+              </div>
+
+              <!-- Accessible Copy Feedback Toast -->
+              <div
+                id="copy-email-toast"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                class="mt-2.5 min-h-[1.25rem] font-mono text-xs font-semibold text-[var(--accent)] opacity-0 transition-opacity duration-200"
+              ></div>
+            </div>
+
+            <!-- Dedicated CV Download Row -->
+            <div class="space-y-2">
+              <p class="font-mono text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                {copy.cvHeading}
+              </p>
+              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <a
+                  href={withBase(CV_PATHS.pl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={copy.downloadCvPlAria}
+                  class="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                  <svg
+                    class="h-4 w-4 shrink-0 text-[var(--accent)]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" x2="12" y1="15" y2="3"></line>
+                  </svg>
+                  <span>{copy.downloadCvPl}</span>
+                </a>
+
+                <a
+                  href={withBase(CV_PATHS.en)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={copy.downloadCvEnAria}
+                  class="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                  <svg
+                    class="h-4 w-4 shrink-0 text-[var(--accent)]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" x2="12" y1="15" y2="3"></line>
+                  </svg>
+                  <span>{copy.downloadCvEn}</span>
+                </a>
+              </div>
+            </div>
           </div>
 
-          <!-- Direct Email Action Card -->
-          <div
-            data-contact-card
-            class="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-5"
-          >
+          <!-- Clean Location & Remote Metadata -->
+          <dl class="grid grid-cols-1 gap-3 border-t border-[var(--border)]/80 pt-5 sm:grid-cols-2">
             <div class="flex items-center gap-2.5">
-              <span
-                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)]/15 text-[var(--accent)]"
+              <svg
+                class="h-4 w-4 shrink-0 text-[var(--accent)]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <svg
-                  class="h-5 w-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <rect width="20" height="16" x="2" y="4" rx="2"></rect>
-                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-                </svg>
-              </span>
-              <h3 class="text-sm font-bold text-[var(--text)]">
-                {copy.directEmailHeading}
-              </h3>
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <div class="min-w-0">
+                <dt class="font-mono text-[10px] tracking-wider text-[var(--text-muted)] uppercase">
+                  {copy.locationLabel}
+                </dt>
+                <dd class="text-sm font-semibold text-[var(--text)]">{copy.locationValue}</dd>
+              </div>
             </div>
 
-            <p class="mt-3 break-all font-mono text-sm font-semibold text-[var(--accent)] sm:text-base">
-              {CONTACT_EMAIL}
-            </p>
-
-            <p class="mt-1.5 text-xs text-[var(--text-muted)]">
-              {copy.directEmailHint}
-            </p>
-
-            <div class="mt-4 flex flex-wrap gap-3">
-              <a
-                href={`mailto:${CONTACT_EMAIL}`}
-                class="touch-target inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--accent-contrast)] transition-colors hover:bg-[var(--accent-hover)]"
+            <div class="flex items-center gap-2.5">
+              <svg
+                class="h-4 w-4 shrink-0 text-[var(--accent)]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
               >
-                <svg
-                  class="h-4 w-4 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m22 2-7 20-4-9-9-4Z"></path>
-                  <path d="M22 2 11 13"></path>
-                </svg>
-                <span>{copy.sendEmailCta}</span>
-              </a>
-
-              <button
-                type="button"
-                data-copy-email-btn
-                data-email={CONTACT_EMAIL}
-                data-copied-text={copy.copiedToast}
-                data-error-text={copy.copyErrorToast}
-                class="touch-target inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
-              >
-                <svg
-                  class="h-4 w-4 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
-                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
-                </svg>
-                <span>{copy.copyEmailCta}</span>
-              </button>
-            </div>
-
-            <!-- Accessible Copy Feedback Toast -->
-            <div
-              id="copy-email-toast"
-              role="status"
-              aria-live="polite"
-              aria-atomic="true"
-              class="mt-3 min-h-[1.5rem] font-mono text-xs font-semibold text-[var(--accent)] opacity-0 transition-opacity duration-200"
-            ></div>
-          </div>
-
-          <!-- Location & Availability Pills -->
-          <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div class="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
-              <dt class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                {copy.locationLabel}
-              </dt>
-              <dd class="mt-1 flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
-                <svg
-                  class="h-4 w-4 shrink-0 text-[var(--accent)]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
-                  <circle cx="12" cy="10" r="3"></circle>
-                </svg>
-                <span>{copy.locationValue}</span>
-              </dd>
-            </div>
-
-            <div class="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
-              <dt class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                {copy.availabilityLabel}
-              </dt>
-              <dd class="mt-1 flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
-                <svg
-                  class="h-4 w-4 shrink-0 text-[var(--accent)]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <path d="M2 12h20"></path>
-                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                </svg>
-                <span>{copy.availabilityValue}</span>
-              </dd>
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M2 12h20"></path>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <div class="min-w-0">
+                <dt class="font-mono text-[10px] tracking-wider text-[var(--text-muted)] uppercase">
+                  {copy.availabilityLabel}
+                </dt>
+                <dd class="text-sm font-semibold text-[var(--text)]">{copy.availabilityValue}</dd>
+              </div>
             </div>
           </dl>
         </div>
 
-        <!-- Right Column: Social Profiles Grid -->
-        <div class="lg:col-span-7">
-          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <!-- Right Pane: Clean Single-Column App Action List of Profiles -->
+        <div class="flex min-w-0 flex-col bg-[var(--bg)]/45 p-6 sm:p-8 lg:col-span-6 lg:p-10">
+          <h3 class="font-mono text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">
             {copy.socialsHeading}
           </h3>
 
-          <ul class="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <ul class="mt-4 flex flex-1 flex-col justify-between gap-2.5">
             {
-              CONTACT_SOCIALS.map((social, index) => (
-                <li
-                  class={
-                    index === CONTACT_SOCIALS.length - 1 ? 'sm:col-span-2' : undefined
-                  }
-                >
+              CONTACT_SOCIALS.map((social) => (
+                <li>
                   <a
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-contact-card
-                    class="group touch-target flex h-full items-start gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 transition-colors duration-200 hover:border-[var(--accent)]"
+                    class="group touch-target flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3.5 transition-colors duration-200 hover:border-[var(--accent)]"
                   >
                     <span
-                      class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] transition-colors group-hover:border-[var(--accent)] group-hover:text-[var(--accent)]"
+                      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] transition-colors group-hover:border-[var(--accent)] group-hover:text-[var(--accent)]"
                       aria-hidden="true"
                     >
                       {social.id === 'linkedin' && (
@@ -243,7 +299,15 @@ const copy = getContactCopy(locale);
                         </svg>
                       )}
                       {social.id === 'itchio' && (
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg
+                          class="h-5 w-5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
                           <line x1="6" x2="10" y1="11" y2="11" />
                           <line x1="8" x2="8" y1="9" y2="13" />
                           <line x1="15" x2="15.01" y1="12" y2="12" />
@@ -259,34 +323,33 @@ const copy = getContactCopy(locale);
                     </span>
 
                     <div class="min-w-0 flex-1">
-                      <div class="flex items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <span class="text-sm font-bold text-[var(--text)] transition-colors group-hover:text-[var(--accent)]">
                           {social.name}
                         </span>
-                        <svg
-                          class="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M7 17 17 7"></path>
-                          <path d="M7 7h10v10"></path>
-                        </svg>
+                        <span class="truncate font-mono text-xs text-[var(--accent)]">
+                          {social.handle}
+                        </span>
                       </div>
-
-                      <p class="mt-0.5 truncate font-mono text-xs text-[var(--accent)]">
-                        {social.handle}
-                      </p>
-
-                      <p class="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                      <p class="mt-0.5 truncate text-xs text-[var(--text-muted)]">
                         {social.description[locale]}
                       </p>
                       <span class="sr-only">{copy.openExternalSrOnly}</span>
                     </div>
+
+                    <svg
+                      class="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M7 17 17 7"></path>
+                      <path d="M7 7h10v10"></path>
+                    </svg>
                   </a>
                 </li>
               ))

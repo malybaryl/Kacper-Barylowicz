@@ -4,7 +4,13 @@ export interface ArticleItem {
   linkedinUrl?: string;
   publisher: string;
   cover: string;
+  coverLight: string;
+  publishedDate: string;
   coverAlt: {
+    pl: string;
+    en: string;
+  };
+  coverLightAlt?: {
     pl: string;
     en: string;
   };
@@ -33,6 +39,8 @@ export const ARTICLES: readonly ArticleItem[] = [
     url: 'https://devesol.pl/atak-ddos-i-skanowanie-portow-jak-realnie-zabezpieczyc-swoj-serwer-vps/',
     publisher: 'Devesol Blog',
     cover: '/img/articles/vps-security.webp',
+    coverLight: '/img/articles/vps-security-light.webp',
+    publishedDate: '2026-07-11',
     coverAlt: {
       pl: 'Minimalistyczna ilustracja wielowarstwowej zapory sieciowej blokującej ruch i chroniącej serwer VPS',
       en: 'Minimalist illustration of layered firewall shields deflecting traffic to protect a Linux VPS server',
@@ -61,6 +69,8 @@ export const ARTICLES: readonly ArticleItem[] = [
     linkedinUrl: 'https://lnkd.in/p/duBdzUqz',
     publisher: 'Devesol Blog',
     cover: '/img/articles/self-hosted-updates.webp',
+    coverLight: '/img/articles/self-hosted-updates-light.webp',
+    publishedDate: '2026-06-06',
     coverAlt: {
       pl: 'Ilustracja modułowych kontenerów serwerowych symbolizujących utrzymanie i aktualizacje narzędzi self-hosted',
       en: 'Illustration of stacked modular server nodes representing self-hosted stack maintenance and updates',
@@ -88,9 +98,15 @@ export const ARTICLES: readonly ArticleItem[] = [
     url: 'https://devesol.pl/chatbot-dla-firmy-co-to-jest-jak-dziala-i-co-siedzi-w-jego-srodku/',
     publisher: 'Devesol Blog',
     cover: '/img/articles/business-ai-chatbot.webp',
+    coverLight: '/img/articles/business-ai-chatbot-light.webp',
+    publishedDate: '2026-05-10',
     coverAlt: {
       pl: 'Ilustracja szmaragdowego rdzenia modelu AI połączonego ze szklaną wstęgą przepływu danych i wiedzy RAG',
       en: 'Illustration of an emerald AI core surrounded by a glass data ribbon representing RAG and workflow orchestration',
+    },
+    coverLightAlt: {
+      pl: 'Ilustracja niebieskiego rdzenia modelu AI otoczonego szklaną wstęgą przepływu danych i wiedzy RAG',
+      en: 'Illustration of a blue AI core surrounded by a glass data ribbon representing RAG and workflow orchestration',
     },
     topic: {
       pl: 'AI & Automatyzacja',
@@ -116,9 +132,15 @@ export const ARTICLES: readonly ArticleItem[] = [
     linkedinUrl: 'https://lnkd.in/p/dzKtW9q7',
     publisher: 'Devesol Blog',
     cover: '/img/articles/ai-fallback-systems.webp',
+    coverLight: '/img/articles/ai-fallback-systems-light.webp',
+    publishedDate: '2026-05-02',
     coverAlt: {
       pl: 'Minimalistyczna ilustracja pryzmatu przekierowującego szmaragdową wiązkę z przeciążonego modelu AI na zapasowe węzły w architekturze fallback',
       en: 'Minimalist illustration of a glass prism rerouting an emerald beam from a dimmed primary AI node to backup cores in a fallback architecture',
+    },
+    coverLightAlt: {
+      pl: 'Minimalistyczna ilustracja szklanego pryzmatu przekierowującego niebieską wiązkę z wygaszonego głównego węzła AI na zapasowe węzły w architekturze fallback',
+      en: 'Minimalist illustration of a glass prism rerouting a blue beam from a dimmed primary AI node to backup cores in a fallback architecture',
     },
     topic: {
       pl: 'AI & Niezawodność',

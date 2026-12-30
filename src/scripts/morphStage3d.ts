@@ -19,11 +19,13 @@
  *   getBoundingClientRect() in render(), pauses completely when document.hidden.
  */
 
+export type PortalMode = 'prism' | 'split' | 'scan' | 'ripple' | 'finale';
+
 export interface MorphStageController {
   setScrollState: (progress: number, velocity: number, allPassed: boolean) => void;
   refreshTargets: () => void;
   getArtifactOrigin: () => { x: number; y: number };
-  triggerSectionPortal: (targetEl: HTMLElement) => void;
+  triggerSectionPortal: (targetEl: HTMLElement, mode?: PortalMode) => void;
   destroy: () => void;
 }
 
@@ -76,6 +78,7 @@ interface ActiveTargetSlot {
 
 interface PortalSlot {
   active: boolean;
+  mode: PortalMode;
   phase: number;
   docLeft: number;
   docTop: number;
@@ -83,6 +86,7 @@ interface PortalSlot {
   height: number;
   radius: number;
   isVideoExclude: boolean;
+  scanHorizontal: boolean;
   ringTiltX: number;
   ringTiltZ: number;
   spinOffset: number;
@@ -990,6 +994,7 @@ export function initMorphStage3D(
   const portalSlots: [PortalSlot, PortalSlot] = [
     {
       active: false,
+      mode: 'prism',
       phase: 0,
       docLeft: 0,
       docTop: 0,
@@ -997,12 +1002,14 @@ export function initMorphStage3D(
       height: 0,
       radius: 16,
       isVideoExclude: false,
+      scanHorizontal: false,
       ringTiltX: 0.62,
       ringTiltZ: 0.34,
       spinOffset: 0,
     },
     {
       active: false,
+      mode: 'prism',
       phase: 0,
       docLeft: 0,
       docTop: 0,
@@ -1010,6 +1017,7 @@ export function initMorphStage3D(
       height: 0,
       radius: 16,
       isVideoExclude: false,
+      scanHorizontal: false,
       ringTiltX: 0.78,
       ringTiltZ: -0.34,
       spinOffset: 0,
@@ -2099,19 +2107,606 @@ export function initMorphStage3D(
     }
   }
 
+  function traceCornerRegistrationMarks(
+    targetCtx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    arm: number
+  ): void {
+    // Top-left
+    targetCtx.moveTo(x, y + arm);
+    targetCtx.lineTo(x, y);
+    targetCtx.lineTo(x + arm, y);
+    // Top-right
+    targetCtx.moveTo(x + w - arm, y);
+    targetCtx.lineTo(x + w, y);
+    targetCtx.lineTo(x + w, y + arm);
+    // Bottom-right
+    targetCtx.moveTo(x + w, y + h - arm);
+    targetCtx.lineTo(x + w, y + h);
+    targetCtx.lineTo(x + w - arm, y + h);
+    // Bottom-left
+    targetCtx.moveTo(x + arm, y + h);
+    targetCtx.lineTo(x, y + h);
+    targetCtx.lineTo(x, y + h - arm);
+  }
+
+  function drawPrismPortal(
+    slot: PortalSlot,
+    ox: number,
+    oy: number,
+    vx: number,
+    vy: number,
+    targetW: number,
+    targetH: number,
+    targetR: number,
+    fade: number,
+    isDesktop: boolean
+  ): void {
+    const phase = slot.phase;
+    const ringSides = isDesktop ? 8 : 6;
+    const startSize = isDesktop ? 38 : 28;
+    const rayReach = smoothstep(Math.min(1, phase / 0.28));
+    const rayTail = smoothstep(Math.max(0, (phase - 0.36) / 0.64)) * 0.46;
+    const targetCx = vx + targetW * 0.5;
+    const targetCy = vy + targetH * 0.5;
+    const rotSign = slot.ringTiltZ >= 0 ? 1 : -1;
+
+    const cornerIn = Math.min(targetR * 0.3, 10);
+    anchorX[0] = vx + cornerIn;
+    anchorY[0] = vy + cornerIn;
+    anchorX[1] = vx + targetW - cornerIn;
+    anchorY[1] = vy + cornerIn;
+    anchorX[2] = vx + targetW - cornerIn;
+    anchorY[2] = vy + targetH - cornerIn;
+    anchorX[3] = vx + cornerIn;
+    anchorY[3] = vy + targetH - cornerIn;
+
+    // Batched Draw Call 1 (backCtx z-0): 4 energy projection beams + 2 trailing 3D prism frames
+    ctx!.beginPath();
+    for (let c = 0; c < 4; c += 1) {
+      const dx = anchorX[c] - ox;
+      const dy = anchorY[c] - oy;
+      ctx!.moveTo(ox + dx * rayTail, oy + dy * rayTail);
+      ctx!.lineTo(ox + dx * rayReach, oy + dy * rayReach);
+    }
+
+    for (let f = 1; f <= 2; f += 1) {
+      const fRaw = clamp((phase - f * 0.085) / 0.58, 0, 1);
+      if (fRaw <= 0.01) continue;
+      const fMorph = 1 - Math.pow(1 - fRaw, 3);
+      const fCx = ox + (targetCx - ox) * fMorph;
+      const fCy = oy + (targetCy - oy) * fMorph;
+      const fW = startSize + (targetW - startSize) * fMorph;
+      const fH = startSize + (targetH - startSize) * fMorph;
+      const fR = 4 + (targetR - 4) * fMorph;
+      const fRot = (1 - fMorph) * (0.46 + f * 0.16) * rotSign;
+      traceMorphPrismFrame(ctx!, fCx, fCy, fW, fH, fR, fRot);
+    }
+
+    ctx!.globalAlpha = (isLightTheme ? 0.52 : 0.66) * fade;
+    ctx!.strokeStyle = colors.ribbonPrimary;
+    ctx!.lineWidth = isDesktop ? 1.55 : 1.2;
+    ctx!.stroke();
+    ctx!.globalAlpha = 1;
+
+    // Batched Draw Call 2 (frontCtx z-20, strictly inside evenodd video cutout)
+    if (frontCtx) {
+      const coreTip = Math.min(rayReach, 0.38);
+      const coreTail = rayTail * 0.55;
+      const ringEase = 1 - Math.pow(1 - phase, 3);
+      const ringRadius = lastArtRadius * (0.25 + ringEase * 1.55);
+      const ringSpin = slot.spinOffset + phase * 1.1;
+
+      const leadRaw = clamp(phase / 0.56, 0, 1);
+      const leadMorph = 1 - Math.pow(1 - leadRaw, 3);
+      const leadCx = ox + (targetCx - ox) * leadMorph;
+      const leadCy = oy + (targetCy - oy) * leadMorph;
+      const leadW = startSize + (targetW - startSize) * leadMorph;
+      const leadH = startSize + (targetH - startSize) * leadMorph;
+      const leadR = 4 + (targetR - 4) * leadMorph;
+      const leadRot = (1 - leadMorph) * 0.52 * rotSign;
+
+      frontCtx.beginPath();
+      if (coreTip > coreTail) {
+        for (let c = 0; c < 4; c += 1) {
+          const dx = anchorX[c] - ox;
+          const dy = anchorY[c] - oy;
+          frontCtx.moveTo(ox + dx * coreTail, oy + dy * coreTail);
+          frontCtx.lineTo(ox + dx * coreTip, oy + dy * coreTip);
+        }
+      }
+
+      traceMorphPrismFrame(frontCtx, leadCx, leadCy, leadW, leadH, leadR, leadRot);
+
+      traceFacetedPortalRing(
+        frontCtx,
+        ox,
+        oy,
+        ringRadius,
+        ringSides,
+        ringSpin,
+        slot.ringTiltX,
+        slot.ringTiltZ
+      );
+      if (isDesktop) {
+        traceFacetedPortalRing(
+          frontCtx,
+          ox,
+          oy,
+          ringRadius * 0.74,
+          ringSides,
+          -ringSpin * 0.85,
+          slot.ringTiltX * 0.8,
+          -slot.ringTiltZ
+        );
+      }
+
+      frontCtx.globalAlpha = (isLightTheme ? 0.76 : 0.9) * fade;
+      frontCtx.strokeStyle = colors.artifactGyroFront;
+      frontCtx.lineWidth = isDesktop ? 1.85 : 1.4;
+      frontCtx.stroke();
+      frontCtx.globalAlpha = 1;
+    }
+  }
+
   /**
-   * Renders active 3D Morph-to-Div Portals inside the main RAF loop (zero GC, zero rgba()):
-   *   1. backCtx (z-0): 4 energy projection beams + 2 trailing concentric 3D prism frames
-   *      expanding from the artifact core into the emerging div outline (1 batched stroke).
-   *   2. frontCtx (z-20, strictly inside evenodd video cutout): leading expanding 3D prism
-   *      wireframe shell locking onto exact target outline + near-core beams + expanding
-   *      faceted portal shockwave ring (1 batched stroke).
+   * 'split' mode (Skills 4-way Mitosis):
+   * 4 diverging wireframe sub-prisms erupt symmetrically from the artifact/grid center
+   * outward toward the 4 quadrants (tl, tr, bl, br) of the Skills grid.
+   */
+  function drawSplitPortal(
+    slot: PortalSlot,
+    ox: number,
+    oy: number,
+    vx: number,
+    vy: number,
+    targetW: number,
+    targetH: number,
+    targetR: number,
+    fade: number,
+    isDesktop: boolean
+  ): void {
+    const phase = slot.phase;
+    const startSize = isDesktop ? 32 : 22;
+    const targetCx = vx + targetW * 0.5;
+    const targetCy = vy + targetH * 0.5;
+
+    const gapX = Math.min(24, targetW * 0.04);
+    const gapY = Math.min(24, targetH * 0.04);
+    const qW = Math.max(24, (targetW - gapX) * 0.5);
+    const qH = Math.max(24, (targetH - gapY) * 0.5);
+    const qR = Math.min(targetR, 16);
+
+    // 4 quadrant target centers (tl, tr, bl, br) stored in pre-allocated anchorX/anchorY
+    anchorX[0] = vx + qW * 0.5;
+    anchorY[0] = vy + qH * 0.5;
+    anchorX[1] = vx + targetW - qW * 0.5;
+    anchorY[1] = vy + qH * 0.5;
+    anchorX[2] = vx + qW * 0.5;
+    anchorY[2] = vy + targetH - qH * 0.5;
+    anchorX[3] = vx + targetW - qW * 0.5;
+    anchorY[3] = vy + targetH - qH * 0.5;
+
+    const splitRaw = clamp(phase / 0.62, 0, 1);
+    const splitEase = 1 - Math.pow(1 - splitRaw, 3);
+    const trailRaw = clamp((phase - 0.1) / 0.58, 0, 1);
+    const trailEase = 1 - Math.pow(1 - trailRaw, 3);
+
+    const seedBlend = smoothstep(clamp(phase / 0.24, 0, 1));
+    const seedX = ox + (targetCx - ox) * seedBlend;
+    const seedY = oy + (targetCy - oy) * seedBlend;
+
+    const rayReach = smoothstep(clamp(phase / 0.34, 0, 1));
+    const rayTail = smoothstep(clamp((phase - 0.34) / 0.66, 0, 1)) * 0.5;
+
+    // Batched Draw Call 1 (backCtx z-0): artifact conduit + 4 fission vectors + 4 trailing sub-prisms
+    ctx!.beginPath();
+    const cdx = targetCx - ox;
+    const cdy = targetCy - oy;
+    ctx!.moveTo(ox + cdx * rayTail, oy + cdy * rayTail);
+    ctx!.lineTo(ox + cdx * rayReach, oy + cdy * rayReach);
+
+    for (let q = 0; q < 4; q += 1) {
+      const qdx = anchorX[q] - targetCx;
+      const qdy = anchorY[q] - targetCy;
+      ctx!.moveTo(targetCx + qdx * rayTail * 0.7, targetCy + qdy * rayTail * 0.7);
+      ctx!.lineTo(targetCx + qdx * rayReach, targetCy + qdy * rayReach);
+
+      if (trailRaw > 0.01) {
+        const tCx = seedX + (anchorX[q] - seedX) * trailEase;
+        const tCy = seedY + (anchorY[q] - seedY) * trailEase;
+        const tW = startSize + (qW - startSize) * trailEase;
+        const tH = startSize + (qH - startSize) * trailEase;
+        const tR = 4 + (qR - 4) * trailEase;
+        const qSign = q === 0 || q === 3 ? 1 : -1;
+        const tRot = (1 - trailEase) * 0.54 * qSign;
+        traceMorphPrismFrame(ctx!, tCx, tCy, tW, tH, tR, tRot);
+      }
+    }
+
+    ctx!.globalAlpha = (isLightTheme ? 0.5 : 0.64) * fade;
+    ctx!.strokeStyle = colors.ribbonPrimary;
+    ctx!.lineWidth = isDesktop ? 1.5 : 1.15;
+    ctx!.stroke();
+    ctx!.globalAlpha = 1;
+
+    // Batched Draw Call 2 (frontCtx z-20, strictly inside evenodd video cutout):
+    // 4 leading diverging wireframe sub-prisms + center mitosis fission ring
+    if (frontCtx) {
+      const ringEase = 1 - Math.pow(1 - phase, 3);
+      const ringR = Math.min(targetW, targetH) * (0.09 + ringEase * 0.28);
+
+      frontCtx.beginPath();
+      for (let q = 0; q < 4; q += 1) {
+        const lCx = seedX + (anchorX[q] - seedX) * splitEase;
+        const lCy = seedY + (anchorY[q] - seedY) * splitEase;
+        const lW = startSize + (qW - startSize) * splitEase;
+        const lH = startSize + (qH - startSize) * splitEase;
+        const lR = 4 + (qR - 4) * splitEase;
+        const qSign = q === 0 || q === 3 ? 1 : -1;
+        const lRot = (1 - splitEase) * 0.44 * qSign;
+        traceMorphPrismFrame(frontCtx, lCx, lCy, lW, lH, lR, lRot);
+      }
+
+      traceFacetedPortalRing(
+        frontCtx,
+        targetCx,
+        targetCy,
+        ringR,
+        isDesktop ? 8 : 6,
+        slot.spinOffset + phase * 1.3,
+        slot.ringTiltX,
+        slot.ringTiltZ
+      );
+
+      // Center seam split cross
+      const crossSpan = Math.min(28, ringR * 0.55) * (1 - phase * 0.5);
+      frontCtx.moveTo(targetCx - crossSpan, targetCy);
+      frontCtx.lineTo(targetCx + crossSpan, targetCy);
+      frontCtx.moveTo(targetCx, targetCy - crossSpan);
+      frontCtx.lineTo(targetCx, targetCy + crossSpan);
+
+      frontCtx.globalAlpha = (isLightTheme ? 0.74 : 0.88) * fade;
+      frontCtx.strokeStyle = colors.artifactGyroFront;
+      frontCtx.lineWidth = isDesktop ? 1.8 : 1.35;
+      frontCtx.stroke();
+      frontCtx.globalAlpha = 1;
+    }
+  }
+
+  /**
+   * 'scan' mode (About Console / Portfolio Evolution):
+   * Holographic blueprint scanline bar + flanking calibration ticks sweeping smoothly
+   * top-to-bottom on tall containers or left-to-right on wide grids.
+   */
+  function drawScanPortal(
+    slot: PortalSlot,
+    ox: number,
+    oy: number,
+    vx: number,
+    vy: number,
+    targetW: number,
+    targetH: number,
+    targetR: number,
+    fade: number,
+    isDesktop: boolean
+  ): void {
+    const phase = slot.phase;
+    const scanEase = smoothstep(clamp(phase / 0.84, 0, 1));
+    const tickLen = isDesktop ? 10 : 6;
+    const cornerArm = Math.min(22, targetW * 0.08, targetH * 0.14);
+    const horizontal = slot.scanHorizontal;
+
+    // Batched Draw Call 1 (backCtx z-0): blueprint outline + flanking calibration ticks + beam guides
+    ctx!.beginPath();
+    roundedRectPath(ctx!, vx, vy, targetW, targetH, targetR);
+
+    const tickCount = isDesktop ? 6 : 4;
+    if (horizontal) {
+      const scanX = vx + targetW * scanEase;
+      for (let t = 0; t <= tickCount; t += 1) {
+        const tx = vx + (targetW * t) / tickCount;
+        ctx!.moveTo(tx, vy - tickLen);
+        ctx!.lineTo(tx, vy - 2);
+        ctx!.moveTo(tx, vy + targetH + 2);
+        ctx!.lineTo(tx, vy + targetH + tickLen);
+      }
+      ctx!.moveTo(ox, oy);
+      ctx!.lineTo(scanX, vy);
+      ctx!.moveTo(ox, oy);
+      ctx!.lineTo(scanX, vy + targetH);
+    } else {
+      const scanY = vy + targetH * scanEase;
+      for (let t = 0; t <= tickCount; t += 1) {
+        const ty = vy + (targetH * t) / tickCount;
+        ctx!.moveTo(vx - tickLen, ty);
+        ctx!.lineTo(vx - 2, ty);
+        ctx!.moveTo(vx + targetW + 2, ty);
+        ctx!.lineTo(vx + targetW + tickLen, ty);
+      }
+      ctx!.moveTo(ox, oy);
+      ctx!.lineTo(vx, scanY);
+      ctx!.moveTo(ox, oy);
+      ctx!.lineTo(vx + targetW, scanY);
+    }
+
+    ctx!.globalAlpha = (isLightTheme ? 0.46 : 0.6) * fade;
+    ctx!.strokeStyle = colors.ribbonPrimary;
+    ctx!.lineWidth = isDesktop ? 1.4 : 1.1;
+    ctx!.stroke();
+    ctx!.globalAlpha = 1;
+
+    // Batched Draw Call 2 (frontCtx z-20, strictly inside evenodd video cutout):
+    // Holographic scanline bar + echo line + sliding calipers + corner registration marks
+    if (frontCtx) {
+      frontCtx.beginPath();
+      const caliperHalf = isDesktop ? 7 : 5;
+
+      if (horizontal) {
+        const scanX = vx + targetW * scanEase;
+        const echoX = Math.max(vx, scanX - 7);
+        frontCtx.moveTo(scanX, vy - tickLen);
+        frontCtx.lineTo(scanX, vy + targetH + tickLen);
+        if (scanX - vx > 8) {
+          frontCtx.moveTo(echoX, vy + 4);
+          frontCtx.lineTo(echoX, vy + targetH - 4);
+        }
+        // Top & bottom sliding calibration calipers
+        frontCtx.moveTo(scanX - caliperHalf, vy - tickLen - 3);
+        frontCtx.lineTo(scanX + caliperHalf, vy - tickLen - 3);
+        frontCtx.moveTo(scanX - caliperHalf, vy + targetH + tickLen + 3);
+        frontCtx.lineTo(scanX + caliperHalf, vy + targetH + tickLen + 3);
+      } else {
+        const scanY = vy + targetH * scanEase;
+        const echoY = Math.max(vy, scanY - 7);
+        frontCtx.moveTo(vx - tickLen, scanY);
+        frontCtx.lineTo(vx + targetW + tickLen, scanY);
+        if (scanY - vy > 8) {
+          frontCtx.moveTo(vx + 4, echoY);
+          frontCtx.lineTo(vx + targetW - 4, echoY);
+        }
+        // Left & right sliding calibration calipers
+        frontCtx.moveTo(vx - tickLen - 3, scanY - caliperHalf);
+        frontCtx.lineTo(vx - tickLen - 3, scanY + caliperHalf);
+        frontCtx.moveTo(vx + targetW + tickLen + 3, scanY - caliperHalf);
+        frontCtx.lineTo(vx + targetW + tickLen + 3, scanY + caliperHalf);
+      }
+
+      traceCornerRegistrationMarks(frontCtx, vx - 3, vy - 3, targetW + 6, targetH + 6, cornerArm);
+
+      frontCtx.globalAlpha = (isLightTheme ? 0.78 : 0.92) * fade;
+      frontCtx.strokeStyle = colors.artifactGyroFront;
+      frontCtx.lineWidth = isDesktop ? 2.0 : 1.5;
+      frontCtx.stroke();
+      frontCtx.globalAlpha = 1;
+    }
+  }
+
+  /**
+   * 'ripple' mode (Experience Timeline Nodes):
+   * Concentric circular 3D shockwave rings + spine-locking vector ray firing from
+   * the left timeline spine as each experience card swings open on its left hinge.
+   */
+  function drawRipplePortal(
+    slot: PortalSlot,
+    ox: number,
+    oy: number,
+    vx: number,
+    vy: number,
+    targetW: number,
+    targetH: number,
+    targetR: number,
+    fade: number,
+    isDesktop: boolean
+  ): void {
+    const phase = slot.phase;
+    const rippleEase = 1 - Math.pow(1 - phase, 3);
+    const rayReach = smoothstep(clamp(phase / 0.3, 0, 1));
+    const rayTail = smoothstep(clamp((phase - 0.36) / 0.64, 0, 1)) * 0.55;
+
+    const hingeX = vx - (isDesktop ? 22 : 14);
+    const hingeY = vy + Math.min(34, targetH * 0.24);
+    const maxRingR = isDesktop ? 132 : 82;
+    const spineReach = smoothstep(clamp(phase / 0.54, 0, 1));
+
+    // Batched Draw Call 1 (backCtx z-0): spine-locking vector ray + spine surge + outer shockwave ring
+    ctx!.beginPath();
+    const dx = hingeX - ox;
+    const dy = hingeY - oy;
+    ctx!.moveTo(ox + dx * rayTail, oy + dy * rayTail);
+    ctx!.lineTo(ox + dx * rayReach, oy + dy * rayReach);
+
+    // Vertical spine surge along left timeline axis
+    ctx!.moveTo(hingeX, vy);
+    ctx!.lineTo(hingeX, vy + targetH * spineReach);
+
+    // Outer circular shockwave ring centered on the timeline node
+    const outerR = 14 + rippleEase * maxRingR;
+    ctx!.moveTo(hingeX + outerR, hingeY);
+    ctx!.arc(hingeX, hingeY, outerR, 0, TAU);
+
+    ctx!.globalAlpha = (isLightTheme ? 0.5 : 0.66) * fade;
+    ctx!.strokeStyle = colors.ribbonPrimary;
+    ctx!.lineWidth = isDesktop ? 1.55 : 1.2;
+    ctx!.stroke();
+    ctx!.globalAlpha = 1;
+
+    // Batched Draw Call 2 (frontCtx z-20, strictly inside evenodd video cutout):
+    // 2 concentric 3D shockwave rings + left hinge lock bar + node crosshair
+    if (frontCtx) {
+      const sides = isDesktop ? 14 : 10;
+      const midR = 10 + rippleEase * maxRingR * 0.82;
+      const innerR = 7 + rippleEase * maxRingR * 0.48;
+      const armReach = Math.min(targetW * 0.34, isDesktop ? 140 : 84) * rippleEase;
+
+      frontCtx.beginPath();
+      traceFacetedPortalRing(
+        frontCtx,
+        hingeX,
+        hingeY,
+        midR,
+        sides,
+        slot.spinOffset + phase * 0.9,
+        0.54,
+        0.24
+      );
+      traceFacetedPortalRing(
+        frontCtx,
+        hingeX,
+        hingeY,
+        innerR,
+        sides,
+        -slot.spinOffset - phase * 1.2,
+        0.72,
+        -0.32
+      );
+
+      // Left hinge lock seam + sweeping top/bottom door rails
+      const safeR = Math.min(targetR, 14);
+      frontCtx.moveTo(vx + armReach, vy);
+      frontCtx.lineTo(vx + safeR, vy);
+      frontCtx.lineTo(vx, vy + safeR);
+      frontCtx.lineTo(vx, vy + targetH - safeR);
+      frontCtx.lineTo(vx + safeR, vy + targetH);
+      frontCtx.lineTo(vx + armReach, vy + targetH);
+
+      // Timeline node lock ray to card hinge
+      frontCtx.moveTo(hingeX, hingeY);
+      frontCtx.lineTo(vx, hingeY);
+
+      frontCtx.globalAlpha = (isLightTheme ? 0.78 : 0.9) * fade;
+      frontCtx.strokeStyle = colors.artifactGyroFront;
+      frontCtx.lineWidth = isDesktop ? 1.85 : 1.4;
+      frontCtx.stroke();
+      frontCtx.globalAlpha = 1;
+    }
+  }
+
+  /**
+   * 'finale' mode (Contact 08 / deploy):
+   * Expanding concentric Astrolabe aperture rings + docking corner brackets converging
+   * onto the Contact app window!
+   */
+  function drawFinalePortal(
+    slot: PortalSlot,
+    ox: number,
+    oy: number,
+    vx: number,
+    vy: number,
+    targetW: number,
+    targetH: number,
+    targetR: number,
+    fade: number,
+    isDesktop: boolean
+  ): void {
+    const phase = slot.phase;
+    const ease = 1 - Math.pow(1 - phase, 3);
+    const targetCx = vx + targetW * 0.5;
+    const targetCy = vy + targetH * 0.5;
+    const maxR = Math.min(targetW, targetH) * 0.6;
+    const startSize = isDesktop ? 56 : 38;
+
+    // Batched Draw Call 1 (backCtx z-0): 8 astrolabe radial spokes + expanding iris frame + outer circle
+    ctx!.beginPath();
+    const spokeInner = maxR * (0.14 + ease * 0.24);
+    const spokeOuter = maxR * (0.42 + ease * 0.68);
+    for (let k = 0; k < 8; k += 1) {
+      const ang = (k / 8) * TAU + slot.spinOffset * 0.35;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      ctx!.moveTo(targetCx + ca * spokeInner, targetCy + sa * spokeInner);
+      ctx!.lineTo(targetCx + ca * spokeOuter, targetCy + sa * spokeOuter);
+    }
+
+    // Conduit from artifact center into Contact iris center
+    ctx!.moveTo(ox, oy);
+    ctx!.lineTo(targetCx, targetCy);
+
+    const irisW = startSize + (targetW - startSize) * ease;
+    const irisH = startSize + (targetH - startSize) * ease;
+    const irisR = 12 + (targetR - 12) * ease;
+    traceMorphPrismFrame(ctx!, targetCx, targetCy, irisW, irisH, irisR, (1 - ease) * 0.28);
+
+    const compassR = maxR * (0.28 + ease * 0.9);
+    ctx!.moveTo(targetCx + compassR, targetCy);
+    ctx!.arc(targetCx, targetCy, compassR, 0, TAU);
+
+    ctx!.globalAlpha = (isLightTheme ? 0.52 : 0.68) * fade;
+    ctx!.strokeStyle = colors.pulseColor;
+    ctx!.lineWidth = isDesktop ? 1.65 : 1.25;
+    ctx!.stroke();
+    ctx!.globalAlpha = 1;
+
+    // Batched Draw Call 2 (frontCtx z-20, strictly inside evenodd video cutout):
+    // 3 concentric counter-rotating 3D Astrolabe aperture rings + converging docking brackets
+    if (frontCtx) {
+      const sides = isDesktop ? 12 : 8;
+      frontCtx.beginPath();
+
+      traceFacetedPortalRing(
+        frontCtx,
+        targetCx,
+        targetCy,
+        maxR * (0.2 + ease * 0.8),
+        sides,
+        slot.spinOffset + phase * 1.5,
+        0.58,
+        0.26
+      );
+      traceFacetedPortalRing(
+        frontCtx,
+        targetCx,
+        targetCy,
+        maxR * (0.15 + ease * 0.58),
+        sides,
+        -slot.spinOffset - phase * 1.25,
+        0.74,
+        -0.34
+      );
+      if (isDesktop) {
+        traceFacetedPortalRing(
+          frontCtx,
+          targetCx,
+          targetCy,
+          maxR * (0.1 + ease * 0.36),
+          sides,
+          slot.spinOffset + phase * 2.0,
+          0.34,
+          0.62
+        );
+      }
+
+      // Converging corner docking brackets locking onto the Contact window
+      const dockPad = (1 - ease) * (isDesktop ? 22 : 12);
+      const dockArm = Math.min(28, targetW * 0.08, targetH * 0.14);
+      traceCornerRegistrationMarks(
+        frontCtx,
+        vx - dockPad,
+        vy - dockPad,
+        targetW + dockPad * 2,
+        targetH + dockPad * 2,
+        dockArm
+      );
+
+      frontCtx.globalAlpha = (isLightTheme ? 0.8 : 0.94) * fade;
+      frontCtx.strokeStyle = colors.artifactGyroFront;
+      frontCtx.lineWidth = isDesktop ? 2.0 : 1.5;
+      frontCtx.stroke();
+      frontCtx.globalAlpha = 1;
+    }
+  }
+
+  /**
+   * Renders active 3D Morph-to-Div Portals inside the main RAF loop (zero GC, zero rgba()).
+   * Dispatches across 5 distinct visual modes ('prism' | 'split' | 'scan' | 'ripple' | 'finale'),
+   * strictly batched to 1 draw call on backCtx + 1 draw call on frontCtx (inside evenodd cutout).
    */
   function drawSectionPortals(scrollX: number, scrollY: number, isDesktop: boolean): void {
     const ox = lastArtCenterX;
     const oy = lastArtCenterY;
-    const ringSides = isDesktop ? 8 : 6;
-    const startSize = isDesktop ? 38 : 28;
 
     for (let p = 0; p < 2; p += 1) {
       const slot = portalSlots[p];
@@ -2122,117 +2717,31 @@ export function initMorphStage3D(
       const fade = rampIn * (1 - phase) * (1 - phase);
       if (fade <= 0.004) continue;
 
-      const rayReach = smoothstep(Math.min(1, phase / 0.28));
-      const rayTail = smoothstep(Math.max(0, (phase - 0.36) / 0.64)) * 0.46;
-
-      // Pad video targets outward by 8px so the morphing prism shell locks cleanly outside the bezel
+      // Pad video targets outward by 8px so morph shells lock cleanly outside the bezel
       const bezelPad = slot.isVideoExclude ? 8 : 0;
       const vx = slot.docLeft - scrollX - bezelPad;
       const vy = slot.docTop - scrollY - bezelPad;
       const targetW = slot.width + bezelPad * 2;
       const targetH = slot.height + bezelPad * 2;
       const targetR = slot.radius + bezelPad * 0.5;
-      const targetCx = vx + targetW * 0.5;
-      const targetCy = vy + targetH * 0.5;
-      const rotSign = slot.ringTiltZ >= 0 ? 1 : -1;
 
-      const cornerIn = Math.min(targetR * 0.3, 10);
-      anchorX[0] = vx + cornerIn;
-      anchorY[0] = vy + cornerIn;
-      anchorX[1] = vx + targetW - cornerIn;
-      anchorY[1] = vy + cornerIn;
-      anchorX[2] = vx + targetW - cornerIn;
-      anchorY[2] = vy + targetH - cornerIn;
-      anchorX[3] = vx + cornerIn;
-      anchorY[3] = vy + targetH - cornerIn;
-
-      // Batched Draw Call 1 (backCtx z-0): 4 energy projection beams + 2 trailing 3D prism frames
-      ctx!.beginPath();
-      for (let c = 0; c < 4; c += 1) {
-        const dx = anchorX[c] - ox;
-        const dy = anchorY[c] - oy;
-        ctx!.moveTo(ox + dx * rayTail, oy + dy * rayTail);
-        ctx!.lineTo(ox + dx * rayReach, oy + dy * rayReach);
-      }
-
-      // Concentric prism frames 1 & 2 (trailing depth tunnel from artifact core -> div frame)
-      for (let f = 1; f <= 2; f += 1) {
-        const fRaw = clamp((phase - f * 0.085) / 0.58, 0, 1);
-        if (fRaw <= 0.01) continue;
-        const fMorph = 1 - Math.pow(1 - fRaw, 3);
-        const fCx = ox + (targetCx - ox) * fMorph;
-        const fCy = oy + (targetCy - oy) * fMorph;
-        const fW = startSize + (targetW - startSize) * fMorph;
-        const fH = startSize + (targetH - startSize) * fMorph;
-        const fR = 4 + (targetR - 4) * fMorph;
-        const fRot = (1 - fMorph) * (0.46 + f * 0.16) * rotSign;
-        traceMorphPrismFrame(ctx!, fCx, fCy, fW, fH, fR, fRot);
-      }
-
-      ctx!.globalAlpha = (isLightTheme ? 0.52 : 0.66) * fade;
-      ctx!.strokeStyle = colors.ribbonPrimary;
-      ctx!.lineWidth = isDesktop ? 1.55 : 1.2;
-      ctx!.stroke();
-      ctx!.globalAlpha = 1;
-
-      // Batched Draw Call 2 (frontCtx z-20, strictly inside evenodd video cutout):
-      // leading expanding 3D prism shell (frame 0) + near-core beams + faceted portal shockwave ring
-      if (frontCtx) {
-        const coreTip = Math.min(rayReach, 0.38);
-        const coreTail = rayTail * 0.55;
-        const ringEase = 1 - Math.pow(1 - phase, 3);
-        const ringRadius = lastArtRadius * (0.25 + ringEase * 1.55);
-        const ringSpin = slot.spinOffset + phase * 1.1;
-
-        const leadRaw = clamp(phase / 0.56, 0, 1);
-        const leadMorph = 1 - Math.pow(1 - leadRaw, 3);
-        const leadCx = ox + (targetCx - ox) * leadMorph;
-        const leadCy = oy + (targetCy - oy) * leadMorph;
-        const leadW = startSize + (targetW - startSize) * leadMorph;
-        const leadH = startSize + (targetH - startSize) * leadMorph;
-        const leadR = 4 + (targetR - 4) * leadMorph;
-        const leadRot = (1 - leadMorph) * 0.52 * rotSign;
-
-        frontCtx.beginPath();
-        if (coreTip > coreTail) {
-          for (let c = 0; c < 4; c += 1) {
-            const dx = anchorX[c] - ox;
-            const dy = anchorY[c] - oy;
-            frontCtx.moveTo(ox + dx * coreTail, oy + dy * coreTail);
-            frontCtx.lineTo(ox + dx * coreTip, oy + dy * coreTip);
-          }
-        }
-
-        traceMorphPrismFrame(frontCtx, leadCx, leadCy, leadW, leadH, leadR, leadRot);
-
-        traceFacetedPortalRing(
-          frontCtx,
-          ox,
-          oy,
-          ringRadius,
-          ringSides,
-          ringSpin,
-          slot.ringTiltX,
-          slot.ringTiltZ
-        );
-        if (isDesktop) {
-          traceFacetedPortalRing(
-            frontCtx,
-            ox,
-            oy,
-            ringRadius * 0.74,
-            ringSides,
-            -ringSpin * 0.85,
-            slot.ringTiltX * 0.8,
-            -slot.ringTiltZ
-          );
-        }
-
-        frontCtx.globalAlpha = (isLightTheme ? 0.76 : 0.9) * fade;
-        frontCtx.strokeStyle = colors.artifactGyroFront;
-        frontCtx.lineWidth = isDesktop ? 1.85 : 1.4;
-        frontCtx.stroke();
-        frontCtx.globalAlpha = 1;
+      switch (slot.mode) {
+        case 'split':
+          drawSplitPortal(slot, ox, oy, vx, vy, targetW, targetH, targetR, fade, isDesktop);
+          break;
+        case 'scan':
+          drawScanPortal(slot, ox, oy, vx, vy, targetW, targetH, targetR, fade, isDesktop);
+          break;
+        case 'ripple':
+          drawRipplePortal(slot, ox, oy, vx, vy, targetW, targetH, targetR, fade, isDesktop);
+          break;
+        case 'finale':
+          drawFinalePortal(slot, ox, oy, vx, vy, targetW, targetH, targetR, fade, isDesktop);
+          break;
+        case 'prism':
+        default:
+          drawPrismPortal(slot, ox, oy, vx, vy, targetW, targetH, targetR, fade, isDesktop);
+          break;
       }
     }
   }
@@ -2657,7 +3166,7 @@ export function initMorphStage3D(
       const fallbackH = height > 0 ? height : window.innerHeight;
       return { x: fallbackW * 0.5, y: fallbackH * 0.5 };
     },
-    triggerSectionPortal(targetEl: HTMLElement): void {
+    triggerSectionPortal(targetEl: HTMLElement, mode: PortalMode = 'prism'): void {
       if (destroyed || !targetEl) return;
 
       let docLeft = 0;
@@ -2720,7 +3229,12 @@ export function initMorphStage3D(
       const parity = portalTriggerSeq % 2;
       portalTriggerSeq += 1;
 
+      const scanHorizontal = targetEl.hasAttribute('data-evolution-grid')
+        ? tWidth > tHeight * 1.15
+        : !targetEl.hasAttribute('data-about-console') && tWidth > tHeight * 1.8;
+
       slot.active = true;
+      slot.mode = mode;
       slot.phase = 0.001;
       slot.docLeft = docLeft;
       slot.docTop = docTop;
@@ -2728,14 +3242,16 @@ export function initMorphStage3D(
       slot.height = tHeight;
       slot.radius = tRadius;
       slot.isVideoExclude = isVideoExclude;
+      slot.scanHorizontal = scanHorizontal;
       slot.ringTiltX = parity === 0 ? 0.62 : 0.78;
       slot.ringTiltZ = parity === 0 ? 0.34 : -0.34;
       slot.spinOffset = artifactSpin;
 
-      // Spawn Corner Burst Sparks into pre-allocated Float32Array ring buffer (zero GC)
+      // Spawn mode-tailored sparks into pre-allocated Float32Array ring buffer (zero GC)
       const isDesktopNow = width >= 1024;
       const sparkBudget = isDesktopNow ? SPARK_POOL_DESKTOP : SPARK_POOL_MOBILE;
-      const burstCount = isDesktopNow ? 12 : 6;
+      const burstCount =
+        mode === 'finale' ? (isDesktopNow ? 16 : 8) : isDesktopNow ? 12 : 6;
       const coreCount = burstCount >> 1;
       const ox = hasArtifactFrame ? lastArtCenterX : width * 0.5;
       const oy = hasArtifactFrame ? lastArtCenterY : height * 0.5;
@@ -2744,14 +3260,67 @@ export function initMorphStage3D(
       const vy = docTop - window.scrollY - pad;
       const vw = tWidth + pad * 2;
       const vh = tHeight + pad * 2;
-      const baseAngle = Math.atan2(vy + vh * 0.5 - oy, vx + vw * 0.5 - ox);
+      const tcx = vx + vw * 0.5;
+      const tcy = vy + vh * 0.5;
+      const baseAngle = Math.atan2(tcy - oy, tcx - ox);
 
       for (let s = 0; s < burstCount; s += 1) {
         const idx = sparkCursor % sparkBudget;
         sparkCursor = (sparkCursor + 1) % sparkBudget;
 
-        if (s < coreCount) {
-          // Artifact core radial burst streaks toward target
+        if (mode === 'finale') {
+          // Full 360-degree Astrolabe spark ring bursting around the Contact window center
+          const ang = (s / burstCount) * TAU + (parity === 0 ? 0.08 : -0.08);
+          const speed = (isDesktopNow ? 260 : 170) + (s % 3) * 62;
+          sparkX[idx] = tcx + Math.cos(ang) * 16;
+          sparkY[idx] = tcy + Math.sin(ang) * 16;
+          sparkVx[idx] = Math.cos(ang) * speed;
+          sparkVy[idx] = Math.sin(ang) * speed;
+          sparkLen[idx] = 1.25;
+        } else if (mode === 'ripple') {
+          // Radial timeline-node shockwave sparks spraying outward from left hinge
+          const hx = vx - (isDesktopNow ? 22 : 14);
+          const hy = vy + Math.min(34, vh * 0.24);
+          const ang = ((s / Math.max(1, burstCount - 1)) - 0.5) * 2.55;
+          const speed = (isDesktopNow ? 235 : 155) + (s % 3) * 52;
+          sparkX[idx] = hx;
+          sparkY[idx] = hy;
+          sparkVx[idx] = Math.cos(ang) * speed;
+          sparkVy[idx] = Math.sin(ang) * speed;
+          sparkLen[idx] = 1.05;
+        } else if (mode === 'scan') {
+          // Holographic blueprint scanline sparks gliding off leading edge
+          const frac = (s + 0.5) / burstCount;
+          if (scanHorizontal) {
+            const sy = vy + vh * frac;
+            const speed = (isDesktopNow ? 210 : 140) + (s % 3) * 44;
+            sparkX[idx] = vx;
+            sparkY[idx] = sy;
+            sparkVx[idx] = speed;
+            sparkVy[idx] = ((s % 3) - 1) * 32;
+          } else {
+            const sx = vx + vw * frac;
+            const speed = (isDesktopNow ? 200 : 135) + (s % 3) * 44;
+            sparkX[idx] = sx;
+            sparkY[idx] = vy;
+            sparkVx[idx] = ((s % 3) - 1) * 38;
+            sparkVy[idx] = speed;
+          }
+          sparkLen[idx] = 0.95;
+        } else if (mode === 'split') {
+          // 4-way mitosis sparks erupting symmetrically from grid center toward quadrants
+          const qi = s % 4;
+          const dirX = qi === 0 || qi === 2 ? -1 : 1;
+          const dirY = qi < 2 ? -1 : 1;
+          const ang = Math.atan2(dirY, dirX) + ((s % 3) - 1) * 0.22;
+          const speed = (isDesktopNow ? 255 : 165) + (s % 3) * 54;
+          sparkX[idx] = tcx + dirX * 12;
+          sparkY[idx] = tcy + dirY * 12;
+          sparkVx[idx] = Math.cos(ang) * speed;
+          sparkVy[idx] = Math.sin(ang) * speed;
+          sparkLen[idx] = 1.1;
+        } else if (s < coreCount) {
+          // Default 'prism': artifact core radial burst streaks toward target
           const spread = ((s / Math.max(1, coreCount - 1)) - 0.5) * 1.9 + (parity === 0 ? 0.12 : -0.12);
           const ang = baseAngle + spread;
           const speed = (isDesktopNow ? 260 : 175) + (s % 3) * 58;
@@ -2761,7 +3330,7 @@ export function initMorphStage3D(
           sparkVy[idx] = Math.sin(ang) * speed;
           sparkLen[idx] = 1.15;
         } else {
-          // Outward corner sparks shooting cleanly off the 4 target corners
+          // Default 'prism': outward corner sparks shooting cleanly off the 4 target corners
           const ci = (s - coreCount) % 4;
           const cx = ci === 0 || ci === 3 ? vx : vx + vw;
           const cy = ci < 2 ? vy : vy + vh;

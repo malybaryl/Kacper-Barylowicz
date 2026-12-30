@@ -41,12 +41,10 @@ export interface MorphStageController {
   setScrollState: (progress: number, velocity: number, allPassed: boolean) => void;
   setPinnedShowcaseProgress: (progress: number, active: boolean) => void;
   setMaterializer: (
-    slotId: number,
-    targetEl: HTMLElement | null,
+    targetEl: HTMLElement,
     progress: number,
     style: MaterializerStyle
   ) => void;
-  clearMaterializers: () => void;
   refreshTargets: () => void;
   getArtifactOrigin: () => { x: number; y: number };
   triggerSectionPortal: (targetEl: HTMLElement, mode?: PortalMode, reverse?: boolean) => void;
@@ -233,7 +231,6 @@ const ARTIFACT_FACET_COUNT = ARTIFACT_RING_SEGS * 4; // 32
 const ARTIFACT_SHAPE_COUNT = 8;
 const GYRO_SAMPLES_DESKTOP = 36;
 const GYRO_SAMPLES_MOBILE = 20;
-const MATERIALIZER_SLOT_COUNT = 4;
 const PORTAL_DURATION_SEC = 0.85;
 const PORTAL_SURGE_DURATION_SEC = 0.62;
 const SPARK_POOL_DESKTOP = 24;
@@ -1093,7 +1090,6 @@ export function initMorphStage3D(
       setScrollState: () => {},
       setPinnedShowcaseProgress: () => {},
       setMaterializer: () => {},
-      clearMaterializers: () => {},
       refreshTargets: () => {},
       getArtifactOrigin: () => ({ x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 }),
       triggerSectionPortal: () => {},
@@ -1191,57 +1187,8 @@ export function initMorphStage3D(
     },
   ];
 
-  // Fixed 4-slot pool for live scrub-synced 3D laser & object materializers (zero per-frame GC)
-  const materializerSlots: MaterializerSlot[] = [
-    {
-      active: false,
-      el: null,
-      docLeft: 0,
-      docTop: 0,
-      width: 0,
-      height: 0,
-      radius: 16,
-      progress: 0,
-      style: 'laser-y',
-      isVideoExclude: false,
-    },
-    {
-      active: false,
-      el: null,
-      docLeft: 0,
-      docTop: 0,
-      width: 0,
-      height: 0,
-      radius: 16,
-      progress: 0,
-      style: 'laser-y',
-      isVideoExclude: false,
-    },
-    {
-      active: false,
-      el: null,
-      docLeft: 0,
-      docTop: 0,
-      width: 0,
-      height: 0,
-      radius: 16,
-      progress: 0,
-      style: 'laser-y',
-      isVideoExclude: false,
-    },
-    {
-      active: false,
-      el: null,
-      docLeft: 0,
-      docTop: 0,
-      width: 0,
-      height: 0,
-      radius: 16,
-      progress: 0,
-      style: 'laser-y',
-      isVideoExclude: false,
-    },
-  ];
+  // Reuse measured geometry while a target is materializing. Grow only when effects overlap.
+  const materializerSlots: MaterializerSlot[] = [];
 
   // Pre-allocated 2-slot pool for simultaneous entering/departing 3-Act stage frames (zero GC)
   const lifecycleSlots: [ActiveLifecycleSlot, ActiveLifecycleSlot] = [
@@ -1759,7 +1706,7 @@ export function initMorphStage3D(
     }
 
     // 5. Refresh untransformed layout rects for any currently active live materializer slots
-    for (let m = 0; m < MATERIALIZER_SLOT_COUNT; m += 1) {
+    for (let m = 0; m < materializerSlots.length; m += 1) {
       const slot = materializerSlots[m];
       if (!slot.active || !slot.el) continue;
       if (!cacheMaterializerRect(slot, slot.el)) {
@@ -1771,6 +1718,10 @@ export function initMorphStage3D(
   }
 
   function cacheMaterializerRect(slot: MaterializerSlot, targetEl: HTMLElement): boolean {
+    if (targetEl.offsetParent === null || targetEl.offsetWidth <= 0 || targetEl.offsetHeight <= 0) {
+      return false;
+    }
+
     for (let i = 0; i < stageFrames.length; i += 1) {
       const f = stageFrames[i];
       if (f.el === targetEl) {
@@ -1810,10 +1761,6 @@ export function initMorphStage3D(
       }
     }
 
-    if (targetEl.offsetParent === null || targetEl.offsetWidth <= 0 || targetEl.offsetHeight <= 0) {
-      return false;
-    }
-
     const rect = getLayoutDocumentRect(targetEl);
     slot.docLeft = rect.left;
     slot.docTop = rect.top;
@@ -1822,15 +1769,6 @@ export function initMorphStage3D(
     slot.radius = 16;
     slot.isVideoExclude = targetEl.hasAttribute('data-video-exclude');
     return true;
-  }
-
-  function clearMaterializers(): void {
-    for (let m = 0; m < MATERIALIZER_SLOT_COUNT; m += 1) {
-      const slot = materializerSlots[m];
-      slot.active = false;
-      slot.el = null;
-      slot.progress = 0;
-    }
   }
 
   function scheduleRefreshTargets(): void {
@@ -4352,7 +4290,7 @@ export function initMorphStage3D(
     let activeCount = 0;
     let maxEnv = 0;
 
-    for (let m = 0; m < MATERIALIZER_SLOT_COUNT; m += 1) {
+    for (let m = 0; m < materializerSlots.length; m += 1) {
       const slot = materializerSlots[m];
       if (!slot.active || slot.width <= 0 || slot.height <= 0) continue;
       const p = clamp(slot.progress, 0, 1);
@@ -4380,7 +4318,7 @@ export function initMorphStage3D(
 
     // Batched Draw Call 1 (backCtx z-0): live energy beams, conduits & architectural scaffolds
     ctx!.beginPath();
-    for (let m = 0; m < MATERIALIZER_SLOT_COUNT; m += 1) {
+    for (let m = 0; m < materializerSlots.length; m += 1) {
       const slot = materializerSlots[m];
       if (!slot.active || slot.width <= 0 || slot.height <= 0) continue;
       const p = clamp(slot.progress, 0, 1);
@@ -4466,8 +4404,8 @@ export function initMorphStage3D(
           break;
         }
         case 'radial-bloom': {
-          const dx = w * 0.5 * p;
-          const dy = h * 0.5 * p;
+          const dx = w * p;
+          const dy = h * p;
           // 4 diagonal energy rays from 3D artifact to expanding diamond vertices
           ctx!.moveTo(ox, oy);
           ctx!.lineTo(cx, cy - dy);
@@ -4508,10 +4446,12 @@ export function initMorphStage3D(
           break;
         }
         case 'project-iris': {
-          const px = cx - w * 0.5 * p;
-          const py = cy - h * 0.5 * p;
-          const pw = w * p;
-          const ph = h * p;
+          const insetX = w * 0.38 * (1 - p);
+          const insetY = h * 0.35 * (1 - p);
+          const px = vx + insetX;
+          const py = vy + insetY;
+          const pw = w - insetX * 2;
+          const ph = h - insetY * 2;
           // 4 holographic pyramid projection beams from 3D object to expanding corners
           ctx!.moveTo(ox, oy);
           ctx!.lineTo(px, py);
@@ -4525,21 +4465,17 @@ export function initMorphStage3D(
         }
         case 'dock-iris': {
           const inv = 1 - p;
-          const padX = (isDesktop ? 54 : 24) * inv;
-          const padY = (isDesktop ? 36 : 18) * inv;
-          const dx0 = vx - padX;
-          const dy0 = vy - padY;
-          const dw = w + padX * 2;
-          const dh = h + padY * 2;
-          // 4 diagonal docking beams converging onto Contact bezel
+          const insetX = w * 0.17 * inv;
+          const insetY = h * 0.22 * inv;
+          // Project the expanding contact aperture from the artifact core.
           ctx!.moveTo(ox, oy);
-          ctx!.lineTo(dx0, dy0);
+          ctx!.lineTo(vx + insetX, vy + insetY);
           ctx!.moveTo(ox, oy);
-          ctx!.lineTo(dx0 + dw, dy0);
+          ctx!.lineTo(vx + w - insetX, vy + insetY);
           ctx!.moveTo(ox, oy);
-          ctx!.lineTo(dx0 + dw, dy0 + dh);
+          ctx!.lineTo(vx + w - insetX, vy + h - insetY);
           ctx!.moveTo(ox, oy);
-          ctx!.lineTo(dx0, dy0 + dh);
+          ctx!.lineTo(vx + insetX, vy + h - insetY);
           // Outer astrolabe compass ring converging inward
           const compR = Math.min(w, h) * (0.46 + 0.34 * inv);
           ctx!.moveTo(cx + compR, cy);
@@ -4557,7 +4493,7 @@ export function initMorphStage3D(
     // Batched Draw Call 2 (frontCtx z-20, strictly inside evenodd video clip): crisp laser edges & locks
     if (frontCtx) {
       frontCtx.beginPath();
-      for (let m = 0; m < MATERIALIZER_SLOT_COUNT; m += 1) {
+      for (let m = 0; m < materializerSlots.length; m += 1) {
         const slot = materializerSlots[m];
         if (!slot.active || slot.width <= 0 || slot.height <= 0) continue;
         const p = clamp(slot.progress, 0, 1);
@@ -4575,7 +4511,6 @@ export function initMorphStage3D(
         const env = Math.sin(p * Math.PI);
         if (env <= 0.015) continue;
 
-        const r = slot.radius + pad * 0.5;
         const cx = vx + w * 0.5;
         const cy = vy + h * 0.5;
         const tick = (isDesktop ? 8 : 5) * (0.4 + 0.6 * env);
@@ -4633,19 +4568,12 @@ export function initMorphStage3D(
             break;
           }
           case 'radial-bloom': {
-            const dx = w * 0.5 * p;
-            const dy = h * 0.5 * p;
-            const chX = dx * 0.14;
-            const chY = dy * 0.14;
-            // Crisp chamfered diamond aperture outline
-            frontCtx.moveTo(cx - chX, cy - dy + chY);
-            frontCtx.lineTo(cx + chX, cy - dy + chY);
-            frontCtx.lineTo(cx + dx - chX, cy - chY);
-            frontCtx.lineTo(cx + dx - chX, cy + chY);
-            frontCtx.lineTo(cx + chX, cy + dy - chY);
-            frontCtx.lineTo(cx - chX, cy + dy - chY);
-            frontCtx.lineTo(cx - dx + chX, cy + chY);
-            frontCtx.lineTo(cx - dx + chX, cy - chY);
+            const dx = w * p;
+            const dy = h * p;
+            frontCtx.moveTo(cx, cy - dy);
+            frontCtx.lineTo(cx + dx, cy);
+            frontCtx.lineTo(cx, cy + dy);
+            frontCtx.lineTo(cx - dx, cy);
             frontCtx.closePath();
             // Center lock crosshair
             frontCtx.moveTo(cx - tick, cy);
@@ -4669,12 +4597,14 @@ export function initMorphStage3D(
             break;
           }
           case 'project-iris': {
-            const px = cx - w * 0.5 * p;
-            const py = cy - h * 0.5 * p;
-            const pw = w * p;
-            const ph = h * p;
+            const insetX = w * 0.38 * (1 - p);
+            const insetY = h * 0.35 * (1 - p);
+            const px = vx + insetX;
+            const py = vy + insetY;
+            const pw = w - insetX * 2;
+            const ph = h - insetY * 2;
             // Expanding luminous frame + 4 crisp target registration marks
-            roundedRectPath(frontCtx, px, py, pw, ph, Math.max(4, r * p));
+            frontCtx.rect(px, py, pw, ph);
             traceCornerRegistrationMarks(frontCtx, vx, vy, w, h, arm);
             break;
           }
@@ -4686,7 +4616,10 @@ export function initMorphStage3D(
             const dy0 = vy - padY;
             const dw = w + padX * 2;
             const dh = h + padY * 2;
-            // Crisp converging docking brackets + cardinal alignment ticks
+            const insetX = w * 0.17 * inv;
+            const insetY = h * 0.22 * inv;
+            frontCtx.rect(vx + insetX, vy + insetY, w - insetX * 2, h - insetY * 2);
+            // Outer docking brackets converge around the expanding aperture.
             traceCornerRegistrationMarks(frontCtx, dx0, dy0, dw, dh, arm * 1.15);
             frontCtx.moveTo(cx, dy0 - tick * 0.8);
             frontCtx.lineTo(cx, dy0 + tick * 0.8);
@@ -5193,44 +5126,42 @@ export function initMorphStage3D(
       pinnedShowcaseProgress = clamp(progress, 0, 1);
       pinnedShowcaseActive = active;
     },
-    setMaterializer(
-      slotId: number,
-      targetEl: HTMLElement | null,
-      progress: number,
-      style: MaterializerStyle
-    ): void {
-      if (destroyed || !Number.isInteger(slotId) || slotId < 0 || slotId >= MATERIALIZER_SLOT_COUNT) {
-        return;
-      }
-      const slot = materializerSlots[slotId];
-      if (!targetEl) {
-        slot.active = false;
-        slot.el = null;
-        slot.progress = 0;
-        return;
-      }
+    setMaterializer(targetEl: HTMLElement, progress: number, style: MaterializerStyle): void {
+      if (destroyed) return;
+      let slot = materializerSlots.find((entry) => entry.el === targetEl);
       if (!Number.isFinite(progress) || progress <= 0.015 || progress >= 0.985) {
-        if (slot.el === targetEl) {
+        if (slot) {
           slot.active = false;
           slot.el = null;
-          slot.progress = 0;
         }
         return;
       }
-      if (slot.el !== targetEl) {
-        if (!cacheMaterializerRect(slot, targetEl)) {
-          slot.active = false;
-          slot.el = null;
-          slot.progress = 0;
-          return;
+
+      if (!slot) {
+        slot = materializerSlots.find((entry) => !entry.active);
+        if (!slot) {
+          slot = {
+            active: false,
+            el: null,
+            docLeft: 0,
+            docTop: 0,
+            width: 0,
+            height: 0,
+            radius: 16,
+            progress: 0,
+            style,
+            isVideoExclude: false,
+          };
+          materializerSlots.push(slot);
         }
+        if (!cacheMaterializerRect(slot, targetEl)) return;
         slot.el = targetEl;
       }
+
       slot.active = true;
-      slot.progress = clamp(progress, 0, 1);
+      slot.progress = progress;
       slot.style = style;
     },
-    clearMaterializers,
     refreshTargets,
     getArtifactOrigin(): { x: number; y: number } {
       if (hasArtifactFrame) {
@@ -5455,7 +5386,7 @@ export function initMorphStage3D(
     },
     destroy(): void {
       destroyed = true;
-      clearMaterializers();
+      materializerSlots.length = 0;
       portalSlots[0].active = false;
       portalSlots[0].phase = 0;
       portalSlots[1].active = false;

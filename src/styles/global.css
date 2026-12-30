@@ -395,6 +395,14 @@ html[data-motion="full"][data-contrast="normal"] [data-kb-emerging="true"] {
   transition: none !important;
 }
 
+/* Keep a focused control visible even when scroll has paused inside its aperture. */
+[data-kb-materializing]:focus-within,
+[data-kb-materializing] [data-kb-emerging="true"]:focus-within {
+  clip-path: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 /* Interactive Desktop 3D Glass Tilt smoothing (applied ONLY while actively hovering/settling) */
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   html[data-motion="full"][data-contrast="normal"] [data-kb-tilting="true"] {

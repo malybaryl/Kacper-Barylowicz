@@ -105,27 +105,6 @@ function getLayoutDocTop(el: Element): number {
     : el.getBoundingClientRect().top + window.scrollY;
 }
 
-/**
- * Untransformed document-space X coordinate via offsetParent walk.
- * Immune to active GSAP x/scale/rotateY transforms during ScrollTrigger.refresh().
- */
-function getLayoutDocLeft(el: Element): number {
-  if (!(el instanceof HTMLElement)) {
-    return el.getBoundingClientRect().left + window.scrollX;
-  }
-  let left = 0;
-  let curr: HTMLElement | null = el;
-  while (curr) {
-    left += curr.offsetLeft;
-    if (curr !== el) {
-      left += curr.clientLeft;
-    }
-    curr = curr.offsetParent as HTMLElement | null;
-  }
-  return el.offsetParent !== null || el === document.body || left > 0
-    ? left
-    : el.getBoundingClientRect().left + window.scrollX;
-}
 
 function isBelowInitialFold(el: Element, threshold = 0.92): boolean {
   return getLayoutDocTop(el) > window.innerHeight * threshold;
@@ -1020,7 +999,6 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         }
       });
       cleanups.push(() => {
-        morphStage?.clearMaterializers();
         morphStage?.destroy();
         morphStage = null;
       });
@@ -1348,6 +1326,44 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     };
 
+    const addMaterialization = (
+      timeline: gsap.core.Timeline,
+      target: HTMLElement,
+      style: MaterializerStyle
+    ): CleanupFn => {
+      const open = 'inset(0% 0% 0% 0%)';
+      const closed: Record<MaterializerStyle, string> = {
+        'laser-y': 'inset(0% 0% 100% 0%)',
+        'laser-x': 'inset(0% 100% 0% 0%)',
+        'holo-rise': 'inset(100% 0% 0% 0%)',
+        'iris-split': 'inset(0% 50% 0% 50%)',
+        'radial-bloom': 'polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%)',
+        fission: 'inset(50% 50% 50% 50%)',
+        'project-iris': 'inset(35% 38% 35% 38%)',
+        'dock-iris': 'inset(22% 17% 22% 17%)',
+      };
+      const aperture = style === 'radial-bloom'
+        ? 'polygon(50% -50%, 150% 50%, 50% 150%, -50% 50%)'
+        : open;
+      target.dataset.kbMaterializing = '';
+
+      timeline.fromTo(target, { clipPath: closed[style] }, {
+        clipPath: aperture,
+        clearProps: 'clipPath',
+        duration: timeline.duration() || 1,
+        ease: 'none',
+        onUpdate(this: gsap.core.Tween) {
+          morphStage?.setMaterializer(target, this.progress(), style);
+        },
+      }, 0);
+
+      return () => {
+        morphStage?.setMaterializer(target, 0, style);
+        delete target.dataset.kbMaterializing;
+        gsap.set(target, { clearProps: 'clipPath' });
+      };
+    };
+
     // Helper: tracked bidirectional bespoke 3D scrub entrance with dual-direction portal & live laser materializer hooks
     const createBespokeEntrance = (
       elements: HTMLElement[],
@@ -1357,7 +1373,6 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         portalTarget?: HTMLElement | null;
         portalMode?: PortalMode;
         materializer?: {
-          slotId: number;
           targetEl: HTMLElement;
           style: MaterializerStyle;
         };
@@ -1422,6 +1437,10 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       let lastPortalMs = 0;
 
       const tl = gsap.timeline({
+        onUpdate(this: gsap.core.Timeline) {
+          const progress = this.progress();
+          setEmergingFlag(elements, progress > 0.005 && progress < 1);
+        },
         scrollTrigger: {
           start: range.start,
           end: range.end,
@@ -1453,47 +1472,27 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             }
           },
           onUpdate: (self) => {
-            const transitioning = self.progress > 0.005 && self.progress < 0.995;
-            setEmergingFlag(elements, transitioning);
-            if (materializer) {
-              morphStage?.setMaterializer(
-                materializer.slotId,
-                materializer.targetEl,
-                self.progress,
-                materializer.style
-              );
-            }
             if (self.direction < 0) {
               clearSolidifyFlash(elements);
             }
           },
-          onScrubComplete: (self) => {
-            if (materializer && (self.progress <= 0.015 || self.progress >= 0.985)) {
-              morphStage?.setMaterializer(
-                materializer.slotId,
-                materializer.targetEl,
-                self.progress,
-                materializer.style
-              );
-            }
-            if (self.progress >= 0.995) {
-              setEmergingFlag(elements, false);
-              gsap.set(allElements, { clearProps: 'transform,clipPath,willChange' });
-            } else if (self.progress <= 0.005) {
-              setEmergingFlag(elements, false);
+          onScrubComplete: () => {
+            if (tl.progress() === 1) {
+              gsap.set(allElements, { clearProps: 'transform,willChange' });
             }
           },
         },
       });
 
       buildScrubTimeline(tl, elements, secondaryElements);
+      const clearMaterialization = materializer
+        ? addMaterialization(tl, materializer.targetEl, materializer.style)
+        : undefined;
 
       const kill = () => {
         tl.scrollTrigger?.kill();
         tl.kill();
-        if (materializer) {
-          morphStage?.setMaterializer(materializer.slotId, null, 0, materializer.style);
-        }
+        clearMaterialization?.();
         setEmergingFlag(elements, false);
         clearSolidifyFlash(elements);
         gsap.set(allElements, { clearProps: 'transform,opacity,clipPath,willChange' });
@@ -1501,93 +1500,6 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
       cleanups.push(kill);
       return { kill };
-    };
-
-    // Helper: directional 3D section launch sculpted from the traveling 3D artifact (bidirectional scrub)
-    const emergeFromArtifact = (
-      elements: HTMLElement[],
-      triggerEl: Element | null,
-      options: {
-        portalTarget?: HTMLElement | null;
-        portalMode?: PortalMode;
-        materializer?: {
-          slotId: number;
-          targetEl: HTMLElement;
-          style: MaterializerStyle;
-        };
-        stagger?: number;
-        startRatio?: number;
-        endRatio?: number;
-      } = {}
-    ): { kill: () => void } => {
-      const {
-        stagger = 0.08,
-        startRatio = 0.96,
-        endRatio = 0.62,
-        portalTarget = null,
-        portalMode = 'prism',
-        materializer,
-      } = options;
-      const effectiveStagger = Math.min(stagger, 0.35 / Math.max(1, elements.length));
-      const resolvedPortalTarget =
-        portalTarget ?? (triggerEl instanceof HTMLElement ? triggerEl : elements[0] ?? null);
-
-      return createBespokeEntrance(elements, triggerEl, {
-        portalTarget: resolvedPortalTarget,
-        portalMode,
-        materializer,
-        solidifyStagger: effectiveStagger,
-        startRatio,
-        endRatio,
-        buildScrubTimeline: (tl, els) => {
-          const isDesktop = window.innerWidth >= 1024;
-          const maxX = isDesktop ? 260 : 76;
-          const maxY = isDesktop ? 110 : 54;
-          const corridorX = window.innerWidth * (isDesktop ? 0.91 : 0.88);
-
-          const computeDelta = (idx: number) => {
-            const el = els[idx];
-            if (!el) return { dx: 0, dy: 44, ry: 0, rz: 0 };
-            const layoutW = el.offsetWidth || el.getBoundingClientRect().width;
-            const cx = getLayoutDocLeft(el) - window.scrollX + layoutW * 0.5;
-            const dx = Math.max(-maxX, Math.min(maxX, corridorX - cx));
-            const dy = Math.max(-maxY, Math.min(maxY, isDesktop ? 74 : 42));
-            const ry = Math.max(-28, Math.min(28, -dx * 0.085));
-            const rz = Math.max(-3.5, Math.min(3.5, dx * 0.012));
-            return { dx, dy, ry, rz };
-          };
-
-          tl.fromTo(
-            els,
-            {
-              x: (idx: number) => computeDelta(idx).dx,
-              y: (idx: number) => computeDelta(idx).dy,
-              scale: isDesktop ? 0.56 : 0.72,
-              rotateY: (idx: number) => computeDelta(idx).ry,
-              rotateX: isDesktop ? 24 : 16,
-              rotateZ: (idx: number) => computeDelta(idx).rz,
-              opacity: 0.06,
-              clipPath: 'inset(20% 16% 20% 16% round 32px)',
-              transformPerspective: 1200,
-              transformOrigin: 'center center',
-            },
-            {
-              x: 0,
-              y: 0,
-              scale: 1,
-              rotateY: 0,
-              rotateX: 0,
-              rotateZ: 0,
-              opacity: 1,
-              clipPath: 'inset(0% 0% 0% 0% round 16px)',
-              duration: 0.85,
-              stagger: effectiveStagger,
-              ease: 'power2.out',
-            },
-            0
-          );
-        },
-      });
     };
 
     // 3. Hero (01 / checkout): Sequential Console Boot + Role Scramble + Split-Word H1
@@ -1783,13 +1695,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       startHeroOpening();
     }
 
-    // 3b. Hero Stage 1 -> Stage 2 Cinematic Portrait Unfold & Quote Slide-In
+    // 3b. Hero opening and full-height portrait aperture
     const heroMedia = document.querySelector<HTMLElement>('[data-hero-media]');
     const heroOpening = document.querySelector<HTMLElement>('[data-hero-opening]');
     const heroContent = document.querySelector<HTMLElement>('[data-hero-content]');
     const heroConsole = document.querySelector<HTMLElement>('[data-hero-console]');
     const heroPortraitFrame = document.querySelector<HTMLElement>('[data-hero-portrait-frame]');
-    const heroQuoteCard = document.querySelector<HTMLElement>('[data-hero-quote-card]');
 
     if (heroOpening) {
       const openingTl = gsap.timeline({
@@ -1829,96 +1740,23 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
     }
 
-    if (heroPortraitFrame) {
-      const portraitRange = getSafeScrubRange(heroPortraitFrame, 0.98, 0.56);
-      gsap.fromTo(
-        heroPortraitFrame,
-        {
-          clipPath: 'inset(14% 10% 14% 10% round 32px)',
-          scale: 0.82,
-          ...(enable3DSpatial
-            ? {
-                transformPerspective: 1200,
-                rotateX: 16,
-                rotateY: -5,
-                transformOrigin: 'center bottom',
-              }
-            : {}),
-        },
-        {
-          clipPath: 'inset(0% 0% 0% 0% round 20px)',
-          scale: 1,
-          ...(enable3DSpatial
-            ? { transformPerspective: 1200, rotateX: 0, rotateY: 0 }
-            : {}),
-          ease: 'none',
-          scrollTrigger: {
-            start: portraitRange.start,
-            end: portraitRange.end,
-            scrub: 0.42,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              if (enable3DSpatial) {
-                morphStage?.setMaterializer(0, heroPortraitFrame, self.progress, 'project-iris');
-              }
-            },
-            onScrubComplete: (self) => {
-              if (enable3DSpatial && (self.progress <= 0.015 || self.progress >= 0.985)) {
-                morphStage?.setMaterializer(0, heroPortraitFrame, self.progress, 'project-iris');
-              }
-              if (self.progress >= 0.995) {
-                gsap.set(heroPortraitFrame, { clearProps: 'transform,clipPath,willChange' });
-              }
-            },
-          },
-        }
-      );
-
-      cleanups.push(() => {
-        morphStage?.setMaterializer(0, null, 0, 'project-iris');
-      });
-
-      // Fire bidirectional 3D prism portal burst on enter (down) and reverse gather on leaveBack (up)
-      if (enable3DSpatial && isBelowInitialFold(heroPortraitFrame, 0.92)) {
-        ScrollTrigger.create({
+    if (heroPortraitFrame && enable3DSpatial) {
+      // Finish the iris while the portrait is still entering the lower half of the viewport.
+      const portraitRange = getSafeScrubRange(heroPortraitFrame, 0.99, 0.72);
+      const portraitTimeline = gsap.timeline({
+        scrollTrigger: {
           start: portraitRange.start,
-          onEnter: () => {
-            if (heroPortraitFrame.getBoundingClientRect().bottom >= 0) {
-              morphStage?.triggerSectionPortal(heroPortraitFrame, 'prism', false);
-              triggerSolidifyFlash([heroPortraitFrame], 0);
-            }
-          },
-          onLeaveBack: () => {
-            clearSolidifyFlash([heroPortraitFrame]);
-            morphStage?.triggerSectionPortal(heroPortraitFrame, 'prism', true);
-          },
-        });
-      }
-    }
-
-    if (heroQuoteCard) {
-      const quoteRange = getSafeScrubRange(heroPortraitFrame ?? heroQuoteCard, 0.95, 0.58);
-      gsap.fromTo(
-        heroQuoteCard,
-        { y: 18, scale: 0.96, opacity: 0.2 },
-        {
-          y: 0,
-          scale: 1,
-          opacity: 1,
-          ease: 'none',
-          scrollTrigger: {
-            start: quoteRange.start,
-            end: quoteRange.end,
-            scrub: 0.42,
-            invalidateOnRefresh: true,
-            onScrubComplete: (self) => {
-              if (self.progress >= 0.995) {
-                gsap.set(heroQuoteCard, { clearProps: 'transform,willChange' });
-              }
-            },
-          },
-        }
-      );
+          end: portraitRange.end,
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
+      });
+      const clearPortrait = addMaterialization(portraitTimeline, heroPortraitFrame, 'project-iris');
+      cleanups.push(() => {
+        portraitTimeline.scrollTrigger?.kill();
+        portraitTimeline.kill();
+        clearPortrait();
+      });
     }
 
     const aboutHandoff = document.querySelector<HTMLElement>('[data-about-handoff]');
@@ -2181,29 +2019,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       createBespokeEntrance([aboutConsole], aboutConsole, {
         portalTarget: aboutConsole,
         portalMode: 'scan',
-        materializer: { slotId: 1, targetEl: aboutConsole, style: 'laser-y' },
+        materializer: { targetEl: aboutConsole, style: 'laser-y' },
         solidifyStagger: 0,
         startRatio: 0.96,
         endRatio: 0.62,
         buildScrubTimeline: (tl, els) => {
-          const isDesktop = window.innerWidth >= 1024;
-          tl.fromTo(
-            els,
-            {
-              scaleY: isDesktop ? 0.92 : 0.95,
-              clipPath: 'inset(0% 0% 100% 0% round 16px)',
-              opacity: 0.16,
-              transformOrigin: 'top center',
-            },
-            {
-              scaleY: 1,
-              clipPath: 'inset(0% 0% 0% 0% round 16px)',
-              opacity: 1,
-              duration: 1,
-              ease: 'none',
-            },
-            0
-          );
+          tl.fromTo(els, { opacity: 0.36 }, { opacity: 1, duration: 1, ease: 'none' }, 0);
         },
       });
     }
@@ -2409,7 +2230,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         secondaryElements: skillPills,
         portalTarget: skillsGrid,
         portalMode: 'split',
-        materializer: { slotId: 2, targetEl: skillsGrid, style: 'fission' },
+        materializer: { targetEl: skillsGrid, style: 'fission' },
         solidifyStagger: 0.055,
         startRatio: 0.96,
         endRatio: 0.62,
@@ -2513,28 +2334,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         createBespokeEntrance([card], item, {
           portalTarget: card,
           portalMode: 'ripple',
-          materializer: { slotId: 3, targetEl: card, style: 'laser-x' },
+          materializer: { targetEl: card, style: 'laser-x' },
           solidifyStagger: 0,
           startRatio: 0.96,
           endRatio: 0.64,
           buildScrubTimeline: (tl, els) => {
-            tl.fromTo(
-              els,
-              {
-                clipPath: 'inset(0% 100% 0% 0% round 16px)',
-                scale: 0.95,
-                opacity: 0.14,
-                transformOrigin: 'left center',
-              },
-              {
-                clipPath: 'inset(0% 0% 0% 0% round 16px)',
-                scale: 1,
-                opacity: 1,
-                duration: 1,
-                ease: 'none',
-              },
-              0
-            );
+            tl.fromTo(els, { opacity: 0.32 }, { opacity: 1, duration: 1, ease: 'none' }, 0);
           },
         });
       }
@@ -2563,12 +2368,15 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       let filterRefreshRaf = 0;
 
       if (flagshipCard) {
-        flagshipEmergence = emergeFromArtifact([flagshipCard], flagshipCard, {
+        flagshipEmergence = createBespokeEntrance([flagshipCard], flagshipCard, {
           portalTarget: flagshipCard,
           portalMode: 'prism',
-          materializer: { slotId: 0, targetEl: flagshipCard, style: 'project-iris' },
+          materializer: { targetEl: flagshipCard, style: 'project-iris' },
           startRatio: 0.96,
           endRatio: 0.62,
+          buildScrubTimeline: (tl, els) => {
+            tl.fromTo(els, { opacity: 0.28 }, { opacity: 1, duration: 1, ease: 'none' }, 0);
+          },
         });
       }
 
@@ -2713,7 +2521,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     if (educationList && educationCards.length > 0) {
       createBespokeEntrance(educationCards, educationList, {
         portalTarget: null,
-        materializer: { slotId: 1, targetEl: educationList, style: 'holo-rise' },
+        materializer: { targetEl: educationList, style: 'holo-rise' },
         solidifyStagger: 0.08,
         startRatio: 0.96,
         endRatio: 0.64,
@@ -2724,13 +2532,11 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           tl.fromTo(
             els,
             {
-              clipPath: 'inset(100% 0% 0% 0% round 16px)',
               y: 22,
               opacity: 0.14,
               transformOrigin: 'center bottom',
             },
             {
-              clipPath: 'inset(0% 0% 0% 0% round 16px)',
               y: 0,
               opacity: 1,
               duration: cardDuration,
@@ -2750,7 +2556,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       const artStagger = Math.min(0.06, 0.16 / Math.max(1, articleCards.length));
       createBespokeEntrance(articleCards, articlesGrid, {
         portalTarget: null,
-        materializer: { slotId: 0, targetEl: articlesGrid, style: 'iris-split' },
+        materializer: { targetEl: articlesGrid, style: 'iris-split' },
         solidifyStagger: artStagger,
         startRatio: 0.96,
         endRatio: 0.64,
@@ -2758,13 +2564,11 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           tl.fromTo(
             els,
             {
-              clipPath: 'inset(0% 50% 0% 50% round 16px)',
               scale: 0.94,
               opacity: 0.14,
               transformOrigin: 'center center',
             },
             {
-              clipPath: 'inset(0% 0% 0% 0% round 16px)',
               scale: 1,
               opacity: 1,
               duration: 0.84,
@@ -2784,7 +2588,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       const certStagger = Math.min(0.06, 0.18 / Math.max(1, certCards.length));
       createBespokeEntrance(certCards, certsGrid, {
         portalTarget: null,
-        materializer: { slotId: 1, targetEl: certsGrid, style: 'radial-bloom' },
+        materializer: { targetEl: certsGrid, style: 'radial-bloom' },
         solidifyStagger: certStagger,
         startRatio: 0.96,
         endRatio: 0.64,
@@ -2792,14 +2596,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           tl.fromTo(
             els,
             {
-              clipPath: 'inset(38% 32% 38% 32% round 40px)',
               scale: 0.84,
               rotateZ: -2.5,
               opacity: 0.12,
               transformOrigin: 'center center',
             },
             {
-              clipPath: 'inset(0% 0% 0% 0% round 16px)',
               scale: 1,
               rotateZ: 0,
               opacity: 1,
@@ -2824,30 +2626,22 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
     if (evolutionGrid && evolutionCards.length > 0) {
       evolutionGrid.dataset.evoSettled = 'false';
-      cleanups.push(() => {
-        delete evolutionGrid.dataset.evoSettled;
-        morphStage?.setMaterializer(2, null, 0, 'laser-x');
-      });
-
-      const evoRange = getSafeScrubRange(evolutionGrid, 0.92, 0.42);
+      const evoRange = getSafeScrubRange(evolutionGrid, 0.92, 0.58);
       const evoTl = gsap.timeline({
+        onUpdate(this: gsap.core.Timeline) {
+          const settled = this.progress() >= 0.995 ? 'true' : 'false';
+          if (evolutionGrid.dataset.evoSettled !== settled) {
+            evolutionGrid.dataset.evoSettled = settled;
+          }
+        },
         scrollTrigger: {
           start: evoRange.start,
           end: evoRange.end,
           scrub: 0.55,
           invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            evolutionGrid.dataset.evoSettled = self.progress > 0.985 ? 'true' : 'false';
-            if (enable3DSpatial) {
-              morphStage?.setMaterializer(2, evolutionGrid, self.progress, 'laser-x');
-            }
-          },
-          onScrubComplete: (self) => {
-            if (enable3DSpatial && (self.progress <= 0.015 || self.progress >= 0.985)) {
-              morphStage?.setMaterializer(2, evolutionGrid, self.progress, 'laser-x');
-            }
-            if (self.progress >= 0.995) {
-              gsap.set(evolutionCards, { clearProps: 'transform,clipPath,willChange' });
+          onScrubComplete: () => {
+            if (evoTl.progress() === 1) {
+              gsap.set(evolutionCards, { clearProps: 'transform,willChange' });
             }
           },
         },
@@ -2925,6 +2719,13 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             );
           }
         }
+      });
+      const clearEvolution = enable3DSpatial
+        ? addMaterialization(evoTl, evolutionGrid, 'laser-x')
+        : undefined;
+      cleanups.push(() => {
+        clearEvolution?.();
+        delete evolutionGrid.dataset.evoSettled;
       });
     }
 
@@ -3203,55 +3004,20 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
     // 12. Contact (08 / deploy): Reachable Bidirectional Astrolabe Convergence Iris Finale + 'finale' Burst
     if (deployFinale) {
-      const isDesktopDeploy = window.innerWidth >= 1024;
-      const deployRange = getSafeScrubRange(deployFinale, 0.96, 0.58);
-      gsap.fromTo(
-        deployFinale,
-        {
-          clipPath: isDesktopDeploy
-            ? 'inset(14% 10% 14% 10% round 44px)'
-            : 'inset(9% 6% 9% 6% round 34px)',
-          scale: isDesktopDeploy ? 0.76 : 0.86,
-          opacity: 0.12,
-          ...(enable3DSpatial
-            ? {
-                transformPerspective: 1200,
-                rotateX: isDesktopDeploy ? 16 : 10,
-                transformOrigin: 'center center',
-              }
-            : {}),
-        },
-        {
-          clipPath: 'inset(0% 0% 0% 0% round 24px)',
-          scale: 1,
-          opacity: 1,
-          ...(enable3DSpatial ? { transformPerspective: 1200, rotateX: 0 } : {}),
-          ease: 'none',
+      if (enable3DSpatial) {
+        const deployRange = getSafeScrubRange(deployFinale, 0.96, 0.68);
+        const deployTimeline = gsap.timeline({
           scrollTrigger: {
             start: deployRange.start,
             end: deployRange.end,
-            scrub: 0.5,
+            scrub: 0.48,
             invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              if (enable3DSpatial) {
-                morphStage?.setMaterializer(0, deployFinale, self.progress, 'dock-iris');
-              }
-            },
-            onScrubComplete: (self) => {
-              if (enable3DSpatial && (self.progress <= 0.015 || self.progress >= 0.985)) {
-                morphStage?.setMaterializer(0, deployFinale, self.progress, 'dock-iris');
-              }
-              if (self.progress >= 0.995) {
-                gsap.set(deployFinale, { clearProps: 'transform,clipPath,willChange' });
-              }
-            },
           },
-        }
-      );
-
-      cleanups.push(() => {
-        morphStage?.setMaterializer(0, null, 0, 'dock-iris');
-      });
+        });
+        deployTimeline.fromTo(deployFinale, { opacity: 0.35 }, { opacity: 1, ease: 'none' });
+        const clearDeploy = addMaterialization(deployTimeline, deployFinale, 'dock-iris');
+        cleanups.push(clearDeploy);
+      }
 
       ScrollTrigger.create({
         trigger: deployFinale,

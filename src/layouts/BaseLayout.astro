@@ -7,6 +7,7 @@ import PipelineRail from '../components/PipelineRail.astro';
 import GlobalScrollBackdrop from '../components/GlobalScrollBackdrop.astro';
 import AccessibilityPanel from '../components/AccessibilityPanel.astro';
 import CookieBanner from '../components/CookieBanner.astro';
+import PerfNoticeToast from '../components/PerfNoticeToast.astro';
 import { getUi, SOCIAL_LINKS } from '../i18n/ui';
 import {
   getAbsoluteUrl,
@@ -291,6 +292,7 @@ const jsonLd = {
 
     <AccessibilityPanel locale={locale} />
     <CookieBanner locale={locale} />
+    {showPipeline && <PerfNoticeToast locale={locale} />}
 
     <!-- Non-blocking dynamic import of the Pipeline Run animation engine (homepages only) -->
     <script>

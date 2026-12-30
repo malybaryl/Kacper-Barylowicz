@@ -108,6 +108,18 @@ export interface UiDictionary {
     essentialOnly: string;
     privacyLinkLabel: string;
   };
+  perfNotice: {
+    ariaLabel: string;
+    lowSpecTitle: string;
+    lowSpecBody: string;
+    lowFpsTitle: string;
+    lowFpsBody: string;
+    reduceBtn: string;
+    offBtn: string;
+    keepFullBtn: string;
+    enableFullBtn: string;
+    closeLabel: string;
+  };
   footer: {
     copyright: string;
     tagline: string;
@@ -283,6 +295,19 @@ export const UI: Record<Locale, UiDictionary> = {
       acceptAll: 'Zaakceptuj wszystkie',
       essentialOnly: 'Tylko niezbędne',
       privacyLinkLabel: 'Polityka prywatności',
+    },
+    perfNotice: {
+      ariaLabel: 'Powiadomienie o wydajności animacji',
+      lowSpecTitle: 'Wykryto słabsze urządzenie',
+      lowSpecBody: 'Przełączono na ograniczone animacje, aby strona działała płynnie.',
+      lowFpsTitle: 'Animacje działają wolniej?',
+      lowFpsBody:
+        'Wykryto spadki płynności (FPS). Ogranicz lub wyłącz efekty 3D, żeby przyspieszyć stronę.',
+      reduceBtn: 'Ogranicz',
+      offBtn: 'Wyłącz animacje',
+      keepFullBtn: 'Zostaw pełne',
+      enableFullBtn: 'Włącz pełne',
+      closeLabel: 'Zamknij powiadomienie',
     },
     footer: {
       copyright: '© 2026 Kacper Baryłowicz',
@@ -502,6 +527,19 @@ export const UI: Record<Locale, UiDictionary> = {
       acceptAll: 'Accept all',
       essentialOnly: 'Essential only',
       privacyLinkLabel: 'Privacy policy',
+    },
+    perfNotice: {
+      ariaLabel: 'Animation performance notice',
+      lowSpecTitle: 'Lower-spec device detected',
+      lowSpecBody: 'Switched to reduced motion so the site stays smooth.',
+      lowFpsTitle: 'Animations feeling sluggish?',
+      lowFpsBody:
+        'Lower frame rates were detected. Reduce or turn off 3D effects for instant smoothness.',
+      reduceBtn: 'Reduce',
+      offBtn: 'Turn off',
+      keepFullBtn: 'Keep full',
+      enableFullBtn: 'Enable full',
+      closeLabel: 'Dismiss notice',
     },
     footer: {
       copyright: '© 2026 Kacper Baryłowicz',

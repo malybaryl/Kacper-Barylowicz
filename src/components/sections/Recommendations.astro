@@ -30,7 +30,7 @@ const dotTemplate =
     <div data-rec-pin-stage class="rec-pin-stage">
       <!-- Stage Header -->
       <div class="rec-header flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-        <div data-text-safe class="rec-header-copy max-w-[65ch] space-y-3">
+        <div data-text-safe class="rec-header-copy flex max-w-[65ch] flex-col gap-3">
           <span
             data-section-rule
             aria-hidden="true"
@@ -404,7 +404,7 @@ const dotTemplate =
 
     /* Compact desktop cinema proportions when pinned so the entire stage fits cleanly on desktop viewports */
     .rec-section[data-rec-pinned='true'] {
-      padding-top: 0.75rem;
+      padding-top: 0.5rem;
       padding-bottom: 1rem;
     }
 
@@ -414,10 +414,7 @@ const dotTemplate =
 
     .rec-section[data-rec-pinned='true'] .rec-header-copy {
       max-width: 82ch;
-    }
-
-    .rec-section[data-rec-pinned='true'] .rec-header-copy > :not([hidden]) ~ :not([hidden]) {
-      margin-top: 0.25rem;
+      row-gap: 0.25rem;
     }
 
     .rec-section[data-rec-pinned='true'] .rec-heading {
@@ -436,11 +433,15 @@ const dotTemplate =
     }
 
     .rec-section[data-rec-pinned='true'] .rec-carousel {
-      margin-top: 0.65rem;
+      margin-top: 0.5rem;
+    }
+
+    .rec-carousel[data-pinned='true'] .rec-track {
+      padding-bottom: 0.25rem;
     }
 
     .rec-carousel[data-pinned='true'] .rec-card {
-      padding: 0.8rem 1.05rem;
+      padding: 0.625rem 1.05rem;
     }
 
     .rec-carousel[data-pinned='true'] .rec-quote-icon {
@@ -455,11 +456,11 @@ const dotTemplate =
     }
 
     .rec-carousel[data-pinned='true'] .rec-card-footer {
-      padding-top: 0.85rem;
+      padding-top: 0.625rem;
     }
 
     .rec-carousel[data-pinned='true'] .rec-author {
-      padding-top: 0.55rem;
+      padding-top: 0.5rem;
     }
 
     .rec-carousel[data-pinned='true'] .rec-source {
@@ -472,7 +473,7 @@ const dotTemplate =
     }
 
     .rec-carousel[data-pinned='true'] .rec-pin-bar {
-      margin-top: 0.5rem;
+      margin-top: 0.375rem;
     }
 
     .rec-carousel[data-pinned='true'] .rec-controls-row {
@@ -480,7 +481,7 @@ const dotTemplate =
     }
 
     .rec-section[data-rec-pinned='true'] .rec-linkedin-cta {
-      margin-top: 0.35rem;
+      margin-top: 0.25rem;
     }
 
     .rec-section[data-rec-pinned='true'] .rec-linkedin-cta a {

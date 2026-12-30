@@ -43,6 +43,7 @@ export interface ProfileContent {
     ctaCvPlAria: string;
     ctaCvEnAria: string;
     quoteHeading: string;
+    prevQuoteLabel: string;
     nextQuoteLabel: string;
     quoteCounterPrefix: string;
   };
@@ -101,6 +102,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       ctaCvPlAria: 'Pobierz CV w języku polskim (PDF, otwiera się w nowej karcie)',
       ctaCvEnAria: 'Pobierz CV w języku angielskim (PDF, otwiera się w nowej karcie)',
       quoteHeading: 'Inspiracje inżynierskie',
+      prevQuoteLabel: 'Poprzedni cytat',
       nextQuoteLabel: 'Następny cytat',
       quoteCounterPrefix: 'Cytat',
     },
@@ -189,6 +191,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       ctaCvPlAria: 'Download Polish CV (PDF, opens in a new tab)',
       ctaCvEnAria: 'Download English CV (PDF, opens in a new tab)',
       quoteHeading: 'Engineering Perspectives',
+      prevQuoteLabel: 'Previous quote',
       nextQuoteLabel: 'Next quote',
       quoteCounterPrefix: 'Quote',
     },

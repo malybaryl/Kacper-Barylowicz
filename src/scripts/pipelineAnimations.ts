@@ -1161,15 +1161,28 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             }
           : {}),
       });
+      if (use3D) {
+        elements.forEach((el) => {
+          el.dataset.kbEmerging = 'true';
+        });
+      }
 
       let activeTween: gsap.core.Tween | null = null;
       let hasTriggered = false;
       let disposed = false;
 
+      const clearFlags = () => {
+        if (!use3D) return;
+        elements.forEach((el) => {
+          delete el.dataset.kbEmerging;
+        });
+      };
+
       const settleImmediately = () => {
         hasTriggered = true;
         activeTween?.kill();
         activeTween = null;
+        clearFlags();
         gsap.set(elements, { clearProps: 'transform,opacity,willChange' });
       };
 
@@ -1193,6 +1206,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           clearProps: 'transform,opacity,willChange',
           onComplete: () => {
             activeTween = null;
+            clearFlags();
           },
         });
       };
@@ -1918,14 +1932,15 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     // 5b. About Console Window: Holographic Blueprint Roll-Down + 'scan' Portal Sweep + Typewriter + Bio/Metrics
     const aboutConsole = document.querySelector<HTMLElement>('[data-about-console]');
     if (aboutConsole) {
+      const isDesktopAbout = window.innerWidth >= 1024;
       createBespokeEntrance([aboutConsole], aboutConsole, {
         portalTarget: aboutConsole,
         portalMode: 'scan',
         solidifyStagger: 0,
         start: 'top 90%',
         initialVars: {
-          opacity: 0.08,
-          scaleY: 0.28,
+          opacity: 0.14,
+          scaleY: isDesktopAbout ? 0.28 : 0.48,
           clipPath: 'inset(0% 0% 78% 0% round 20px)',
           transformOrigin: 'top center',
         },
@@ -2386,7 +2401,14 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
                 }
               : {}),
           });
+          card.dataset.kbEmerging = 'true';
         });
+
+        const clearProjectFlags = (els: Element[]) => {
+          els.forEach((el) => {
+            if (el instanceof HTMLElement) delete el.dataset.kbEmerging;
+          });
+        };
 
         batchTriggers = ScrollTrigger.batch(belowRegular, {
           start: 'top 90%',
@@ -2403,6 +2425,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
               }
             }
             if (skippedBatch.length > 0) {
+              clearProjectFlags(skippedBatch);
               gsap.set(skippedBatch, { clearProps: 'transform,opacity,willChange' });
             }
             if (visibleBatch.length > 0) {
@@ -2416,16 +2439,26 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
                 ease: 'power3.out',
                 overwrite: 'auto',
                 clearProps: 'transform,opacity,willChange',
+                onComplete: () => {
+                  clearProjectFlags(visibleBatch);
+                },
               });
             }
           },
           onLeave: (batch) => {
             const offscreen = batch.filter((el) => el.getBoundingClientRect().bottom < -40);
             if (offscreen.length > 0) {
+              clearProjectFlags(offscreen);
               gsap.killTweensOf(offscreen);
               gsap.set(offscreen, { clearProps: 'transform,opacity,willChange' });
             }
           },
+        });
+
+        cleanups.push(() => {
+          clearProjectFlags(belowRegular);
+          gsap.killTweensOf(belowRegular);
+          gsap.set(belowRegular, { clearProps: 'transform,opacity,willChange' });
         });
       }
 
@@ -2440,6 +2473,9 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         }
 
         const visibleCards = allProjectCards.filter((card) => !card.hidden);
+        allProjectCards.forEach((card) => {
+          delete card.dataset.kbEmerging;
+        });
         clearSolidifyFlash(allProjectCards);
         gsap.killTweensOf(allProjectCards);
         gsap.set(visibleCards, { clearProps: 'clipPath,transform' });

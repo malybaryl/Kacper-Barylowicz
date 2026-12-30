@@ -25,6 +25,7 @@ const copy = getContactCopy(locale);
     <!-- Cohesive macOS / Terminal Application Window -->
     <div
       data-deploy-finale
+      data-stage-frame="default"
       data-wrap-target
       class="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] shadow-2xl"
     >
@@ -55,6 +56,7 @@ const copy = getContactCopy(locale);
       <div class="grid grid-cols-1 lg:grid-cols-12">
         <!-- Left Pane: Command Bar, Direct Email, CV Downloads & Metadata -->
         <div
+          data-text-safe
           class="flex min-w-0 flex-col justify-between gap-6 border-b border-[var(--border)] p-6 sm:p-8 lg:col-span-6 lg:border-r lg:border-b-0 lg:p-10"
         >
           <div class="space-y-5">
@@ -264,7 +266,10 @@ const copy = getContactCopy(locale);
         </div>
 
         <!-- Right Pane: Clean Single-Column App Action List of Profiles -->
-        <div class="flex min-w-0 flex-col bg-[var(--bg)]/45 p-6 sm:p-8 lg:col-span-6 lg:p-10">
+        <div
+          data-text-safe
+          class="flex min-w-0 flex-col bg-[var(--bg)]/45 p-6 sm:p-8 lg:col-span-6 lg:p-10"
+        >
           <h3 class="font-mono text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">
             {copy.socialsHeading}
           </h3>

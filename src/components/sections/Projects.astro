@@ -39,7 +39,7 @@ const copy =
           'Wybrane projekty z QA, automatyzacji, AI, backendu oraz game jamów.',
         filterAriaLabel: 'Filtruj projekty według kategorii',
         featuredBadge: 'Wyróżniony',
-        ndaVideoBadge: 'NDA · Wizualizacja',
+        ndaVideoBadge: 'Podgląd wideo',
         architectureBadge: 'Diagram architektury',
         viewDetails: 'Zobacz case study',
         showingTemplate: 'Wyświetlane projekty: {count} z {total}',
@@ -52,7 +52,7 @@ const copy =
           'Selected projects across QA, software engineering, AI automation, backend systems, and game jams.',
         filterAriaLabel: 'Filter projects by category',
         featuredBadge: 'Featured',
-        ndaVideoBadge: 'NDA · Ambient Visual',
+        ndaVideoBadge: 'Ambient Preview',
         architectureBadge: 'Architecture Diagram',
         viewDetails: 'View case study',
         showingTemplate: 'Showing {count} of {total} projects',
@@ -196,7 +196,7 @@ const copy =
                           aria-hidden="true"
                         >
                           <span class="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-semibold text-[var(--accent)]">
-                            TMS · MES · CI/CD
+                            {data.description[locale].tech.slice(0, 3).join(' · ')}
                           </span>
                           <span class="font-mono text-xs text-[var(--text-muted)]">
                             {copy.ndaVideoBadge}
@@ -337,7 +337,7 @@ const copy =
     }
   }
 
-  /* Flagship featured card spans full desktop row when viewing "All" (leaves 15 cards = 5 crisp 3-col rows) */
+  /* Flagship featured card spans full desktop row when viewing "All" (leaves 21 cards = 7 crisp 3-col rows) */
   @media (min-width: 1024px) {
     .projects-grid[data-active-filter='all'] [data-flagship='true'] {
       grid-column: span 3 / span 3;

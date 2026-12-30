@@ -26,11 +26,35 @@ const { about } = getProfileData(locale);
       headingId="about-heading"
     />
 
-    <!-- 1. Video-First Wide Showcase Centerpiece (direct lazy youtube-nocookie iframe, zero caption clutter) -->
-    <div class="mx-auto max-w-5xl">
+    <!-- 1. Video-First Wide Showcase Centerpiece (strictly opaque surface, kinetic cinema entrance) -->
+    <div data-video-stage class="video-stage relative mx-auto max-w-5xl">
+      <!-- Kinetic Corner Viewfinder Brackets (full motion + normal contrast only) -->
+      <span
+        data-video-bracket="tl"
+        aria-hidden="true"
+        class="video-bracket video-bracket-tl no-print pointer-events-none absolute -top-2 -left-2 z-20 h-7 w-7 rounded-tl-[24px] border-t-2 border-l-2 border-[var(--accent)] sm:-top-3 sm:-left-3 sm:h-9 sm:w-9 sm:rounded-tl-[26px]"
+      ></span>
+      <span
+        data-video-bracket="tr"
+        aria-hidden="true"
+        class="video-bracket video-bracket-tr no-print pointer-events-none absolute -top-2 -right-2 z-20 h-7 w-7 rounded-tr-[24px] border-t-2 border-r-2 border-[var(--accent)] sm:-top-3 sm:-right-3 sm:h-9 sm:w-9 sm:rounded-tr-[26px]"
+      ></span>
+      <span
+        data-video-bracket="bl"
+        aria-hidden="true"
+        class="video-bracket video-bracket-bl no-print pointer-events-none absolute -bottom-2 -left-2 z-20 h-7 w-7 rounded-bl-[24px] border-b-2 border-l-2 border-[var(--accent)] sm:-bottom-3 sm:-left-3 sm:h-9 sm:w-9 sm:rounded-bl-[26px]"
+      ></span>
+      <span
+        data-video-bracket="br"
+        aria-hidden="true"
+        class="video-bracket video-bracket-br no-print pointer-events-none absolute -right-2 -bottom-2 z-20 h-7 w-7 rounded-br-[24px] border-r-2 border-b-2 border-[var(--accent)] sm:-right-3 sm:-bottom-3 sm:h-9 sm:w-9 sm:rounded-br-[26px]"
+      ></span>
+
       <div
         data-video-materialize
-        class="relative aspect-video w-full overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--bg-elevated)] shadow-2xl"
+        data-video-exclude
+        data-wrap-target
+        class="video-materialize relative aspect-video w-full overflow-hidden rounded-[20px] border border-[var(--border)] bg-[#0B1220] shadow-2xl"
       >
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${about.video.youtubeId}?rel=0`}
@@ -39,15 +63,41 @@ const { about } = getProfileData(locale);
           referrerpolicy="strict-origin-when-cross-origin"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowfullscreen
-          class="h-full w-full border-0"
+          class="relative z-[1] h-full w-full border-0 bg-[#0B1220]"
         ></iframe>
+
+        <!-- Outer Bezel Perimeter Circuit Trace (draws dynamically on scroll) -->
+        <svg
+          data-video-perimeter
+          aria-hidden="true"
+          viewBox="0 0 1000 562.5"
+          preserveAspectRatio="none"
+          fill="none"
+          class="video-perimeter no-print pointer-events-none absolute inset-0 z-10 h-full w-full"
+        >
+          <rect
+            data-video-perimeter-rect
+            x="2"
+            y="2"
+            width="996"
+            height="558.5"
+            rx="19"
+            ry="19"
+            stroke="var(--accent)"
+            stroke-width="2.5"
+            vector-effect="non-scaling-stroke"
+            stroke-linecap="round"
+          ></rect>
+        </svg>
       </div>
     </div>
 
     <!-- 2. App/Console Window for Bio & Beyond Work -->
-    <div class="mx-auto mt-8 max-w-5xl sm:mt-10">
+    <div class="about-console-stage mx-auto mt-8 max-w-5xl sm:mt-10">
       <div
-        class="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]/95 shadow-xl"
+        data-about-console
+        data-wrap-target
+        class="about-console overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] shadow-xl"
       >
         <!-- macOS / Terminal Chrome Header -->
         <div
@@ -78,7 +128,10 @@ const { about } = getProfileData(locale);
             <span class="shrink-0 font-bold text-[var(--accent)]" aria-hidden="true">
               {about.consolePrompt}
             </span>
-            <code class="min-w-0 break-words text-[var(--text)]">
+            <code
+              data-about-cmd={about.consoleCommand}
+              class="min-w-0 break-words text-[var(--text)]"
+            >
               {about.consoleCommand}
             </code>
           </div>
@@ -86,7 +139,9 @@ const { about } = getProfileData(locale);
           <div class="mt-5 max-w-[65ch] space-y-4 text-base leading-[1.7] text-[var(--text-muted)]">
             {
               about.paragraphs.map((paragraph) => (
-                <p class="text-[var(--text-muted)]">{paragraph}</p>
+                <p data-about-para class="text-[var(--text-muted)]">
+                  {paragraph}
+                </p>
               ))
             }
           </div>
@@ -98,7 +153,10 @@ const { about } = getProfileData(locale);
             <ul class="mt-3 flex flex-wrap gap-2">
               {
                 about.passions.map((passion) => (
-                  <li class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] sm:text-sm">
+                  <li
+                    data-about-passion
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] sm:text-sm"
+                  >
                     <span
                       class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
                       aria-hidden="true"
@@ -118,7 +176,10 @@ const { about } = getProfileData(locale);
       <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {
           about.metrics.map((metric) => (
-            <div class="flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 shadow-xs">
+            <div
+              data-about-metric
+              class="flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 shadow-xs"
+            >
               <dt class="order-2 mt-1.5 text-sm font-bold text-[var(--text)] sm:text-base">
                 {metric.label}
               </dt>
@@ -141,3 +202,62 @@ const { about } = getProfileData(locale);
     </div>
   </div>
 </section>
+
+<style>
+  .video-stage {
+    perspective: 1200px;
+  }
+
+  .about-console-stage {
+    perspective: 1100px;
+  }
+
+  /* Safe default states in reduced/off/no-JS/print modes */
+  .video-materialize,
+  .about-console {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+  }
+
+  /* Subtle glow on viewfinder brackets and perimeter circuit in full motion + normal contrast */
+  :global(html[data-motion='full'][data-contrast='normal']) .video-bracket {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 45%, transparent));
+  }
+
+  :global(html[data-motion='full'][data-contrast='normal']) .video-perimeter {
+    opacity: 0.78;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 40%, transparent));
+  }
+
+  /* Hide decorative kinetic chrome in reduced/off motion, high contrast, prefers-reduced-motion & print */
+  :global(html[data-motion='reduced']) .video-bracket,
+  :global(html[data-motion='off']) .video-bracket,
+  :global(html[data-contrast='high']) .video-bracket,
+  :global(html[data-motion='reduced']) .video-perimeter,
+  :global(html[data-motion='off']) .video-perimeter,
+  :global(html[data-contrast='high']) .video-perimeter {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:not([data-motion='full'])) .video-bracket,
+    :global(html:not([data-motion='full'])) .video-perimeter {
+      display: none !important;
+    }
+  }
+
+  @media print {
+    .video-bracket,
+    .video-perimeter {
+      display: none !important;
+    }
+
+    .video-materialize,
+    .about-console {
+      opacity: 1 !important;
+      transform: none !important;
+      clip-path: none !important;
+    }
+  }
+</style>

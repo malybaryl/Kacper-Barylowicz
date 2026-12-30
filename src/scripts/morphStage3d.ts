@@ -2,22 +2,21 @@
  * Ultra-fast 60 fps 3D Morphing Canvas Stage (Zero external 3D dependencies).
  * Lazily imported ONLY in `data-motion="full"` + `data-contrast!="high"`.
  *
- * Batched wireframe + 3D div-wrapping ribbon architecture (< 0.5 ms/frame):
- * - 80 crisp architectural vertices (10 x 8 unified topology across all 5 forms)
- * - Capped DPR (<= 1.25) and buffer width (<= 1440px) for smooth 4K/5K rendering
- * - Zero per-frame radial gradients, depth-sorted quads, getBoundingClientRect() calls,
- *   or rgba() string allocations (precomputed theme hex colors + globalAlpha)
- * - Live Canvas2D `evenodd` cutout on `frontCtx` for `[data-video-exclude]` elements
- *   so zero foreground lines, tendrils, or dots ever render over the YouTube showcase
- * - Sculpture-to-div quadratic Bezier tether arcs + 3D helical perimeter-wrapping
- *   ribbons & velocity-reactive traveling signal nodes around active `[data-wrap-target]` divs
- *
- * 5 Scroll-Morphed Forms:
- *   0. Hero (01):              Faceted 3D icosahedron crystal
- *   1. About (02):             Open architectural 3D torus ring
- *   2. Skills & Exp (03-04):   3D double-helix / CI/CD data lattice
- *   3. Projects & Evo (05-06): Isometric nested 3D cube matrix
- *   4. Recs & Contact (07-08): Refined orbital precision sphere (+ 8/8 pulse)
+ * Batched wireframe + traveling volumetric 3D faceted artifact + div-wrapping ribbons (< 0.8 ms/frame):
+ * - 80 architectural backdrop vertices (10 x 8 unified topology across 5 forms)
+ * - Heroic Traveling Volumetric 3D Faceted Artifact (18 unified vertices, 32 triangular facets,
+ *   40 structural edges, twin tilted gyroscopic rings, luminous core) morphing across 5 bold shapes:
+ *     0. Hero:             Faceted Octahedron / Diamond Crystal
+ *     1. About:            Sculpted 3D Gyroscope / Twisted Toroid Ring
+ *     2. Skills & Exp:     3D Interlocking Hyper-Prism / DNA Crystal
+ *     3. Projects & Evo:   Rotating 3D Nested Hypercube / Tesseract
+ *     4. Recs & Contact:   Precision 3D Astrolabe Core (+ 8/8 pulse)
+ * - True "Passes Through Divs" 3D depth split (avgZ > 0 -> backCtx z-0 behind <main>,
+ *   avgZ <= 0 -> frontCtx z-20 in front of <main>, strictly clipped by evenodd video cutout)
+ * - Volumetric Lambertian shading batched into 2 solid hex fill tiers per layer + 1 wireframe
+ *   stroke per layer + 1 gyro ring stroke per layer (zero GC, zero rgba() per frame, zero gradients)
+ * - Capped DPR (<= 1.25), buffer width (<= 1440px), adaptive mobile sample budgets, zero
+ *   getBoundingClientRect() in render(), pauses completely when document.hidden.
  */
 
 export interface MorphStageController {
@@ -44,6 +43,15 @@ interface ThemeColors {
   ribbonPrimary: string;
   ribbonSecondary: string;
   signalNode: string;
+  artifactFacetLit: string;
+  artifactFacetShadow: string;
+  artifactWireBack: string;
+  artifactWireFront: string;
+  artifactGyroBack: string;
+  artifactGyroFront: string;
+  artifactVertex: string;
+  artifactCoreHalo: string;
+  artifactCoreCenter: string;
 }
 
 interface CachedTarget {
@@ -83,6 +91,15 @@ const DARK_COLORS: ThemeColors = {
   ribbonPrimary: '#34D399',
   ribbonSecondary: '#22D3EE',
   signalNode: '#A7F3D0',
+  artifactFacetLit: '#34D399',
+  artifactFacetShadow: '#0D9488',
+  artifactWireBack: '#10B981',
+  artifactWireFront: '#6EE7B7',
+  artifactGyroBack: '#0891B2',
+  artifactGyroFront: '#22D3EE',
+  artifactVertex: '#A7F3D0',
+  artifactCoreHalo: '#34D399',
+  artifactCoreCenter: '#ECFDF5',
 };
 
 const LIGHT_COLORS: ThemeColors = {
@@ -97,14 +114,63 @@ const LIGHT_COLORS: ThemeColors = {
   ribbonPrimary: '#2563EB',
   ribbonSecondary: '#6366F1',
   signalNode: '#1D4ED8',
+  artifactFacetLit: '#3B82F6',
+  artifactFacetShadow: '#4F46E5',
+  artifactWireBack: '#2563EB',
+  artifactWireFront: '#1D4ED8',
+  artifactGyroBack: '#6366F1',
+  artifactGyroFront: '#0284C7',
+  artifactVertex: '#1E40AF',
+  artifactCoreHalo: '#3B82F6',
+  artifactCoreCenter: '#EFF6FF',
 };
 
 const U_COUNT = 10;
 const V_COUNT = 8;
 const VERTEX_COUNT = U_COUNT * V_COUNT; // 80 unified vertices across all 5 forms
 const MAX_BUFFER_WIDTH = 1440;
-const RIBBON_SAMPLES = 72;
+const RIBBON_SAMPLES_DESKTOP = 72;
+const RIBBON_SAMPLES_MOBILE = 44;
 const SIGNAL_NODES_PER_DIV = 4;
+
+// Traveling Volumetric 3D Faceted Artifact topology (18 unified vertices, 32 facets, 40 edges)
+const ARTIFACT_RING_SEGS = 8;
+const ARTIFACT_VERTEX_COUNT = 2 + ARTIFACT_RING_SEGS * 2; // 18
+const ARTIFACT_FACET_COUNT = ARTIFACT_RING_SEGS * 4; // 32
+const GYRO_SAMPLES_DESKTOP = 36;
+const GYRO_SAMPLES_MOBILE = 20;
+
+// Normalized directional studio key light (upper-left-front)
+const LIGHT_X = -0.48;
+const LIGHT_Y = -0.62;
+const LIGHT_Z = -0.62;
+
+// 10-waypoint dramatic S-curve flight path across desktop viewport (zero per-frame alloc)
+const FLIGHT_WAYPOINTS_X = new Float32Array([
+  0.62, // 0.00 Hero Stage 1 (slicing cleanly across left edge of Hero console)
+  0.52, // 0.11 Hero Stage 2 (Portrait & Quote)
+  0.89, // 0.22 About Video (arcs cleanly outside centered YouTube video)
+  0.19, // 0.33 About Console & Metrics
+  0.79, // 0.44 Skills
+  0.24, // 0.56 Experience
+  0.77, // 0.67 Projects
+  0.26, // 0.78 Education / Articles / Evolution
+  0.74, // 0.89 Recommendations
+  0.5, // 1.00 Contact Deploy Finale (docks cleanly at stage center)
+]);
+
+const FLIGHT_WAYPOINTS_Y = new Float32Array([
+  0.43, // Hero Stage 1
+  0.48, // Hero Stage 2
+  0.3, // About Video
+  0.56, // About Console
+  0.45, // Skills
+  0.5, // Experience
+  0.44, // Projects
+  0.52, // Evolution
+  0.46, // Recommendations
+  0.5, // Contact Finale
+]);
 
 const PHI = (1 + Math.sqrt(5)) / 2;
 const TAU = Math.PI * 2;
@@ -557,6 +623,210 @@ function buildEdgeTopology(): {
   };
 }
 
+/**
+ * Zero-allocation 1D Catmull-Rom spline evaluator across precomputed waypoints.
+ */
+function sampleCatmullRom(pts: Float32Array, tRaw: number): number {
+  const n = pts.length;
+  const u = clamp(tRaw, 0, 1) * (n - 1);
+  const i = Math.min(n - 2, Math.floor(u));
+  const f = u - i;
+  const f2 = f * f;
+  const f3 = f2 * f;
+
+  const p0 = pts[Math.max(0, i - 1)];
+  const p1 = pts[i];
+  const p2 = pts[Math.min(n - 1, i + 1)];
+  const p3 = pts[Math.min(n - 1, i + 2)];
+
+  return (
+    0.5 *
+    (2 * p1 +
+      (-p0 + p2) * f +
+      (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2 +
+      (-p0 + 3 * p1 - 3 * p2 + p3) * f3)
+  );
+}
+
+/**
+ * Traveling Volumetric 3D Artifact — 5 Unified Low-Poly Forms (18 vertices each).
+ * Topology: 0 = top apex, 1..8 = upper ring, 9..16 = lower ring, 17 = bottom apex.
+ */
+function buildArtifactDiamondForm(): Vec3[] {
+  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
+  verts[0] = { x: 0, y: -1.26, z: 0 };
+  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
+    const aUpper = (k / ARTIFACT_RING_SEGS) * TAU;
+    const rUpper = k % 2 === 0 ? 0.96 : 0.68;
+    verts[1 + k] = {
+      x: Math.cos(aUpper) * rUpper,
+      y: -0.32,
+      z: Math.sin(aUpper) * rUpper,
+    };
+
+    const aLower = aUpper + Math.PI / ARTIFACT_RING_SEGS;
+    const rLower = k % 2 === 0 ? 0.68 : 0.96;
+    verts[9 + k] = {
+      x: Math.cos(aLower) * rLower,
+      y: 0.32,
+      z: Math.sin(aLower) * rLower,
+    };
+  }
+  verts[17] = { x: 0, y: 1.26, z: 0 };
+  return verts;
+}
+
+function buildArtifactToroidGyroForm(): Vec3[] {
+  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
+  verts[0] = { x: 0, y: -0.44, z: 0 };
+  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
+    const a = (k / ARTIFACT_RING_SEGS) * TAU;
+    const wave = Math.sin(a * 2) * 0.24;
+    verts[1 + k] = {
+      x: Math.cos(a) * 1.08,
+      y: wave - 0.14,
+      z: Math.sin(a) * 1.08,
+    };
+
+    const aInner = a + Math.PI / ARTIFACT_RING_SEGS;
+    verts[9 + k] = {
+      x: Math.cos(aInner) * 0.56,
+      y: -wave + 0.18,
+      z: Math.sin(aInner) * 0.56,
+    };
+  }
+  verts[17] = { x: 0, y: 0.44, z: 0 };
+  return verts;
+}
+
+function buildArtifactDnaPrismForm(): Vec3[] {
+  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
+  verts[0] = { x: 0, y: -1.34, z: 0 };
+  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
+    const baseA = (k / ARTIFACT_RING_SEGS) * TAU;
+    const rUpper = k % 2 === 0 ? 0.92 : 0.42;
+    const aUpper = baseA + 0.42;
+    verts[1 + k] = {
+      x: Math.cos(aUpper) * rUpper,
+      y: -0.46 + (k % 2 === 0 ? -0.1 : 0.1),
+      z: Math.sin(aUpper) * rUpper,
+    };
+
+    const rLower = k % 2 === 0 ? 0.42 : 0.92;
+    const aLower = baseA - 0.42;
+    verts[9 + k] = {
+      x: Math.cos(aLower) * rLower,
+      y: 0.46 + (k % 2 === 0 ? 0.1 : -0.1),
+      z: Math.sin(aLower) * rLower,
+    };
+  }
+  verts[17] = { x: 0, y: 1.34, z: 0 };
+  return verts;
+}
+
+function buildArtifactHypercubeForm(): Vec3[] {
+  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
+  verts[0] = { x: 0, y: -0.98, z: 0 };
+  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
+    const a = (k / ARTIFACT_RING_SEGS) * TAU + Math.PI * 0.25;
+    const isOuter = k % 2 === 0;
+    const r = isOuter ? 1.06 : 0.54;
+    const yOff = isOuter ? 0.72 : 0.42;
+    verts[1 + k] = {
+      x: Math.cos(a) * r,
+      y: -yOff,
+      z: Math.sin(a) * r,
+    };
+    verts[9 + k] = {
+      x: Math.cos(a) * r,
+      y: yOff,
+      z: Math.sin(a) * r,
+    };
+  }
+  verts[17] = { x: 0, y: 0.98, z: 0 };
+  return verts;
+}
+
+function buildArtifactAstrolabeForm(): Vec3[] {
+  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
+  verts[0] = { x: 0, y: -1.12, z: 0 };
+  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
+    const a = (k / ARTIFACT_RING_SEGS) * TAU;
+    const rUpper = k % 2 === 0 ? 1.04 : 0.7;
+    const rLower = k % 2 === 0 ? 0.7 : 1.04;
+    verts[1 + k] = {
+      x: Math.cos(a) * rUpper,
+      y: -0.44,
+      z: Math.sin(a) * rUpper,
+    };
+    verts[9 + k] = {
+      x: Math.cos(a) * rLower,
+      y: 0.44,
+      z: Math.sin(a) * rLower,
+    };
+  }
+  verts[17] = { x: 0, y: 1.12, z: 0 };
+  return verts;
+}
+
+/**
+ * Unified 32-facet + 40-edge topology shared by all 5 traveling artifact forms.
+ */
+function buildArtifactTopology(): {
+  facetA: Uint8Array;
+  facetB: Uint8Array;
+  facetC: Uint8Array;
+  edgeA: Uint8Array;
+  edgeB: Uint8Array;
+  edgeCount: number;
+} {
+  const fA: number[] = [];
+  const fB: number[] = [];
+  const fC: number[] = [];
+  const eA: number[] = [];
+  const eB: number[] = [];
+
+  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
+    const next = (k + 1) % ARTIFACT_RING_SEGS;
+    const u0 = 1 + k;
+    const u1 = 1 + next;
+    const l0 = 9 + k;
+    const l1 = 9 + next;
+
+    // Top cap (8 facets)
+    fA.push(0);
+    fB.push(u1);
+    fC.push(u0);
+
+    // Middle band (16 facets)
+    fA.push(u0);
+    fB.push(u1);
+    fC.push(l0);
+
+    fA.push(u1);
+    fB.push(l1);
+    fC.push(l0);
+
+    // Bottom cap (8 facets)
+    fA.push(17);
+    fB.push(l0);
+    fC.push(l1);
+
+    // 40 clean structural wireframe edges (top spokes, upper ring, struts, lower ring, bottom spokes)
+    eA.push(0, u0, u0, l0, 17);
+    eB.push(u0, u1, l0, l1, l0);
+  }
+
+  return {
+    facetA: Uint8Array.from(fA),
+    facetB: Uint8Array.from(fB),
+    facetC: Uint8Array.from(fC),
+    edgeA: Uint8Array.from(eA),
+    edgeB: Uint8Array.from(eB),
+    edgeCount: eA.length,
+  };
+}
+
 function readThemeColors(): ThemeColors {
   return document.documentElement.dataset.theme === 'light' ? LIGHT_COLORS : DARK_COLORS;
 }
@@ -584,17 +854,41 @@ export function initMorphStage3D(
   ];
   const { edgeA, edgeB, edgeGroup, edgeCount } = buildEdgeTopology();
 
-  // Pre-allocated projection & ribbon buffers (zero per-frame allocations)
+  const artifactForms: Vec3[][] = [
+    buildArtifactDiamondForm(),
+    buildArtifactToroidGyroForm(),
+    buildArtifactDnaPrismForm(),
+    buildArtifactHypercubeForm(),
+    buildArtifactAstrolabeForm(),
+  ];
+  const artifactTopo = buildArtifactTopology();
+
+  // Pre-allocated projection, artifact, gyro & ribbon buffers (zero per-frame allocations)
   const projX = new Float32Array(VERTEX_COUNT);
   const projY = new Float32Array(VERTEX_COUNT);
   const projZ = new Float32Array(VERTEX_COUNT);
 
-  const rib1X = new Float32Array(RIBBON_SAMPLES + 1);
-  const rib1Y = new Float32Array(RIBBON_SAMPLES + 1);
-  const rib1D = new Float32Array(RIBBON_SAMPLES + 1);
-  const rib2X = new Float32Array(RIBBON_SAMPLES + 1);
-  const rib2Y = new Float32Array(RIBBON_SAMPLES + 1);
-  const rib2D = new Float32Array(RIBBON_SAMPLES + 1);
+  const artRotX = new Float32Array(ARTIFACT_VERTEX_COUNT);
+  const artRotY = new Float32Array(ARTIFACT_VERTEX_COUNT);
+  const artRotZ = new Float32Array(ARTIFACT_VERTEX_COUNT);
+  const artProjX = new Float32Array(ARTIFACT_VERTEX_COUNT);
+  const artProjY = new Float32Array(ARTIFACT_VERTEX_COUNT);
+  const artFacetLayer = new Uint8Array(ARTIFACT_FACET_COUNT); // 0 = backCtx, 1 = frontCtx
+  const artFacetLit = new Uint8Array(ARTIFACT_FACET_COUNT); // 0 = shadow, 1 = lit
+
+  const gyro1X = new Float32Array(GYRO_SAMPLES_DESKTOP + 1);
+  const gyro1Y = new Float32Array(GYRO_SAMPLES_DESKTOP + 1);
+  const gyro1Z = new Float32Array(GYRO_SAMPLES_DESKTOP + 1);
+  const gyro2X = new Float32Array(GYRO_SAMPLES_DESKTOP + 1);
+  const gyro2Y = new Float32Array(GYRO_SAMPLES_DESKTOP + 1);
+  const gyro2Z = new Float32Array(GYRO_SAMPLES_DESKTOP + 1);
+
+  const rib1X = new Float32Array(RIBBON_SAMPLES_DESKTOP + 1);
+  const rib1Y = new Float32Array(RIBBON_SAMPLES_DESKTOP + 1);
+  const rib1D = new Float32Array(RIBBON_SAMPLES_DESKTOP + 1);
+  const rib2X = new Float32Array(RIBBON_SAMPLES_DESKTOP + 1);
+  const rib2Y = new Float32Array(RIBBON_SAMPLES_DESKTOP + 1);
+  const rib2D = new Float32Array(RIBBON_SAMPLES_DESKTOP + 1);
 
   // Per-slot buffers for up to 2 simultaneous active wrap targets (pre-allocated)
   const activeSlots: [ActiveTargetSlot, ActiveTargetSlot] = [
@@ -625,6 +919,7 @@ export function initMorphStage3D(
   let smoothPointerX = 0;
   let smoothPointerY = 0;
   let idleAngleY = 0;
+  let artifactSpin = 0;
   let nodeTravelPhase = 0;
   let hasPulsed = false;
   let pulsePhase = 0;
@@ -675,8 +970,12 @@ export function initMorphStage3D(
   }
 
   function resize(): void {
-    width = Math.max(1, window.innerWidth);
-    height = Math.max(1, window.innerHeight);
+    // Match exact CSS layout box (excludes classic scrollbars so video cutout aligns 1:1)
+    width = Math.max(
+      1,
+      backCanvas.clientWidth || document.documentElement.clientWidth || window.innerWidth
+    );
+    height = Math.max(1, backCanvas.clientHeight || window.innerHeight);
     const cappedDpr = Math.min(window.devicePixelRatio || 1, 1.25);
     const widthScaleCap = MAX_BUFFER_WIDTH / width;
     const renderScale = Math.min(cappedDpr, widthScaleCap);
@@ -801,10 +1100,11 @@ export function initMorphStage3D(
     const r = target.radius;
     const baseOut = isDesktop ? 8 : 6.5;
     const waveAmp = isDesktop ? 4 : 2.5;
+    const samples = isDesktop ? RIBBON_SAMPLES_DESKTOP : RIBBON_SAMPLES_MOBILE;
 
     // Sample primary + counter-phase helical strands around the rounded perimeter
-    for (let s = 0; s <= RIBBON_SAMPLES; s += 1) {
-      const u = s / RIBBON_SAMPLES;
+    for (let s = 0; s <= samples; s += 1) {
+      const u = s / samples;
       sampleRoundedRectPerimeter(vx, vy, w, h, r, u, sampleOut);
 
       const wave1 = u * 3 * TAU + ribbonPhase;
@@ -823,7 +1123,7 @@ export function initMorphStage3D(
     // Back-layer helical segments (depth <= 0, behind cards on z-0)
     ctx!.beginPath();
     let hasBack1 = false;
-    for (let s = 0; s < RIBBON_SAMPLES; s += 1) {
+    for (let s = 0; s < samples; s += 1) {
       if ((rib1D[s] + rib1D[s + 1]) * 0.5 <= 0) {
         ctx!.moveTo(rib1X[s], rib1Y[s]);
         ctx!.lineTo(rib1X[s + 1], rib1Y[s + 1]);
@@ -839,7 +1139,7 @@ export function initMorphStage3D(
 
     ctx!.beginPath();
     let hasBack2 = false;
-    for (let s = 0; s < RIBBON_SAMPLES; s += 1) {
+    for (let s = 0; s < samples; s += 1) {
       if ((rib2D[s] + rib2D[s + 1]) * 0.5 <= 0) {
         ctx!.moveTo(rib2X[s], rib2Y[s]);
         ctx!.lineTo(rib2X[s + 1], rib2Y[s + 1]);
@@ -858,7 +1158,7 @@ export function initMorphStage3D(
     if (frontCtx) {
       frontCtx.beginPath();
       let hasFront1 = false;
-      for (let s = 0; s < RIBBON_SAMPLES; s += 1) {
+      for (let s = 0; s < samples; s += 1) {
         if ((rib1D[s] + rib1D[s + 1]) * 0.5 > 0) {
           frontCtx.moveTo(rib1X[s], rib1Y[s]);
           frontCtx.lineTo(rib1X[s + 1], rib1Y[s + 1]);
@@ -874,7 +1174,7 @@ export function initMorphStage3D(
 
       frontCtx.beginPath();
       let hasFront2 = false;
-      for (let s = 0; s < RIBBON_SAMPLES; s += 1) {
+      for (let s = 0; s < samples; s += 1) {
         if ((rib2D[s] + rib2D[s + 1]) * 0.5 > 0) {
           frontCtx.moveTo(rib2X[s], rib2Y[s]);
           frontCtx.lineTo(rib2X[s + 1], rib2Y[s + 1]);
@@ -958,6 +1258,422 @@ export function initMorphStage3D(
     }
   }
 
+  function projectGyroRing(
+    outX: Float32Array,
+    outY: Float32Array,
+    outZ: Float32Array,
+    gyroSamples: number,
+    radius: number,
+    spin: number,
+    tiltX: number,
+    tiltZ: number,
+    cY: number,
+    sY: number,
+    cX: number,
+    sX: number,
+    fov: number,
+    artCenterX: number,
+    artCenterY: number,
+    artRadius: number
+  ): void {
+    const cgx = Math.cos(tiltX);
+    const sgx = Math.sin(tiltX);
+    const cgz = Math.cos(tiltZ);
+    const sgz = Math.sin(tiltZ);
+    for (let s = 0; s <= gyroSamples; s += 1) {
+      const a = (s / gyroSamples) * TAU + spin;
+      const lx = Math.cos(a) * radius;
+      const lz = Math.sin(a) * radius;
+      const ty = -lz * sgx;
+      const tz = lz * cgx;
+      const rx = lx * cgz - ty * sgz;
+      const ry = lx * sgz + ty * cgz;
+      const wx = rx * cY + tz * sY;
+      const wz1 = -rx * sY + tz * cY;
+      const wy = ry * cX - wz1 * sX;
+      const wz = ry * sX + wz1 * cX;
+      const p = fov / (fov + wz + 1.4);
+      outX[s] = artCenterX + wx * artRadius * p;
+      outY[s] = artCenterY + wy * artRadius * p;
+      outZ[s] = wz;
+    }
+  }
+
+  function fillArtifactFacetBucket(
+    targetCtx: CanvasRenderingContext2D,
+    layerFlag: number,
+    litFlag: number,
+    alpha: number,
+    fill: string
+  ): void {
+    const { facetA, facetB, facetC } = artifactTopo;
+    targetCtx.beginPath();
+    for (let f = 0; f < ARTIFACT_FACET_COUNT; f += 1) {
+      if (artFacetLayer[f] === layerFlag && artFacetLit[f] === litFlag) {
+        const ia = facetA[f];
+        const ib = facetB[f];
+        const ic = facetC[f];
+        targetCtx.moveTo(artProjX[ia], artProjY[ia]);
+        targetCtx.lineTo(artProjX[ib], artProjY[ib]);
+        targetCtx.lineTo(artProjX[ic], artProjY[ic]);
+        targetCtx.closePath();
+      }
+    }
+    targetCtx.globalAlpha = alpha;
+    targetCtx.fillStyle = fill;
+    targetCtx.fill();
+  }
+
+  function drawArtifactLayer(
+    targetCtx: CanvasRenderingContext2D,
+    layerFlag: number,
+    gyroSamples: number,
+    hasShadow: boolean,
+    hasLit: boolean,
+    shadowAlpha: number,
+    litAlpha: number,
+    wireColor: string,
+    wireAlpha: number,
+    wireWidth: number,
+    gyroColor: string,
+    gyroAlpha: number,
+    gyroWidth: number
+  ): void {
+    if (hasShadow) {
+      fillArtifactFacetBucket(targetCtx, layerFlag, 0, shadowAlpha, colors.artifactFacetShadow);
+    }
+    if (hasLit) {
+      fillArtifactFacetBucket(targetCtx, layerFlag, 1, litAlpha, colors.artifactFacetLit);
+    }
+
+    const { edgeA: aEdgeA, edgeB: aEdgeB, edgeCount: aEdgeCount } = artifactTopo;
+    const isFrontLayer = layerFlag === 1;
+    targetCtx.beginPath();
+    let hasEdges = false;
+    for (let e = 0; e < aEdgeCount; e += 1) {
+      const a = aEdgeA[e];
+      const b = aEdgeB[e];
+      const zMid = (artRotZ[a] + artRotZ[b]) * 0.5;
+      if (isFrontLayer ? zMid <= 0 : zMid > 0) {
+        targetCtx.moveTo(artProjX[a], artProjY[a]);
+        targetCtx.lineTo(artProjX[b], artProjY[b]);
+        hasEdges = true;
+      }
+    }
+    if (hasEdges) {
+      targetCtx.globalAlpha = wireAlpha;
+      targetCtx.strokeStyle = wireColor;
+      targetCtx.lineWidth = wireWidth;
+      targetCtx.stroke();
+    }
+
+    targetCtx.beginPath();
+    let hasGyro = false;
+    for (let s = 0; s < gyroSamples; s += 1) {
+      const z1 = (gyro1Z[s] + gyro1Z[s + 1]) * 0.5;
+      if (isFrontLayer ? z1 <= 0 : z1 > 0) {
+        targetCtx.moveTo(gyro1X[s], gyro1Y[s]);
+        targetCtx.lineTo(gyro1X[s + 1], gyro1Y[s + 1]);
+        hasGyro = true;
+      }
+      const z2 = (gyro2Z[s] + gyro2Z[s + 1]) * 0.5;
+      if (isFrontLayer ? z2 <= 0 : z2 > 0) {
+        targetCtx.moveTo(gyro2X[s], gyro2Y[s]);
+        targetCtx.lineTo(gyro2X[s + 1], gyro2Y[s + 1]);
+        hasGyro = true;
+      }
+    }
+    if (hasGyro) {
+      targetCtx.globalAlpha = gyroAlpha;
+      targetCtx.strokeStyle = gyroColor;
+      targetCtx.lineWidth = gyroWidth;
+      targetCtx.stroke();
+    }
+  }
+
+  /**
+   * Projects and renders the Heroic Traveling Volumetric 3D Faceted Artifact.
+   * Splits every facet, wireframe edge, and twin gyro-ring segment by 3D Z-depth:
+   * - avgZ > 0  -> backCtx (z-0, behind <main> divs)
+   * - avgZ <= 0 -> frontCtx (z-20, in front of <main> divs, clipped by evenodd video cutout)
+   * Strictly batched: 2 facet fill buckets + 1 wireframe stroke + 1 gyro stroke per layer.
+   */
+  function drawTravelingArtifact(
+    idxA: number,
+    idxB: number,
+    localT: number,
+    scrollX: number,
+    scrollY: number,
+    isDesktop: boolean
+  ): void {
+    const formA = artifactForms[idxA];
+    const formB = artifactForms[idxB];
+
+    // Smooth S-curve flight path across the viewport (sleeker & higher in mobile Hero)
+    const rawX = sampleCatmullRom(FLIGHT_WAYPOINTS_X, smoothProgress);
+    const rawY = sampleCatmullRom(FLIGHT_WAYPOINTS_Y, smoothProgress);
+    const mobileHeroBlend = 1 - smoothstep(smoothProgress / 0.1);
+    const normX = isDesktop
+      ? rawX
+      : 0.5 + (rawX - 0.5) * 0.6 + mobileHeroBlend * 0.22;
+    const normY = isDesktop
+      ? rawY
+      : (0.28 + (rawY - 0.28) * 0.72) * (1 - mobileHeroBlend) + 0.17 * mobileHeroBlend;
+
+    const parallaxX = isDesktop ? smoothPointerX * 26 : 0;
+    const parallaxY = isDesktop ? smoothPointerY * 18 : 0;
+
+    let artCenterX = width * normX + parallaxX;
+    let artCenterY = height * normY + parallaxY;
+
+    const pulseScale = pulsePhase > 0 ? 1 + Math.sin(pulsePhase * Math.PI) * 0.16 : 1;
+    const artRadius =
+      (isDesktop ? Math.min(width, height) * 0.13 : Math.min(44, width * 0.112)) * pulseScale;
+
+    // Smooth dynamic detour around visible [data-video-exclude] frame so the artifact
+    // glides cleanly beside the YouTube showcase (evenodd clip still guarantees 0px bleed)
+    const safeMargin = artRadius * 1.6 + 20;
+    for (let i = 0; i < videoExcludeTargets.length; i += 1) {
+      const vt = videoExcludeTargets[i];
+      const vx = vt.left - scrollX;
+      const vy = vt.top - scrollY;
+      if (vy + vt.height < -safeMargin || vy > height + safeMargin) continue;
+
+      const vCenterY = vy + vt.height * 0.5;
+      const yDist = Math.abs(artCenterY - vCenterY);
+      const yReach = vt.height * 0.5 + safeMargin;
+      if (yDist < yReach) {
+        const proximity = smoothstep(1 - yDist / yReach);
+        const rightClearX = Math.min(width - artRadius * 0.85, vx + vt.width + artRadius * 1.25);
+        const targetAvoidX =
+          rightClearX > vx + vt.width * 0.78
+            ? rightClearX
+            : Math.max(artRadius * 0.85, vx - artRadius * 1.15);
+        if (artCenterX > vx - safeMargin && artCenterX < vx + vt.width + safeMargin) {
+          artCenterX += (targetAvoidX - artCenterX) * proximity;
+        }
+      }
+    }
+
+    // Velocity-reactive 3-axis rotation + subtle pointer tilt
+    const aRotY = artifactSpin + smoothProgress * Math.PI * 4.4 + smoothPointerX * 0.55;
+    const aRotX = 0.36 + Math.sin(smoothProgress * Math.PI * 3.5 + artifactSpin * 0.45) * 0.52 - smoothPointerY * 0.42;
+    const aRotZ = Math.cos(smoothProgress * Math.PI * 2.5 + artifactSpin * 0.25) * 0.32;
+
+    const cY = Math.cos(aRotY);
+    const sY = Math.sin(aRotY);
+    const cX = Math.cos(aRotX);
+    const sX = Math.sin(aRotX);
+    const cZ = Math.cos(aRotZ);
+    const sZ = Math.sin(aRotZ);
+    const fov = 3.6;
+
+    // 1. Project all 18 unified artifact vertices
+    for (let i = 0; i < ARTIFACT_VERTEX_COUNT; i += 1) {
+      const a = formA[i];
+      const b = formB[i];
+      const mx = a.x + (b.x - a.x) * localT;
+      const my = a.y + (b.y - a.y) * localT;
+      const mz = a.z + (b.z - a.z) * localT;
+
+      const x1 = mx * cY + mz * sY;
+      const z1 = -mx * sY + mz * cY;
+      const y2 = my * cX - z1 * sX;
+      const z2 = my * sX + z1 * cX;
+      const x3 = x1 * cZ - y2 * sZ;
+      const y3 = x1 * sZ + y2 * cZ;
+
+      const persp = fov / (fov + z2 + 1.4);
+      artRotX[i] = x3;
+      artRotY[i] = y3;
+      artRotZ[i] = z2;
+      artProjX[i] = artCenterX + x3 * artRadius * persp;
+      artProjY[i] = artCenterY + y3 * artRadius * persp;
+    }
+
+    // 2. Classify all 32 facets by Z-depth layer & Lambertian light bucket
+    const { facetA, facetB, facetC } = artifactTopo;
+
+    let hasBackShadow = false;
+    let hasBackLit = false;
+    let hasFrontShadow = false;
+    let hasFrontLit = false;
+
+    for (let f = 0; f < ARTIFACT_FACET_COUNT; f += 1) {
+      const ia = facetA[f];
+      const ib = facetB[f];
+      const ic = facetC[f];
+
+      const ax = artRotX[ia];
+      const ay = artRotY[ia];
+      const az = artRotZ[ia];
+      const bx = artRotX[ib];
+      const by = artRotY[ib];
+      const bz = artRotZ[ib];
+      const cx = artRotX[ic];
+      const cy = artRotY[ic];
+      const cz = artRotZ[ic];
+
+      const avgZ = (az + bz + cz) / 3;
+      const isFront = avgZ <= 0 ? 1 : 0;
+
+      // Outward-oriented facet normal
+      const e1x = bx - ax;
+      const e1y = by - ay;
+      const e1z = bz - az;
+      const e2x = cx - ax;
+      const e2y = cy - ay;
+      const e2z = cz - az;
+      let nx = e1y * e2z - e1z * e2y;
+      let ny = e1z * e2x - e1x * e2z;
+      let nz = e1x * e2y - e1y * e2x;
+
+      const centroidDot = nx * (ax + bx + cx) + ny * (ay + by + cy) + nz * (az + bz + cz);
+      if (centroidDot < 0) {
+        nx = -nx;
+        ny = -ny;
+        nz = -nz;
+      }
+
+      const nLen = Math.hypot(nx, ny, nz) || 1;
+      const ndotl = (nx * LIGHT_X + ny * LIGHT_Y + nz * LIGHT_Z) / nLen;
+      const isLit = ndotl > 0.2 ? 1 : 0;
+
+      artFacetLayer[f] = isFront;
+      artFacetLit[f] = isLit;
+
+      if (isFront) {
+        if (isLit) hasFrontLit = true;
+        else hasFrontShadow = true;
+      } else {
+        if (isLit) hasBackLit = true;
+        else hasBackShadow = true;
+      }
+    }
+
+    // 3. Project twin tilted gyroscopic orbital rings (adaptive sample budget, zero GC)
+    const gyroSamples = isDesktop ? GYRO_SAMPLES_DESKTOP : GYRO_SAMPLES_MOBILE;
+    projectGyroRing(
+      gyro1X,
+      gyro1Y,
+      gyro1Z,
+      gyroSamples,
+      1.32,
+      artifactSpin * 1.35 + smoothProgress * 5.2,
+      0.68 + Math.sin(smoothProgress * Math.PI * 3) * 0.24,
+      0.42,
+      cY,
+      sY,
+      cX,
+      sX,
+      fov,
+      artCenterX,
+      artCenterY,
+      artRadius
+    );
+    projectGyroRing(
+      gyro2X,
+      gyro2Y,
+      gyro2Z,
+      gyroSamples,
+      1.48,
+      -artifactSpin * 1.05 - smoothProgress * 3.8,
+      -0.82 + Math.cos(smoothProgress * Math.PI * 2.5) * 0.22,
+      -0.56,
+      cY,
+      sY,
+      cX,
+      sX,
+      fov,
+      artCenterX,
+      artCenterY,
+      artRadius
+    );
+
+    // 4. BACK LAYER (`backCtx`, z-0, BEHIND <main> divs)
+    drawArtifactLayer(
+      ctx!,
+      0,
+      gyroSamples,
+      hasBackShadow,
+      hasBackLit,
+      isLightTheme ? 0.075 : 0.095,
+      isLightTheme ? 0.115 : 0.14,
+      colors.artifactWireBack,
+      isLightTheme ? 0.55 : 0.6,
+      isDesktop ? 1.15 : 0.95,
+      colors.artifactGyroBack,
+      isLightTheme ? 0.52 : 0.58,
+      isDesktop ? 1.25 : 1.0
+    );
+    ctx!.globalAlpha = 1;
+
+    // 5. FRONT LAYER (`frontCtx`, z-20, IN FRONT OF <main> divs, strictly video-clipped!)
+    if (!frontCtx) return;
+
+    drawArtifactLayer(
+      frontCtx,
+      1,
+      gyroSamples,
+      hasFrontShadow,
+      hasFrontLit,
+      isLightTheme ? 0.095 : 0.115,
+      isLightTheme ? 0.15 : 0.185,
+      colors.artifactWireFront,
+      isLightTheme ? 0.78 : 0.86,
+      isDesktop ? 1.6 : 1.25,
+      colors.artifactGyroFront,
+      isLightTheme ? 0.72 : 0.82,
+      isDesktop ? 1.8 : 1.35
+    );
+
+    // Batched front vertex cores
+    const artDotR = isDesktop ? 2.6 : 2.0;
+    frontCtx.beginPath();
+    let hasArtVerts = false;
+    for (let i = 0; i < ARTIFACT_VERTEX_COUNT; i += 1) {
+      if (artRotZ[i] <= 0.1) {
+        const vx = artProjX[i];
+        const vy = artProjY[i];
+        frontCtx.moveTo(vx + artDotR, vy);
+        frontCtx.arc(vx, vy, artDotR, 0, TAU);
+        hasArtVerts = true;
+      }
+    }
+    if (hasArtVerts) {
+      frontCtx.globalAlpha = isLightTheme ? 0.82 : 0.92;
+      frontCtx.fillStyle = colors.artifactVertex;
+      frontCtx.fill();
+    }
+
+    // Luminous energy core vertex (desktop: halo + core; mobile: single crisp core)
+    if (isDesktop) {
+      frontCtx.beginPath();
+      frontCtx.arc(artCenterX, artCenterY, 9.5 * pulseScale, 0, TAU);
+      frontCtx.globalAlpha = isLightTheme ? 0.18 : 0.24;
+      frontCtx.fillStyle = colors.artifactCoreHalo;
+      frontCtx.fill();
+    }
+    frontCtx.beginPath();
+    frontCtx.arc(artCenterX, artCenterY, isDesktop ? 3.5 : 2.7, 0, TAU);
+    frontCtx.globalAlpha = isLightTheme ? 0.88 : 0.95;
+    frontCtx.fillStyle = colors.artifactCoreCenter;
+    frontCtx.fill();
+
+    // Expanding astrolabe completion pulse ring on 8/8 passed
+    if (pulsePhase > 0) {
+      const ease = 1 - Math.pow(1 - pulsePhase, 3);
+      frontCtx.beginPath();
+      frontCtx.arc(artCenterX, artCenterY, artRadius * (1.1 + ease * 1.45), 0, TAU);
+      frontCtx.globalAlpha = (1 - pulsePhase) * 0.62;
+      frontCtx.strokeStyle = colors.pulseColor;
+      frontCtx.lineWidth = 2.0 * (1 - pulsePhase * 0.45);
+      frontCtx.stroke();
+    }
+
+    frontCtx.globalAlpha = 1;
+  }
+
   function render(now: number): void {
     if (destroyed) return;
     rafId = window.requestAnimationFrame(render);
@@ -975,6 +1691,7 @@ export function initMorphStage3D(
     const absVel = Math.abs(scrollVelocity);
     const speedBoost = 1 + Math.min(3.2, absVel * 0.0015);
     idleAngleY += dt * 0.24 * speedBoost;
+    artifactSpin += dt * (0.42 + Math.min(2.6, absVel * 0.0014));
     nodeTravelPhase = (nodeTravelPhase + dt * (0.11 + Math.min(0.7, absVel * 0.00055))) % 1;
 
     if (pulsePhase > 0) {
@@ -1170,7 +1887,15 @@ export function initMorphStage3D(
             frontCtx.rect(0, 0, width, height);
             hasVideoClip = true;
           }
-          roundedRectPath(frontCtx, vx, vy, vt.width, vt.height, vt.radius);
+          // Expand 2px outward (inside the ribbon gap) so 0 AA pixels ever bleed into the video box
+          roundedRectPath(
+            frontCtx,
+            vx - 2,
+            vy - 2,
+            vt.width + 4,
+            vt.height + 4,
+            Math.max(0, vt.radius - 2)
+          );
         }
       }
       if (hasVideoClip) {
@@ -1241,6 +1966,9 @@ export function initMorphStage3D(
         isDesktop
       );
     }
+
+    // Heroic Traveling Volumetric 3D Faceted Artifact (backCtx z-0 + frontCtx z-20, video-clipped)
+    drawTravelingArtifact(idxA, idxB, localT, scrollX, scrollY, isDesktop);
 
     if (frontCtx && hasVideoClip) {
       frontCtx.restore();

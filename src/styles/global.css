@@ -517,6 +517,10 @@ html[data-motion="full"][data-contrast="normal"] [data-flagship='true'] > .proje
   position: relative;
 }
 
+html[data-motion="full"][data-contrast="normal"] [data-flagship='true'] > .project-card-link {
+  border-radius: inherit;
+}
+
 html[data-motion="full"][data-contrast="normal"] [data-hero-console] > [data-wrap-target]::after,
 html[data-motion="full"][data-contrast="normal"] [data-flagship='true'] > .project-card-link::before,
 html[data-motion="full"][data-contrast="normal"] [data-deploy-finale]::before {

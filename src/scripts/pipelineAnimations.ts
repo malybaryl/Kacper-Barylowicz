@@ -1325,6 +1325,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           if (!hasTriggered) {
             settleImmediately();
           } else if (activeTween && triggerEl.getBoundingClientRect().bottom < -40) {
+            clearSolidifyFlash(elements);
             activeTween.progress(1);
           }
         },

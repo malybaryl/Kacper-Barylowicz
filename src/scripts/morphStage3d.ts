@@ -1135,12 +1135,18 @@ export function initMorphStage3D(
   }
 
   function resize(): void {
+    const prevWidth = width;
+    const prevIsDesktop = prevWidth >= 1024;
     // Match exact CSS layout box (excludes classic scrollbars so video cutout aligns 1:1)
     width = Math.max(
       1,
       backCanvas.clientWidth || document.documentElement.clientWidth || window.innerWidth
     );
     height = Math.max(1, backCanvas.clientHeight || window.innerHeight);
+    if (prevWidth > 0 && (width >= 1024) !== prevIsDesktop) {
+      // Clear active sparks when crossing desktop/mobile pool budget so hidden slots never pop back in
+      sparkLife.fill(0);
+    }
     const cappedDpr = Math.min(window.devicePixelRatio || 1, 1.25);
     const widthScaleCap = MAX_BUFFER_WIDTH / width;
     const renderScale = Math.min(cappedDpr, widthScaleCap);

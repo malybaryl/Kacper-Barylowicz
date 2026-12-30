@@ -21,7 +21,7 @@
   },
   "description": {
     "pl": {
-      "overview": "Rejestr Zarejestrowanych Pojazdów to projekt w języku C++ demonstrujący budowę przewidywalnego systemu CRUD działającego na plikach tekstowych — wraz z interaktywnym menu konsolowym, walidacją danych i pełną dokumentacją projektu.",
+      "overview": "Rejestr Zarejestrowanych Pojazdów to projekt w języku C++ demonstrujący budowę przewidywalnego systemu CRUD działającego na plikach tekstowych, z interaktywnym menu konsolowym, walidacją danych i pełną dokumentacją projektu.",
       "challenge": "Zapewnienie spójnego zapisu, wyszukiwania i edycji rekordów bez użycia bazy danych SQL, przy zachowaniu odporności na niepoprawne dane wejściowe w terminalu.",
       "solution": "Zaimplementowano uporządkowane struktury danych i operacje plikowe obsługujące dodawanie, edycję, usuwanie i filtrowanie pojazdów (po numerze rejestracyjnym, typie i właścicielu) oraz eksport czytelnych raportów do pliku wydruk.txt.",
       "architecture": "Modularny program konsolowy C++ oparty na standardowej bibliotece STL (strumienie plików, kontenery, walidacja wejścia) z automatycznie wygenerowaną dokumentacją online.",
@@ -44,10 +44,10 @@
       ]
     },
     "en": {
-      "overview": "Registered Vehicles Registry is a C++ CLI application demonstrating a predictable text-file CRUD workflow — complete with an interactive menu, input validation, search filters, and published documentation.",
+      "overview": "Registered Vehicles Registry is a C++ CLI application demonstrating a predictable text-file CRUD workflow, with an interactive menu, input validation, search filters, and published documentation.",
       "challenge": "Maintaining reliable record persistence, editing, and querying over plain text files without a database engine while safely validating terminal user input.",
       "solution": "Built structured data models and file-I/O routines supporting create, update, delete, and search operations (by license plate, vehicle type, or owner) plus formatted report export to wydruk.txt.",
-      "architecture": "Modular C++ console application leveraging the C++ Standard Library (file streams, containers, input sanitization) accompanied by generated online technical documentation.",
+      "architecture": "Modular C++ console application using the C++ Standard Library (file streams, containers, input validation) accompanied by generated online technical documentation.",
       "highlights": [
         "Full CRUD operations over persisted vehicle records",
         "Filtering and search by registration plate, vehicle category, and owner",

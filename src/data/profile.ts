@@ -76,7 +76,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       role: 'Junior QA Engineer @ CKSource (CKEditor)',
       positioning: 'QA Automation / SDET · DevOps & Cloud · AI Engineering',
       valueStatement:
-        'Projektuję niezawodne testy automatyczne, potoki CI/CD oraz praktyczne systemy AI. Łączę inżynierską dyscyplinę jakości z doświadczeniem full-stack i DevOps.',
+        'Piszę testy automatyczne, konfiguruję potoki CI/CD i wdrażam praktyczne narzędzia AI. W codziennej pracy łączę QA z doświadczeniem w backendzie i DevOps.',
       location: 'Katowice, PL · Zdalnie / Hybrydowo',
       portraitAlt: 'Portret inż. Kacpra Baryłowicza',
       ctaProjects: 'Zobacz projekty',
@@ -94,11 +94,11 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       stageNumber: '02',
       stageSlug: 'install',
       title: 'O mnie',
-      subtitle: 'Od rzemiosła jakości w CKEditor po automatyzacje AI i infrastrukturę Linux.',
+      subtitle: 'Testowanie oprogramowania w CKEditor, automatyzacje AI i własna infrastruktura Linux.',
       paragraphs: [
-        'Na co dzień pracuję jako Junior QA Engineer w CKSource (CKEditor), gdzie dbam o jakość wydań, testy automatyczne i manualne oraz niezawodność usług chmurowych i konwerterów dokumentów.',
-        'Wcześniej rozwijałem produkcyjne systemy enterprise, infrastrukturę DevOps i potoki AI dla klientów w Polsce i za granicą (Devesol, autoMEE), a także uczyłem programowania w Gigantach Programowania. Takie połączenie perspektyw sprawia, że w testowaniu patrzę na cały cykl życia produktu — od architektury i kodu po deployment i monitoring.',
-        'Ukończyłem studia inżynierskie z informatyki na Politechnice Śląskiej (tytuł inż.), a obecnie kontynuuję naukę na studiach magisterskich na Uniwersytecie Śląskim w Katowicach. Po godzinach rozwijam domowy homelab na Linuksie, inteligentny dom, druk 3D, małe gry oraz własne workflow z agentami AI.',
+        'Na co dzień pracuję jako Junior QA Engineer w CKSource (CKEditor). Zajmuję się jakością wydań, testami automatycznymi i manualnymi oraz niezawodnością usług chmurowych i konwerterów dokumentów.',
+        'Wcześniej tworzyłem aplikacje webowe, konfiguracje DevOps i automatyzacje AI dla klientów z Polski i zagranicy (Devesol, autoMEE), a także prowadziłem zajęcia z programowania w Gigantach Programowania. Dzięki pracy po stronie developmentu, infrastruktury i testów patrzę na produkt całościowo: od kodu i architektury, przez wdrożenie, aż po monitoring.',
+        'Ukończyłem studia inżynierskie z informatyki na Politechnice Śląskiej (tytuł inż.), a obecnie robię magisterkę na Uniwersytecie Śląskim w Katowicach. Po godzinach prowadzę domowy homelab na Linuksie, rozwijam inteligentny dom, drukuję w 3D, tworzę małe gry i buduję własne workflow z agentami AI.',
       ],
       passionsHeading: 'Poza pracą',
       passions: [
@@ -116,7 +116,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
         playLabel: 'Odtwórz wideo-wizytówkę (YouTube, tryb bez ciasteczek)',
         privacyNote:
           'Kliknięcie ładuje odtwarzacz YouTube w trybie rozszerzonej prywatności (youtube-nocookie.com). Zero zewnętrznych cookies przed odtworzeniem.',
-        iframeTitle: 'Wideo-wizytówka — inż. Kacper Baryłowicz (PL)',
+        iframeTitle: 'Wideo-wizytówka: inż. Kacper Baryłowicz (PL)',
       },
       metricsHeading: 'Kluczowe liczby',
       metrics: [
@@ -144,7 +144,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
           id: 'articles',
           target: 3,
           label: 'artykuły techniczne',
-          detail: 'opublikowane materiały o QA, automatyzacji i AI',
+          detail: 'publikacje o bezpieczeństwie VPS, narzędziach self-hosted i chatbotach AI',
         },
       ],
     },
@@ -160,7 +160,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       role: 'Junior QA Engineer @ CKSource (CKEditor)',
       positioning: 'QA Automation / SDET · DevOps & Cloud · AI Engineering',
       valueStatement:
-        'I build reliable test automation, resilient CI/CD pipelines, and practical AI workflows — combining quality engineering rigor with hands-on full-stack and DevOps experience.',
+        'I write automated tests, build CI/CD pipelines, and ship practical AI workflows. My QA work builds on hands-on experience in backend development and DevOps.',
       location: 'Katowice, PL · Remote / Hybrid',
       portraitAlt: 'Portrait of Kacper Baryłowicz, B.Eng.',
       ctaProjects: 'View projects',
@@ -178,11 +178,11 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
       stageNumber: '02',
       stageSlug: 'install',
       title: 'About Me',
-      subtitle: 'From quality craft at CKEditor to AI automations and Linux infrastructure.',
+      subtitle: 'QA engineering at CKEditor, AI automations, and Linux infrastructure.',
       paragraphs: [
         'I work as a Junior QA Engineer at CKSource (CKEditor), focusing on release quality, automated and manual testing, and the reliability of cloud services and document converters.',
-        'Previously, I built production enterprise systems, DevOps pipelines, and AI workflows for clients across Poland and abroad (Devesol, autoMEE), and taught programming at Coding Giants. Having worn developer, DevOps, and QA hats lets me reason about quality across the entire delivery lifecycle — from architecture to deployment and observability.',
-        'I hold a B.Eng. in Computer Science from the Silesian University of Technology and am currently pursuing a Master’s degree in Computer Science at the University of Silesia in Katowice. Outside of work, I run a Linux homelab, tinker with smart home systems, 3D printing, indie game dev, and custom AI agent workflows.',
+        'Previously, I built web applications, DevOps pipelines, and AI automations for clients in Poland and abroad (Devesol, autoMEE), and taught programming at Coding Giants. Having worked across development, infrastructure, and QA helps me look at software end to end, from architecture and code to deployment and monitoring.',
+        'I hold a B.Eng. in Computer Science from the Silesian University of Technology and am currently pursuing a Master’s degree in Computer Science at the University of Silesia in Katowice. Outside of work, I run a Linux homelab, tinker with smart home systems, 3D printing, small indie games, and custom AI agent workflows.',
       ],
       passionsHeading: 'Beyond work',
       passions: [
@@ -200,7 +200,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
         playLabel: 'Play introduction video (YouTube privacy-enhanced mode)',
         privacyNote:
           'Loads YouTube in privacy-enhanced mode (youtube-nocookie.com) only after you click play. Zero third-party cookies on page load.',
-        iframeTitle: 'Video Introduction — Kacper Baryłowicz, B.Eng. (EN)',
+        iframeTitle: 'Video Introduction: Kacper Baryłowicz, B.Eng. (EN)',
       },
       metricsHeading: 'By the numbers',
       metrics: [
@@ -228,7 +228,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
           id: 'articles',
           target: 3,
           label: 'published articles',
-          detail: 'technical writing on QA, automation, and AI',
+          detail: 'guides on VPS security, self-hosted tool updates, and business AI chatbots',
         },
       ],
     },

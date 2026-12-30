@@ -79,8 +79,8 @@ export const ARTICLES: readonly ArticleItem[] = [
       en: 'Business AI Chatbots — What They Are, How They Work, and What Runs Under the Hood',
     },
     summary: {
-      pl: 'Rozłożenie na czynniki pierwsze nowoczesnych chatbotów i agentów AI dla biznesu: integracja z bazą wiedzy (RAG), orkiestracja przepływów, połączenia z CRM i realne ograniczenia modeli LLM.',
-      en: 'An architectural breakdown of modern business AI chatbots and agents: knowledge-base retrieval (RAG), workflow orchestration, CRM integrations, and practical LLM guardrails.',
+      pl: 'Jak działają firmowe chatboty i agenty AI od środka: wyszukiwanie w bazie wiedzy (RAG), przepływy pracy, integracje z CRM oraz praktyczne ograniczenia modeli LLM.',
+      en: 'How business AI chatbots work under the hood: knowledge-base retrieval (RAG), workflow orchestration, CRM integrations, and practical limits of LLMs.',
     },
     tags: ['AI Agents', 'LLM', 'RAG', 'Automation', 'Architecture'],
     languageNote: {

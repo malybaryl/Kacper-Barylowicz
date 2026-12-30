@@ -33,7 +33,7 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
     stageNumber: '04',
     stageSlug: 'unit',
     title: 'Doświadczenie zawodowe',
-    subtitle: 'Od uczenia programowania i automatyzacji AI po architekturę DevOps i inżynierię jakości w CKEditor.',
+    subtitle: 'Doświadczenie w QA, DevOps, automatyzacji AI i nauczaniu programowania.',
     currentBadge: 'Obecnie',
     roles: [
       {
@@ -46,7 +46,7 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
         logo: '/img/experience/ckeditor.webp',
         logoAlt: 'Logo CKSource CKEditor',
         summary:
-          'Zapewnianie wysokiej jakości ekosystemu CKEditor oraz usług CKEditor Cloud Services poprzez połączenie testów automatycznych, testowania manualnego i weryfikacji procesów wydawniczych.',
+          'Dbanie o jakość produktów CKEditor i CKEditor Cloud Services przez testy automatyczne, manualne oraz weryfikację wydań.',
         highlights: [
           'Projektowanie i utrzymanie testów automatycznych oraz manualnych dla produktów CKEditor i Cloud Services.',
           'Weryfikacja konwerterów dokumentów (Export to PDF / Word, Import from Word) oraz jakości wydań produkcyjnych.',
@@ -77,9 +77,9 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
         logo: '/img/experience/devesol.webp',
         logoAlt: 'Logo Devesol sp. z o.o.',
         summary:
-          'Wsparcie techniczne, konsulting architektoniczny oraz dostarczanie produkcyjnych aplikacji webowych, infrastruktury CI/CD i systemów konwersacyjnych AI.',
+          'Wsparcie techniczne, dobór architektury oraz budowa aplikacji webowych, środowisk CI/CD i chatbotów AI.',
         highlights: [
-          'Przywództwo techniczne i doradztwo architektoniczne przy budowie dedykowanego systemu enterprise TMS/MES (FastAPI + Vue.js).',
+          'Współtworzenie architektury i dobór technologii dla systemu TMS/MES (FastAPI + Vue.js).',
           'Konfiguracja serwerów Ubuntu/Debian, konteneryzacja Docker, reverse proxy Nginx oraz wdrożenia zero-downtime w GitHub Actions.',
           'Implementacja asystentów konwersacyjnych AI opartych o Typebot, n8n oraz PostgreSQL z wyszukiwaniem wektorowym.',
           'Wdrożenie monitoringu i obserwowalności (autorski error-tracking, Beszel, skrypty Bash), szyfrowanych backupów off-site baz danych oraz integracji API (PrestaShop, CRM).',
@@ -112,7 +112,7 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
         logo: '/img/experience/automee.webp',
         logoAlt: 'Logo autoMEE',
         summary:
-          'Projektowanie i wdrażanie automatyzacji procesów biznesowych, chatbotów AI oraz integracji danych dla międzynarodowych klientów B2B.',
+          'Tworzenie automatyzacji procesów biznesowych, chatbotów AI i integracji danych dla międzynarodowych klientów B2B.',
         highlights: [
           'Obsługa międzynarodowych projektów B2B dla klientów z Wielkiej Brytanii, Polski i Ukrainy.',
           'Budowa chatbotów w Voiceflow oraz zautomatyzowanych lejków lead-generation w GoHighLevel.',
@@ -146,11 +146,11 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
         logo: '/img/experience/giganci-programowania.webp',
         logoAlt: 'Logo Giganci Programowania',
         summary:
-          'Prowadzenie kursów i mentoringu z podstaw programowania dla młodych adeptów IT, łączące dydaktykę z praktycznym pisaniem kodu.',
+          'Prowadzenie zajęć z podstaw programowania dla dzieci i młodzieży, oparte na praktycznym pisaniu kodu.',
         highlights: [
           'Prowadzenie warsztatów z języków Python oraz Scratch z naciskiem na algorytmiczne myślenie.',
-          'Projektowanie indywidualnych ścieżek rozwoju dopasowanych do tempa i celów uczniów.',
-          'Rozwój kompetencji komunikacyjnych, prezentacyjnych i tłumaczenia złożonych zagadnień technicznych w przystępny sposób.',
+          'Dopasowywanie planu nauki do tempa i celów każdego ucznia.',
+          'Tłumaczenie trudniejszych zagadnień technicznych w prosty, zrozumiały sposób.',
         ],
         tags: ['Python', 'Scratch', 'Mentoring', 'Dydaktyka', 'Komunikacja'],
       },
@@ -160,7 +160,7 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
     stageNumber: '04',
     stageSlug: 'unit',
     title: 'Work Experience',
-    subtitle: 'From teaching programming and AI automation to DevOps architecture and quality engineering at CKEditor.',
+    subtitle: 'Hands-on work across QA engineering, DevOps, AI automation, and teaching programming.',
     currentBadge: 'Current',
     roles: [
       {
@@ -178,7 +178,7 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
           'Designing and maintaining automated and manual test coverage for CKEditor and Cloud Services.',
           'Validating document converters (Export to PDF / Word, Import from Word) and release quality.',
           'Working across CI/CD pipelines (GitHub Actions, CircleCI, GitLab CI) and cloud environments (AWS, Azure).',
-          'Leveraging Playwright, TypeScript/JavaScript, Jest, Postman/API, and AI tooling (Codex, Claude) to scale test engineering.',
+          'Using Playwright, TypeScript/JavaScript, Jest, Postman/API, and AI tools (Codex, Claude) to speed up analysis and test automation.',
         ],
         tags: [
           'Playwright',
@@ -204,9 +204,9 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
         logo: '/img/experience/devesol.webp',
         logoAlt: 'Devesol sp. z o.o. logo',
         summary:
-          'Technical leadership, architecture consulting, and end-to-end delivery of custom enterprise web platforms, DevOps automation, and conversational AI.',
+          'Technical consulting, architecture support, and delivery of web applications, CI/CD setups, and AI chatbots.',
         highlights: [
-          'Provided technical leadership and architecture consulting for a custom enterprise TMS/MES platform (FastAPI + Vue.js).',
+          'Helped design the architecture and stack for a custom enterprise TMS/MES platform (FastAPI + Vue.js).',
           'Built Ubuntu/Debian + Docker + Nginx infrastructure with zero-downtime GitHub Actions deployments.',
           'Delivered conversational AI workflows powered by Typebot, n8n, and PostgreSQL with vector search.',
           'Set up observability (custom error tracking, Beszel, Bash), encrypted off-site database backups, and API integrations (PrestaShop, CRM).',
@@ -239,7 +239,7 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
         logo: '/img/experience/automee.webp',
         logoAlt: 'autoMEE logo',
         summary:
-          'Delivered AI chatbots, business process automations, and reliable data pipelines for international B2B clients.',
+          'Built AI chatbots, process automations, and data integrations for international B2B clients.',
         highlights: [
           'Supported international B2B clients across the UK, Poland, and Ukraine.',
           'Built conversational Voiceflow chatbots and automated GoHighLevel lead-generation workflows.',
@@ -273,11 +273,11 @@ export const EXPERIENCE_DATA: Record<Locale, ExperienceContent> = {
         logo: '/img/experience/giganci-programowania.webp',
         logoAlt: 'Giganci Programowania logo',
         summary:
-          'Mentored aspiring programmers through hands-on coding courses focused on strong problem-solving fundamentals.',
+          'Taught programming fundamentals to students through hands-on coding classes.',
         highlights: [
-          'Taught Python and Scratch courses emphasizing computational thinking and clean coding habits.',
-          'Tailored custom learning paths to individual student pace and technical goals.',
-          'Strengthened clear technical communication and pedagogical skills by breaking down complex topics.',
+          'Taught Python and Scratch courses focused on problem solving and clean coding habits.',
+          'Adjusted learning plans to match each student’s pace and goals.',
+          'Explained technical concepts clearly in plain language.',
         ],
         tags: ['Python', 'Scratch', 'Mentoring', 'Pedagogy', 'Communication'],
       },

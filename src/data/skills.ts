@@ -59,16 +59,16 @@ export const SKILLS_DATA: Record<Locale, SkillsContent> = {
     stageSlug: 'lint',
     title: 'Umiejętności i stack technologiczny',
     subtitle:
-      'Przejrzysty podział na narzędzia używane na co dzień (Core) oraz technologie ze sprawdzonym doświadczeniem projektowym (Working).',
+      'Podział na narzędzia, z których korzystam codziennie (Core), oraz technologie sprawdzone w konkretnych projektach (Working).',
     marqueeLabel: 'Kluczowe narzędzia i technologie',
     legend: {
       heading: 'Legenda poziomu',
       coreLabel: 'Core / Codziennie',
       coreShort: 'Core',
-      coreDesc: 'Codzienna praca produkcyjna, architektura i zaawansowane wykorzystanie.',
+      coreDesc: 'Narzędzia używane w codziennej pracy produkcyjnej.',
       workingLabel: 'Working Knowledge',
       workingShort: 'Working',
-      workingDesc: 'Praktyczne doświadczenie w projektach komercyjnych, CI lub akademickich.',
+      workingDesc: 'Praktyczne doświadczenie w projektach komercyjnych, CI lub uczelnianych.',
     },
     categories: [
       {
@@ -122,7 +122,7 @@ export const SKILLS_DATA: Record<Locale, SkillsContent> = {
       {
         id: 'dev',
         title: 'Software Dev & Web',
-        description: 'Tworzenie aplikacji backendowych, API, baz danych oraz interfejsów webowych.',
+        description: 'Backend, API, bazy danych i interfejsy webowe.',
         items: [
           { name: 'Python', level: 'core' },
           { name: 'FastAPI & Flask', level: 'core' },
@@ -142,16 +142,16 @@ export const SKILLS_DATA: Record<Locale, SkillsContent> = {
     stageSlug: 'lint',
     title: 'Skills & Tech Stack',
     subtitle:
-      'Grouped by domain with honest proficiency tiers — Core tools used daily versus Working Knowledge applied across real projects.',
+      'Tools I use every day (Core) separated from technologies I have applied in commercial or university projects (Working).',
     marqueeLabel: 'Key tools and technologies',
     legend: {
       heading: 'Proficiency legend',
       coreLabel: 'Core / Daily',
       coreShort: 'Core',
-      coreDesc: 'Daily production usage, architecture, and deep hands-on fluency.',
+      coreDesc: 'Tools used daily in production work.',
       workingLabel: 'Working Knowledge',
       workingShort: 'Working',
-      workingDesc: 'Practical experience in commercial, CI/CD, or academic projects.',
+      workingDesc: 'Practical experience in commercial, CI/CD, or university projects.',
     },
     categories: [
       {
@@ -205,7 +205,7 @@ export const SKILLS_DATA: Record<Locale, SkillsContent> = {
       {
         id: 'dev',
         title: 'Software Dev & Web',
-        description: 'Backend APIs, relational databases, scripting, and modern web interfaces.',
+        description: 'Backend APIs, relational databases, scripting, and web interfaces.',
         items: [
           { name: 'Python', level: 'core' },
           { name: 'FastAPI & Flask', level: 'core' },

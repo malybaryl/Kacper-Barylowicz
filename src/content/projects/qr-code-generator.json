@@ -24,7 +24,7 @@
     "pl": {
       "overview": "QR Code Generator to lekka aplikacja desktopowa offline zaprojektowana do błyskawicznego tworzenia i zapisywania ostrych, skanowalnych kodów QR dla linków URL oraz dowolnego tekstu — bez przesyłania danych do zewnętrznych serwisów internetowych.",
       "challenge": "Zapewnienie prostego, natychmiastowego przepływu pracy z wysoką czytelnością wygenerowanego kodu QR także na mniejszych ekranach, przy jednoczesnym wsparciu przełączania motywu i języka bez restartu aplikacji.",
-      "solution": "Wykorzystano CustomTkinter do nowoczesnego UI, bibliotekę qrcode do kodowania macierzy oraz Pillow (PIL) do renderowania podglądu na żywo i bezstratnego zapisu do pliku .png. Interfejs obsługuje dynamiczne przełączanie motywu jasny/ciemny oraz języka PL/EN.",
+      "solution": "Wykorzystano CustomTkinter do przejrzystego UI, bibliotekę qrcode do kodowania macierzy oraz Pillow (PIL) do renderowania podglądu na żywo i bezstratnego zapisu do pliku .png. Interfejs obsługuje dynamiczne przełączanie motywu jasny/ciemny oraz języka PL/EN.",
       "architecture": "Jednowątkowa aplikacja desktopowa Python oddzielająca warstwę prezentacji CustomTkinter, słownik tłumaczeń PL/EN oraz generator obrazów qrcode + Pillow.",
       "highlights": [
         "Podgląd generowanego kodu QR na żywo i natychmiastowy eksport do formatu PNG",

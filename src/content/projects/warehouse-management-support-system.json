@@ -23,7 +23,7 @@
   },
   "description": {
     "pl": {
-      "overview": "Lokalny system webowy wspierający codzienne operacje na hali magazynowej — od rejestracji przyjęć i wydań towarów, przez kontrolę stanów magazynowych i blokad jakościowych, po generowanie tekstowych zestawień operacyjnych.",
+      "overview": "Lokalny system webowy wspierający codzienną pracę na magazynie: rejestracja przyjęć i wydań towarów, kontrola stanów, blokady jakościowe oraz generowanie tekstowych zestawień.",
       "challenge": "Różne stanowiska w magazynie (administrator, kierownik, magazynier, użytkownik) wymagają ściśle rozdzielonych uprawnień oraz spójnego stanu danych przy równoczesnych operacjach na towarach.",
       "solution": "Zaprojektowano wielowarstwową aplikację w Javie ze Spring Boot i relacyjną bazą MySQL. Interfejs oparto o Bootstrap z komunikacją JSON między frontendem i backendem, zapewniając walidację uprawnień dla każdej roli oraz eksport raportów stanów.",
       "architecture": "Klasyczna architektura warstwowa Spring Boot (kontrolery REST, serwisy domenowe, repozytoria danych, warstwa bezpieczeństwa ról) połączona z bazą MySQL oraz widokami webowymi opartymi o Bootstrap.",
@@ -47,7 +47,7 @@
       ]
     },
     "en": {
-      "overview": "A local web application streamlining daily warehouse floor operations — from goods receipts and inventory updates to quality holds and textual operational reporting.",
+      "overview": "A local web application supporting daily warehouse operations: goods receipts, stock updates, quality holds, and text report generation.",
       "challenge": "Warehouse teams span multiple operational roles (administrator, manager, warehouse worker, user) that demand strict permission boundaries and consistent inventory records during concurrent operations.",
       "solution": "Engineered a layered Java/Spring Boot application backed by MySQL with a responsive Bootstrap frontend communicating via JSON endpoints. Enforced role-based permissions across every workflow and added one-click text report generation.",
       "architecture": "Standard layered Spring Boot backend (REST controllers, business services, persistence repositories, role-based access controls) paired with a relational MySQL database and Bootstrap UI.",

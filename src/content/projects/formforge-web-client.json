@@ -38,7 +38,7 @@
         "Self-Hosted Infrastructure"
       ],
       "outcomes": [
-        "Powtarzalne i bezproblemowe uruchamianie klienta webowego niezależnie od systemu hosta",
+        "Powtarzalne uruchamianie klienta webowego niezależnie od systemu hosta",
         "Gotowość do wpięcia w zautomatyzowane potoki budowania obrazów i wdrożeń"
       ]
     },

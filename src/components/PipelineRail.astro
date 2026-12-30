@@ -24,43 +24,40 @@ const STAGES = [
 <nav
   data-pipeline-rail
   aria-label={t.pipeline.railAriaLabel}
-  class="pipeline-rail no-print fixed top-1/2 left-[12px] z-30 hidden w-[108px] -translate-y-1/2 opacity-85 transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100 xl:block 2xl:left-[20px]"
+  class="pipeline-rail no-print fixed top-1/2 left-[12px] z-30 hidden w-[112px] -translate-y-1/2 opacity-90 transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100 xl:block 2xl:left-[20px]"
 >
   <div
     class="mb-1 flex items-center justify-between px-1 pb-1 font-mono text-[9px] font-semibold tracking-wider text-[var(--text-muted)] uppercase"
     aria-hidden="true"
   >
     <span>{t.pipeline.railHeader}</span>
-    <span data-rail-summary class="text-[var(--accent)]">0/8</span>
+    <span data-rail-summary data-all-passed="false" class="pipeline-rail-summary">0/8</span>
   </div>
 
-  <ol class="relative flex flex-col">
-    <!-- Continuous SVG vertical progress line scrubbed by scroll -->
-    <svg
-      class="pointer-events-none absolute top-[22px] left-[calc(0.25rem+7px)] h-[calc(100%-44px)] w-[2px] overflow-visible"
-      viewBox="0 0 2 100"
-      preserveAspectRatio="none"
+  <ol data-rail-list class="relative flex flex-col">
+    <!-- Bulletproof HTML/CSS vertical progress tracks centered mathematically on the 16px node circles -->
+    <div
+      data-rail-track-wrap
       aria-hidden="true"
+      class="pointer-events-none absolute top-[22px] bottom-[22px] left-[11px] z-0 w-[2px]"
     >
-      <path
-        d="M 1 0 V 100"
-        stroke="var(--border)"
-        stroke-width="1"
-        vector-effect="non-scaling-stroke"
-        fill="none"
-      ></path>
-      <path
-        data-rail-line
-        d="M 1 0 V 100"
-        pathLength="100"
-        stroke="var(--accent)"
-        stroke-width="1.5"
-        stroke-dasharray="100"
-        stroke-dashoffset="100"
-        vector-effect="non-scaling-stroke"
-        fill="none"
-      ></path>
-    </svg>
+      <!-- Base neutral track -->
+      <span class="absolute inset-0 rounded-full bg-[var(--border)]"></span>
+
+      <!-- Passed (green) fill line: reaches exact center of last passed node -->
+      <span
+        data-rail-passed-line
+        class="pipeline-passed-line absolute inset-0 origin-top rounded-full"
+        style="transform: scaleY(0);"
+      ></span>
+
+      <!-- Running (neutral gray) connector segment: bridges last passed node to active running node -->
+      <span
+        data-rail-running-line
+        class="pipeline-running-line absolute top-0 left-0 right-0 origin-top rounded-full"
+        style="height: 0px; transform: translateY(0px);"
+      ></span>
+    </div>
 
     {
       STAGES.map((stage, index) => {
@@ -78,17 +75,18 @@ const STAGES = [
               aria-label={ariaLabel}
               aria-current={index === 0 ? 'location' : undefined}
               title={`${stage.num} / ${stage.slug} — ${stage.label}`}
-              class="pipeline-stage-link group relative flex min-h-[44px] items-center gap-2 rounded-lg px-1 py-1 transition-colors hover:bg-[var(--bg-subtle)]/70"
+              class="pipeline-stage-link group relative flex min-h-[44px] items-center gap-2 rounded-lg py-1 pr-1.5 pl-[4px] transition-colors hover:bg-[var(--bg-subtle)]/70"
             >
-              <!-- Stage Node Circle (center at x=12px) -->
+              <!-- Stage Node Circle (fixed 16px at left: 4px -> exact centerline x = 12px at all font scales) -->
               <span
+                data-rail-node
                 class="pipeline-node relative z-10 flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-full border transition-colors"
                 aria-hidden="true"
               >
                 <span class="pipeline-icon-idle h-1 w-1 rounded-full bg-[var(--text-muted)]/60"></span>
 
                 <svg
-                  class="pipeline-icon-running hidden h-2.5 w-2.5 text-[var(--accent)]"
+                  class="pipeline-icon-running hidden h-2.5 w-2.5"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -99,7 +97,7 @@ const STAGES = [
                 </svg>
 
                 <svg
-                  class="pipeline-icon-passed hidden h-2.5 w-2.5 text-[var(--accent-contrast)]"
+                  class="pipeline-icon-passed hidden h-2.5 w-2.5"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -114,9 +112,9 @@ const STAGES = [
               <!-- Stage Label & Duration -->
               <span class="min-w-0 flex-1 leading-none" aria-hidden="true">
                 <span class="pipeline-stage-text block truncate font-mono text-[10px] font-semibold">
-                  <span class="pipeline-stage-num opacity-70">{stage.num}</span> {stage.slug}
+                  <span class="pipeline-stage-num opacity-75">{stage.num}</span> {stage.slug}
                 </span>
-                <span class="pipeline-stage-duration mt-0.5 block font-mono text-[9px] text-[var(--accent)]">
+                <span class="pipeline-stage-duration mt-0.5 block font-mono text-[9px]">
                   {stage.duration}
                 </span>
               </span>
@@ -129,6 +127,25 @@ const STAGES = [
 </nav>
 
 <style>
+  .pipeline-rail-summary {
+    color: var(--pipeline-running);
+    transition: color 200ms ease;
+  }
+
+  .pipeline-rail-summary[data-all-passed='true'] {
+    color: var(--pipeline-passed);
+  }
+
+  .pipeline-passed-line {
+    background-color: var(--pipeline-passed);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .pipeline-running-line {
+    background-color: var(--pipeline-running);
+    transition: transform 200ms ease, height 200ms ease;
+  }
+
   /* Base idle state */
   .pipeline-stage-link[data-stage-state='idle'] .pipeline-node {
     border-color: var(--border);
@@ -143,9 +160,9 @@ const STAGES = [
     opacity: 0;
   }
 
-  /* Running state */
+  /* Running state: STRICTLY neutral gray (never green!) */
   .pipeline-stage-link[data-stage-state='running'] .pipeline-node {
-    border-color: var(--accent);
+    border-color: var(--pipeline-running);
     background-color: var(--bg-elevated);
   }
 
@@ -155,6 +172,7 @@ const STAGES = [
 
   .pipeline-stage-link[data-stage-state='running'] .pipeline-icon-running {
     display: block;
+    color: var(--pipeline-running);
   }
 
   .pipeline-stage-link[data-stage-state='running'] .pipeline-stage-text {
@@ -162,7 +180,7 @@ const STAGES = [
   }
 
   .pipeline-stage-link[data-stage-state='running'] .pipeline-stage-num {
-    color: var(--accent);
+    color: var(--pipeline-running);
     opacity: 1;
   }
 
@@ -186,10 +204,10 @@ const STAGES = [
     }
   }
 
-  /* Passed state */
+  /* Passed (done) state: GREEN in both Dark (#10B981) and Light (#059669) */
   .pipeline-stage-link[data-stage-state='passed'] .pipeline-node {
-    border-color: var(--accent);
-    background-color: var(--accent);
+    border-color: var(--pipeline-passed);
+    background-color: var(--pipeline-passed);
   }
 
   .pipeline-stage-link[data-stage-state='passed'] .pipeline-icon-idle {
@@ -198,14 +216,21 @@ const STAGES = [
 
   .pipeline-stage-link[data-stage-state='passed'] .pipeline-icon-passed {
     display: block;
+    color: var(--pipeline-passed-check);
   }
 
   .pipeline-stage-link[data-stage-state='passed'] .pipeline-stage-text {
     color: var(--text);
   }
 
+  .pipeline-stage-link[data-stage-state='passed'] .pipeline-stage-num {
+    color: var(--pipeline-passed);
+    opacity: 0.95;
+  }
+
   .pipeline-stage-link[data-stage-state='passed'] .pipeline-stage-duration {
-    opacity: 0.9;
+    color: var(--pipeline-passed);
+    opacity: 0.95;
   }
 
   :global(html[data-contrast='high']) .pipeline-rail {

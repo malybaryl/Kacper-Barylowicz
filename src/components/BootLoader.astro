@@ -433,8 +433,11 @@ const t = getUi(locale);
     let finishStart = 0;
     let finishFrom = 0;
     let exited = false;
+    let bootCompleteDispatched = false;
     let rafId = 0;
     let failsafeTimer: number | undefined;
+    let exitHoldTimer: number | undefined;
+    let curtainExitTimer: number | undefined;
 
     const renderProgress = (value: number) => {
       const clamped = Math.min(1, Math.max(0, value));
@@ -447,7 +450,13 @@ const t = getUi(locale);
       }
     };
 
-    const cleanupListeners = () => {
+    const dispatchBootComplete = () => {
+      if (bootCompleteDispatched) return;
+      bootCompleteDispatched = true;
+      window.dispatchEvent(new CustomEvent('kb:boot-complete'));
+    };
+
+    const cleanupProgressListeners = () => {
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
@@ -458,32 +467,54 @@ const t = getUi(locale);
       }
       window.removeEventListener('kb:stage-ready', onStageReady);
       window.removeEventListener('load', onWindowLoad);
+    };
+
+    const cleanupAll = () => {
+      cleanupProgressListeners();
+      if (exitHoldTimer !== undefined) {
+        window.clearTimeout(exitHoldTimer);
+        exitHoldTimer = undefined;
+      }
+      if (curtainExitTimer !== undefined) {
+        window.clearTimeout(curtainExitTimer);
+        curtainExitTimer = undefined;
+      }
       window.removeEventListener('kb:motion-change', onPreferenceChange);
       window.removeEventListener('kb:a11y-change', onPreferenceChange);
     };
 
     const abortImmediately = () => {
-      if (exited) return;
+      cleanupAll();
       exited = true;
-      cleanupListeners();
       root.dataset.boot = 'done';
-      window.dispatchEvent(new CustomEvent('kb:boot-complete'));
+      dispatchBootComplete();
       loader.remove();
     };
 
     const runExitSequence = () => {
       if (exited) return;
+      if (root.dataset.motion !== 'full' || root.dataset.contrast === 'high') {
+        abortImmediately();
+        return;
+      }
       exited = true;
-      cleanupListeners();
+      cleanupProgressListeners();
 
       if (statusEl) statusEl.textContent = stageReady;
       renderProgress(1);
 
-      window.setTimeout(() => {
+      exitHoldTimer = window.setTimeout(() => {
+        exitHoldTimer = undefined;
+        if (root.dataset.motion !== 'full' || root.dataset.contrast === 'high') {
+          abortImmediately();
+          return;
+        }
         root.dataset.boot = 'exiting';
-        window.dispatchEvent(new CustomEvent('kb:boot-complete'));
+        dispatchBootComplete();
 
-        window.setTimeout(() => {
+        curtainExitTimer = window.setTimeout(() => {
+          curtainExitTimer = undefined;
+          cleanupAll();
           root.dataset.boot = 'done';
           loader.remove();
         }, CURTAIN_EXIT_MS);

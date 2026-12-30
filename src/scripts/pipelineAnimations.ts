@@ -466,9 +466,7 @@ function setupPassivePipelineProgress(cleanups: CleanupFn[]): void {
  * Gentle opacity-only scroll reveals for `reduced` motion mode (no transform, 3D canvas, tilt, or Lenis).
  */
 function setupReducedMode(cleanups: CleanupFn[]): void {
-  const emitStageReady = createStageReadyEmitter(cleanups);
   setupPassivePipelineProgress(cleanups);
-  emitStageReady();
 
   if (!('IntersectionObserver' in window)) return;
 

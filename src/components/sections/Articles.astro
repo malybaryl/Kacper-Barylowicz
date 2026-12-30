@@ -93,7 +93,7 @@ const copy =
               />
               <img
                 src={withBase(article.coverLight)}
-                alt={article.coverAlt[locale]}
+                alt={(article.coverLightAlt ?? article.coverAlt)[locale]}
                 width="960"
                 height="540"
                 loading="lazy"

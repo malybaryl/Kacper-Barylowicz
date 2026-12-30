@@ -10,6 +10,10 @@ export interface ArticleItem {
     pl: string;
     en: string;
   };
+  coverLightAlt?: {
+    pl: string;
+    en: string;
+  };
   topic: {
     pl: string;
     en: string;
@@ -100,6 +104,10 @@ export const ARTICLES: readonly ArticleItem[] = [
       pl: 'Ilustracja szmaragdowego rdzenia modelu AI połączonego ze szklaną wstęgą przepływu danych i wiedzy RAG',
       en: 'Illustration of an emerald AI core surrounded by a glass data ribbon representing RAG and workflow orchestration',
     },
+    coverLightAlt: {
+      pl: 'Ilustracja niebieskiego rdzenia modelu AI otoczonego szklaną wstęgą przepływu danych i wiedzy RAG',
+      en: 'Illustration of a blue AI core surrounded by a glass data ribbon representing RAG and workflow orchestration',
+    },
     topic: {
       pl: 'AI & Automatyzacja',
       en: 'AI & Automation',
@@ -129,6 +137,10 @@ export const ARTICLES: readonly ArticleItem[] = [
     coverAlt: {
       pl: 'Minimalistyczna ilustracja pryzmatu przekierowującego szmaragdową wiązkę z przeciążonego modelu AI na zapasowe węzły w architekturze fallback',
       en: 'Minimalist illustration of a glass prism rerouting an emerald beam from a dimmed primary AI node to backup cores in a fallback architecture',
+    },
+    coverLightAlt: {
+      pl: 'Minimalistyczna ilustracja szklanego pryzmatu przekierowującego niebieską wiązkę z wygaszonego głównego węzła AI na zapasowe węzły w architekturze fallback',
+      en: 'Minimalist illustration of a glass prism rerouting a blue beam from a dimmed primary AI node to backup cores in a fallback architecture',
     },
     topic: {
       pl: 'AI & Niezawodność',

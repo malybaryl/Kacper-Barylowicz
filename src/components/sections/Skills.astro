@@ -98,7 +98,10 @@ const categoryIconPaths: Record<SkillCategory['id'], string> = {
           const workingItems = category.items.filter((item) => item.level === 'working');
 
           return (
-            <article class="flex min-w-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 shadow-sm sm:p-6">
+            <article
+              data-wrap-target
+              class="flex min-w-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 shadow-sm sm:p-6"
+            >
               <div class="flex items-start gap-3">
                 <div
                   class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--accent)]"

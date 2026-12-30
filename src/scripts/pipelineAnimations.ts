@@ -862,6 +862,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       },
       onRefresh: () => {
         pipeline.remeasure();
+        morphStage?.refreshTargets();
         syncGlobalScroll(0);
       },
     });
@@ -1159,32 +1160,270 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     });
 
-    // 5. About (02 / install): Video-First Wide Showcase Materialize + Metric Count-Up
+    // 5. About (02 / install): Opaque Cinema Video Entrance + Corner Brackets + Perimeter Trace + About Console + Metrics
+    const videoStage = document.querySelector<HTMLElement>('[data-video-stage]');
     const videoCard = document.querySelector<HTMLElement>('[data-video-materialize]');
     if (videoCard) {
-      gsap.fromTo(
+      const videoBrackets = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-video-bracket]')
+      );
+      const perimeterSvg = document.querySelector<SVGSVGElement>('[data-video-perimeter]');
+      const perimeterRect = document.querySelector<SVGRectElement>('[data-video-perimeter-rect]');
+      const isWideViewport = window.matchMedia('(min-width: 640px)').matches;
+      const bracketSpread = isWideViewport ? 20 : 10;
+      // Keep the transformed video strictly inside its untransformed [data-video-exclude]
+      // box on mobile/tablet so the frontCtx evenodd cutout protects 100% of the iframe mid-scrub
+      const videoFromY = Math.min(52, Math.floor(videoCard.offsetHeight * 0.105));
+
+      // Keep SVG perimeter viewBox & corner radius pixel-matched to the video frame on all viewports
+      const syncPerimeterGeometry = (): number => {
+        if (!perimeterSvg || !perimeterRect) return 0;
+        const w = Math.max(100, videoCard.offsetWidth);
+        const h = Math.max(56, videoCard.offsetHeight);
+        perimeterSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        perimeterRect.setAttribute('x', '1.5');
+        perimeterRect.setAttribute('y', '1.5');
+        perimeterRect.setAttribute('width', String(Math.max(1, w - 3)));
+        perimeterRect.setAttribute('height', String(Math.max(1, h - 3)));
+        perimeterRect.setAttribute('rx', '19');
+        perimeterRect.setAttribute('ry', '19');
+        return typeof perimeterRect.getTotalLength === 'function'
+          ? perimeterRect.getTotalLength()
+          : 0;
+      };
+
+      const videoTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: videoStage ?? videoCard,
+          start: 'top 92%',
+          end: 'top 36%',
+          scrub: 0.55,
+        },
+      });
+
+      // Strictly keep opacity: 1 throughout so the z-0 3D backdrop NEVER bleeds through the YouTube video
+      videoTl.fromTo(
         videoCard,
         {
-          clipPath: 'inset(16% 10% 16% 10% round 28px)',
-          scale: 0.88,
-          y: 36,
-          opacity: 0.35,
+          rotateX: 11,
+          scale: 0.87,
+          y: videoFromY,
+          clipPath: 'inset(7% 5% 7% 5% round 28px)',
+          opacity: 1,
+          transformPerspective: 1200,
+          transformOrigin: 'center center',
         },
         {
-          clipPath: 'inset(0% 0% 0% 0% round 20px)',
+          rotateX: 0,
           scale: 1,
           y: 0,
+          clipPath: 'inset(0% 0% 0% 0% round 20px)',
           opacity: 1,
           ease: 'none',
-          scrollTrigger: {
-            trigger: videoCard,
-            start: 'top 94%',
-            end: 'top 48%',
-            scrub: 0.6,
-          },
-        }
+          duration: 1,
+        },
+        0
       );
+
+      videoBrackets.forEach((bracket) => {
+        const pos = bracket.dataset.videoBracket;
+        const fromX = pos === 'tl' || pos === 'bl' ? -bracketSpread : bracketSpread;
+        const fromY = pos === 'tl' || pos === 'tr' ? -bracketSpread : bracketSpread;
+        videoTl.fromTo(
+          bracket,
+          {
+            x: fromX,
+            y: fromY,
+            scale: 0.82,
+            opacity: 0.15,
+          },
+          {
+            x: 0,
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            ease: 'none',
+            duration: 0.9,
+          },
+          0.08
+        );
+      });
+
+      if (perimeterRect) {
+        const length = syncPerimeterGeometry();
+        if (length > 0) {
+          gsap.set(perimeterRect, {
+            strokeDasharray: length,
+            strokeDashoffset: length,
+          });
+          videoTl.to(
+            perimeterRect,
+            {
+              strokeDashoffset: 0,
+              ease: 'none',
+              duration: 0.95,
+            },
+            0.05
+          );
+        }
+
+        const onPerimeterResize = () => {
+          const nextLen = syncPerimeterGeometry();
+          if (nextLen > 0) {
+            const progress = videoTl.progress();
+            const traceProgress = Math.min(1, Math.max(0, (progress - 0.05) / 0.95));
+            gsap.set(perimeterRect, {
+              strokeDasharray: nextLen,
+              strokeDashoffset: nextLen * (1 - traceProgress),
+            });
+          }
+        };
+        window.addEventListener('resize', onPerimeterResize, { passive: true });
+        cleanups.push(() => {
+          window.removeEventListener('resize', onPerimeterResize);
+        });
+      }
     }
+
+    // 5b. About Console Window: 3D Elevation Reveal + Typewriter Command + Staggered Bio, Passions & Metrics
+    const aboutConsole = document.querySelector<HTMLElement>('[data-about-console]');
+    if (aboutConsole && isBelowViewport(aboutConsole, 0.94)) {
+      gsap.set(aboutConsole, {
+        y: 44,
+        scale: 0.94,
+        rotateX: 6,
+        opacity: 0.15,
+        transformPerspective: 1100,
+        transformOrigin: 'center top',
+      });
+      gsap.to(aboutConsole, {
+        y: 0,
+        scale: 1,
+        rotateX: 0,
+        opacity: 1,
+        duration: 0.68,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity,willChange',
+        scrollTrigger: {
+          trigger: aboutConsole,
+          start: 'top 90%',
+          once: true,
+          fastScrollEnd: true,
+        },
+      });
+    }
+
+    const aboutCmdEl = document.querySelector<HTMLElement>('[data-about-cmd]');
+    if (aboutCmdEl && aboutCmdEl.dataset.aboutCmd) {
+      const fullAboutCmd = aboutCmdEl.dataset.aboutCmd;
+      let aboutCaretTimer: number | undefined;
+      let aboutCmdTween: gsap.core.Tween | null = null;
+      let aboutCmdStarted = false;
+      let aboutCmdCleaned = false;
+
+      const runAboutTypewriter = () => {
+        if (aboutCmdStarted || aboutCmdCleaned) return;
+        aboutCmdStarted = true;
+        aboutCmdEl.setAttribute('aria-label', fullAboutCmd);
+
+        const textSpan = document.createElement('span');
+        textSpan.setAttribute('aria-hidden', 'true');
+        const caret = document.createElement('span');
+        caret.className = 'kb-terminal-caret';
+        caret.setAttribute('aria-hidden', 'true');
+
+        aboutCmdEl.replaceChildren(textSpan, caret);
+
+        const proxy = { count: 0 };
+        aboutCmdTween = gsap.to(proxy, {
+          count: fullAboutCmd.length,
+          duration: 0.56,
+          delay: 0.12,
+          ease: 'none',
+          onUpdate: () => {
+            if (aboutCmdCleaned) return;
+            textSpan.textContent = fullAboutCmd.slice(0, Math.round(proxy.count));
+          },
+          onComplete: () => {
+            if (aboutCmdCleaned) return;
+            textSpan.textContent = fullAboutCmd;
+            aboutCaretTimer = window.setTimeout(() => {
+              caret.remove();
+            }, 900);
+          },
+        });
+      };
+
+      cleanups.push(() => {
+        aboutCmdCleaned = true;
+        aboutCmdTween?.kill();
+        aboutCmdTween = null;
+        if (aboutCaretTimer !== undefined) window.clearTimeout(aboutCaretTimer);
+        aboutCmdEl.textContent = fullAboutCmd;
+        aboutCmdEl.removeAttribute('aria-label');
+      });
+
+      if (isBelowViewport(aboutCmdEl, 0.94)) {
+        ScrollTrigger.create({
+          trigger: aboutConsole ?? aboutCmdEl,
+          start: 'top 90%',
+          once: true,
+          onEnter: runAboutTypewriter,
+        });
+      }
+    }
+
+    const aboutParas = Array.from(document.querySelectorAll<HTMLElement>('[data-about-para]'));
+    if (aboutParas.length > 0 && isBelowViewport(aboutConsole ?? aboutParas[0], 0.94)) {
+      gsap.set(aboutParas, { opacity: 0, y: 18, x: -8 });
+      gsap.to(aboutParas, {
+        opacity: 1,
+        y: 0,
+        x: 0,
+        duration: 0.48,
+        delay: 0.14,
+        stagger: 0.09,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity,willChange',
+        scrollTrigger: {
+          trigger: aboutConsole ?? aboutParas[0],
+          start: 'top 90%',
+          once: true,
+          fastScrollEnd: true,
+        },
+      });
+    }
+
+    const aboutPassions = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-about-passion]')
+    );
+    if (aboutPassions.length > 0 && isBelowViewport(aboutPassions[0], 0.94)) {
+      gsap.set(aboutPassions, { opacity: 0, y: 14, scale: 0.92 });
+      gsap.to(aboutPassions, {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        duration: 0.4,
+        stagger: 0.055,
+        ease: 'back.out(1.4)',
+        clearProps: 'transform,opacity,willChange',
+        scrollTrigger: {
+          trigger: aboutPassions[0].parentElement ?? aboutPassions[0],
+          start: 'top 90%',
+          once: true,
+          fastScrollEnd: true,
+        },
+      });
+    }
+
+    const aboutMetrics = Array.from(document.querySelectorAll<HTMLElement>('[data-about-metric]'));
+    revealStagger(aboutMetrics, aboutMetrics[0]?.parentElement ?? null, {
+      y: 24,
+      scale: 0.93,
+      stagger: 0.075,
+      duration: 0.48,
+      start: 'top 89%',
+    });
 
     const counters = Array.from(document.querySelectorAll<HTMLElement>('[data-counter-target]'));
     counters.forEach((counterEl) => {

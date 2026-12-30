@@ -2,7 +2,7 @@
 import ThesisArchitectureDiagram from './ThesisArchitectureDiagram.astro';
 import { getLocalePath, withBase, type Locale } from '../utils/paths';
 import {
-  formatProjectDate,
+  formatProjectFullDate,
   PROJECT_CATEGORY_LABELS,
   type ProjectEntry,
 } from '../utils/projects';
@@ -21,9 +21,8 @@ const categoryLabel = PROJECT_CATEGORY_LABELS[locale][data.category];
 const homeHref = getLocalePath('/', locale);
 const projectsHref = getLocalePath('/#projects', locale);
 
-const startLabel = formatProjectDate(data.startDate, locale);
-const updatedLabel = formatProjectDate(data.updatedDate, locale);
-const dateRange = startLabel === updatedLabel ? updatedLabel : `${startLabel} – ${updatedLabel}`;
+const createdLabel = formatProjectFullDate(data.startDate, locale);
+const updatedLabel = formatProjectFullDate(data.updatedDate, locale);
 
 const copy =
   locale === 'pl'
@@ -33,7 +32,8 @@ const copy =
         projects: 'Projekty',
         backToProjects: 'Wróć do projektów',
         featured: 'Wyróżniony projekt',
-        timeline: 'Okres realizacji',
+        created: 'Utworzono',
+        lastUpdated: 'Ostatnia aktualizacja',
         overview: 'Przegląd projektu',
         challenge: 'Wyzwanie',
         solution: 'Rozwiązanie',
@@ -73,7 +73,8 @@ const copy =
         projects: 'Projects',
         backToProjects: 'Back to projects',
         featured: 'Featured project',
-        timeline: 'Timeline',
+        created: 'Created',
+        lastUpdated: 'Last updated',
         overview: 'Project Overview',
         challenge: 'Challenge',
         solution: 'Solution',
@@ -181,8 +182,20 @@ const resolvedImages = data.images.map((img) => ({
             </span>
           )
         }
-        <span class="font-mono text-xs text-[var(--text-muted)]">
-          {copy.timeline}: {dateRange}
+        <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-[var(--text-muted)]">
+          <span>
+            {copy.created}:{' '}
+            <time datetime={data.startDate} class="font-medium text-[var(--text)]">
+              {createdLabel}
+            </time>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {copy.lastUpdated}:{' '}
+            <time datetime={data.updatedDate} class="font-medium text-[var(--text)]">
+              {updatedLabel}
+            </time>
+          </span>
         </span>
       </div>
 

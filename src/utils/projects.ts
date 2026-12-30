@@ -74,3 +74,22 @@ export function formatProjectDate(dateStr: string, locale: Locale): string {
     timeZone: 'UTC',
   }).format(date);
 }
+
+/**
+ * Formats an ISO date string (YYYY-MM-DD) into a localized full date (day, short month, year).
+ * Falls back to `formatProjectDate` when only YYYY-MM is provided.
+ */
+export function formatProjectFullDate(dateStr: string, locale: Locale): string {
+  const parts = dateStr.split('-').map((part) => Number.parseInt(part, 10));
+  if (parts.length < 3 || Number.isNaN(parts[0]) || Number.isNaN(parts[1]) || Number.isNaN(parts[2])) {
+    return formatProjectDate(dateStr, locale);
+  }
+
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  return new Intl.DateTimeFormat(locale === 'pl' ? 'pl-PL' : 'en-US', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}

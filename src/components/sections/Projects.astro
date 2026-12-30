@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import { getLocalePath, withBase, type Locale } from '../../utils/paths';
 import {
-  formatProjectDate,
+  formatProjectFullDate,
   PROJECT_CATEGORY_LABELS,
   sortProjects,
   type ProjectCategory,
@@ -30,6 +30,33 @@ const categoryCounts: Record<'all' | ProjectCategory, number> = {
   'games-hacks': allProjects.filter((p) => p.data.category === 'games-hacks').length,
 };
 
+const normalizeSearchText = (value: string): string =>
+  value
+    .replace(/ł/g, 'l')
+    .replace(/Ł/g, 'L')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+const tagCountsMap = new Map<string, number>();
+for (const project of allProjects) {
+  const uniqueProjectTags = new Set(project.data.tags.map((tag) => tag.toLowerCase()));
+  for (const tag of uniqueProjectTags) {
+    tagCountsMap.set(tag, (tagCountsMap.get(tag) ?? 0) + 1);
+  }
+}
+
+const sortedTags = Array.from(tagCountsMap.entries())
+  .map(([tag, count]) => ({ tag, count }))
+  .sort((a, b) => {
+    if (b.count !== a.count) return b.count - a.count;
+    return a.tag.localeCompare(b.tag);
+  });
+
+const TOP_TAGS_LIMIT = 12;
+const primaryTags = sortedTags.slice(0, TOP_TAGS_LIMIT);
+const extraTags = sortedTags.slice(TOP_TAGS_LIMIT);
+
 const copy =
   locale === 'pl'
     ? {
@@ -38,11 +65,29 @@ const copy =
         subtitle:
           'Wybrane projekty z QA, automatyzacji, AI, backendu oraz game jamów.',
         filterAriaLabel: 'Filtruj projekty według kategorii',
+        controlsAriaLabel: 'Wyszukiwanie i sortowanie projektów',
+        searchLabel: 'Szukaj projektów',
+        searchPlaceholder: 'Szukaj po nazwie, technologii lub tagu (np. Python, Docker, Flask, Unity)...',
+        clearSearch: 'Wyczyść wyszukiwanie',
+        sortLabel: 'Sortuj',
+        sortOptions: {
+          featured: 'Polecane',
+          updatedDesc: 'Ostatnia aktualizacja',
+          createdDesc: 'Najnowsze repo',
+          createdAsc: 'Najstarsze repo',
+        },
+        resetFilters: 'Wyczyść filtry',
+        tagsAriaLabel: 'Filtruj projekty według tagów technologii (wymagane wszystkie zaznaczone)',
+        tagsHeading: 'Tagi',
+        expandTagsTemplate: 'Wszystkie tagi (+{count})',
+        collapseTags: 'Mniej tagów',
+        createdLabel: 'Utworzono',
+        updatedLabel: 'Aktualizacja',
         featuredBadge: 'Wyróżniony',
         ndaVideoBadge: 'Podgląd wideo',
         viewDetails: 'Zobacz case study',
         showingTemplate: 'Wyświetlane projekty: {count} z {total}',
-        emptyState: 'Brak projektów w wybranej kategorii.',
+        emptyState: 'Brak projektów spełniających wybrane filtry.',
       }
     : {
         stageBadge: '05 / e2e',
@@ -50,11 +95,29 @@ const copy =
         subtitle:
           'Selected projects across QA, software engineering, AI automation, backend systems, and game jams.',
         filterAriaLabel: 'Filter projects by category',
+        controlsAriaLabel: 'Search and sort projects',
+        searchLabel: 'Search projects',
+        searchPlaceholder: 'Search by title, stack, or tag (e.g. Python, Docker, Flask, Unity)...',
+        clearSearch: 'Clear search',
+        sortLabel: 'Sort by',
+        sortOptions: {
+          featured: 'Featured',
+          updatedDesc: 'Recently updated',
+          createdDesc: 'Newest created',
+          createdAsc: 'Oldest created',
+        },
+        resetFilters: 'Clear filters',
+        tagsAriaLabel: 'Filter projects by technology tags (matches all selected tags)',
+        tagsHeading: 'Tags',
+        expandTagsTemplate: 'All tags (+{count})',
+        collapseTags: 'Show fewer',
+        createdLabel: 'Created',
+        updatedLabel: 'Updated',
         featuredBadge: 'Featured',
         ndaVideoBadge: 'Ambient Preview',
         viewDetails: 'View case study',
         showingTemplate: 'Showing {count} of {total} projects',
-        emptyState: 'No projects found in this category.',
+        emptyState: 'No projects match the selected filters.',
       };
 ---
 
@@ -139,6 +202,196 @@ const copy =
       }
     </div>
 
+    <!-- Search, Sort & Reset Toolbar -->
+    <div
+      class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center"
+      role="search"
+      aria-label={copy.controlsAriaLabel}
+      data-project-controls
+    >
+      <div class="relative flex-1 min-w-0">
+        <label for="projects-search" class="sr-only">
+          {copy.searchLabel}
+        </label>
+        <svg
+          class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          id="projects-search"
+          type="search"
+          data-projects-search
+          aria-label={copy.searchLabel}
+          placeholder={copy.searchPlaceholder}
+          autocomplete="off"
+          spellcheck="false"
+          class="projects-search-input min-h-[44px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] py-2.5 pr-12 pl-10 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] transition-colors hover:border-[var(--accent)] focus:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        />
+        <button
+          type="button"
+          data-projects-search-clear
+          aria-label={copy.clearSearch}
+          hidden
+          class="touch-target absolute top-1/2 right-0.5 inline-flex h-[42px] w-[42px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 sm:shrink-0">
+        <div class="relative flex min-w-0 flex-1 items-center gap-2 sm:flex-initial">
+          <label
+            for="projects-sort"
+            class="shrink-0 font-mono text-xs font-semibold text-[var(--text-muted)]"
+          >
+            {copy.sortLabel}
+          </label>
+          <div class="relative min-w-0 flex-1 sm:w-52 sm:flex-initial">
+            <select
+              id="projects-sort"
+              data-projects-sort
+              class="min-h-[44px] w-full cursor-pointer appearance-none rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] py-2.5 pr-9 pl-3.5 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] focus:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            >
+              <option value="featured">{copy.sortOptions.featured}</option>
+              <option value="updated-desc">{copy.sortOptions.updatedDesc}</option>
+              <option value="created-desc">{copy.sortOptions.createdDesc}</option>
+              <option value="created-asc">{copy.sortOptions.createdAsc}</option>
+            </select>
+            <svg
+              class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          data-projects-reset
+          hidden
+          class="touch-target inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        >
+          <svg
+            class="h-3.5 w-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>{copy.resetFilters}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Technology / Tag Filter Chips (AND logic) -->
+    <div
+      class="mt-4"
+      role="group"
+      aria-label={copy.tagsAriaLabel}
+      data-project-tag-filters
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="mr-0.5 font-mono text-xs font-semibold text-[var(--text-muted)]">
+          {copy.tagsHeading}:
+        </span>
+        {
+          primaryTags.map(({ tag, count }) => (
+            <button
+              type="button"
+              data-tag-btn={tag}
+              aria-pressed="false"
+              class="project-tag-chip touch-target inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            >
+              <span>#{tag}</span>
+              <span
+                class="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]"
+                data-tag-count
+              >
+                {count}
+              </span>
+            </button>
+          ))
+        }
+        {
+          extraTags.length > 0 && (
+            <button
+              type="button"
+              data-tags-expand
+              aria-expanded="false"
+              aria-controls="projects-extra-tags"
+              data-label-expand={copy.expandTagsTemplate.replace('{count}', String(extraTags.length))}
+              data-label-collapse={copy.collapseTags}
+              class="touch-target inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-[var(--border)] bg-transparent px-3 py-1.5 font-mono text-xs font-semibold text-[var(--accent)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--bg-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            >
+              {copy.expandTagsTemplate.replace('{count}', String(extraTags.length))}
+            </button>
+          )
+        }
+      </div>
+
+      {
+        extraTags.length > 0 && (
+          <div
+            id="projects-extra-tags"
+            data-extra-tags-panel
+            hidden
+            class="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[var(--border)]/60 pt-2.5"
+          >
+            {extraTags.map(({ tag, count }) => (
+              <button
+                type="button"
+                data-tag-btn={tag}
+                aria-pressed="false"
+                class="project-tag-chip touch-target inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              >
+                <span>#{tag}</span>
+                <span
+                  class="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]"
+                  data-tag-count
+                >
+                  {count}
+                </span>
+              </button>
+            ))}
+          </div>
+        )
+      }
+    </div>
+
     <!-- Smooth Responsive Project Grid (Zero scroll hijacking; featured flagship spotlight on All) -->
     <div class="mt-10" data-projects-wrapper data-stage-frame="projects-grid">
       <div
@@ -153,13 +406,31 @@ const copy =
             const coverImage = data.images[0];
             const topTags = data.tags.slice(0, 4);
             const extraTagCount = Math.max(0, data.tags.length - topTags.length);
-            const updatedLabel = formatProjectDate(data.updatedDate, locale);
+            const createdLabel = formatProjectFullDate(data.startDate, locale);
+            const updatedLabel = formatProjectFullDate(data.updatedDate, locale);
             const isFlagship = index === 0 && data.featured;
+            const searchText = normalizeSearchText(
+              [
+                data.title.pl,
+                data.title.en,
+                data.brief.pl,
+                data.brief.en,
+                ...data.tags,
+                ...data.description[locale].tech,
+                data.slug,
+                categoryLabels[data.category],
+              ].join(' ')
+            );
 
             return (
               <article
                 data-project-card
                 data-category={data.category}
+                data-order={String(data.order)}
+                data-start-date={data.startDate}
+                data-updated-date={data.updatedDate}
+                data-tags={data.tags.map((t) => t.toLowerCase()).join(',')}
+                data-search-text={searchText}
                 data-featured={data.featured ? 'true' : 'false'}
                 data-flagship={isFlagship ? 'true' : undefined}
                 data-wrap-target={isFlagship ? '' : undefined}
@@ -244,9 +515,23 @@ const copy =
 
                   <!-- Card Body -->
                   <div data-text-safe class="project-card-body flex flex-1 flex-col p-5 sm:p-6">
-                    <div class="flex items-center justify-between gap-2 font-mono text-xs text-[var(--text-muted)]">
-                      <span>{updatedLabel}</span>
-                      <span>#{String(data.order).padStart(2, '0')}</span>
+                    <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 font-mono text-[11px] leading-snug text-[var(--text-muted)]">
+                      <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span>
+                          {copy.createdLabel}:{' '}
+                          <time datetime={data.startDate} class="text-[var(--text)]">
+                            {createdLabel}
+                          </time>
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {copy.updatedLabel}:{' '}
+                          <time datetime={data.updatedDate} class="text-[var(--text)]">
+                            {updatedLabel}
+                          </time>
+                        </span>
+                      </div>
+                      <span class="shrink-0">#{String(data.order).padStart(2, '0')}</span>
                     </div>
 
                     <h3 class="mt-2 text-lg font-bold leading-snug text-[var(--text)] transition-colors group-hover:text-[var(--accent)]">
@@ -260,7 +545,10 @@ const copy =
                     <!-- Tag Pills -->
                     <div class="mt-4 flex flex-wrap gap-1.5">
                       {topTags.map((tag) => (
-                        <span class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                        <span
+                          data-card-tag={tag.toLowerCase()}
+                          class="project-card-tag rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)] transition-colors"
+                        >
                           {tag}
                         </span>
                       ))}
@@ -296,17 +584,45 @@ const copy =
         }
       </div>
 
-      <p
-        class="mt-8 hidden rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 text-center text-sm text-[var(--text-muted)]"
+      <div
+        class="mt-8 hidden flex-col items-center justify-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-8 text-center"
         data-projects-empty
+        role="status"
       >
-        {copy.emptyState}
-      </p>
+        <p class="text-sm text-[var(--text-muted)]">{copy.emptyState}</p>
+        <button
+          type="button"
+          data-projects-empty-reset
+          class="touch-target inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-contrast)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        >
+          {copy.resetFilters}
+        </button>
+      </div>
     </div>
   </div>
 </section>
 
 <style>
+  /* Suppress native search cancel button so only our accessible clear button renders */
+  .projects-search-input::-webkit-search-cancel-button,
+  .projects-search-input::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  /* Highlighted card tags matching active tag filters (high contrast in dark & light themes) */
+  .project-card-tag[data-tag-active='true'] {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    font-weight: 600;
+  }
+
+  /* Ensure empty state flex layout when visible */
+  [data-projects-empty]:not(.hidden) {
+    display: flex;
+  }
+
   /* Hide ambient video and show clean static fallback when motion is reduced/off or contrast is high */
   :global(html[data-motion="reduced"]) .ambient-video,
   :global(html[data-motion="off"]) .ambient-video,
@@ -404,44 +720,176 @@ const copy =
     const track = document.querySelector<HTMLElement>('[data-projects-track]');
     const liveCountEl = document.querySelector<HTMLElement>('[data-projects-live-count]');
     const emptyEl = document.querySelector<HTMLElement>('[data-projects-empty]');
+    const searchInput = document.querySelector<HTMLInputElement>('[data-projects-search]');
+    const searchClearBtn = document.querySelector<HTMLButtonElement>('[data-projects-search-clear]');
+    const sortSelect = document.querySelector<HTMLSelectElement>('[data-projects-sort]');
+    const resetBtn = document.querySelector<HTMLButtonElement>('[data-projects-reset]');
+    const emptyResetBtn = document.querySelector<HTMLButtonElement>('[data-projects-empty-reset]');
+    const tagFiltersContainer = document.querySelector<HTMLElement>('[data-project-tag-filters]');
+    const expandTagsBtn = document.querySelector<HTMLButtonElement>('[data-tags-expand]');
+    const extraTagsPanel = document.querySelector<HTMLElement>('[data-extra-tags-panel]');
+
+    const normalizeSearch = (value: string): string =>
+      value
+        .replace(/ł/g, 'l')
+        .replace(/Ł/g, 'L')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
 
     if (filterContainer && track) {
-      const buttons = Array.from(
+      const categoryButtons = Array.from(
         filterContainer.querySelectorAll<HTMLButtonElement>('[data-filter-btn]')
       );
+      const tagButtons = tagFiltersContainer
+        ? Array.from(tagFiltersContainer.querySelectorAll<HTMLButtonElement>('[data-tag-btn]'))
+        : [];
       const cards = Array.from(track.querySelectorAll<HTMLElement>('[data-project-card]'));
       const showingTemplate = filterContainer.dataset.showingTemplate ?? '{count} / {total}';
       const totalCount = filterContainer.dataset.totalCount ?? String(cards.length);
+
+      let selectedCategory = 'all';
+      let selectedSort = 'featured';
+      let rawQuery = '';
+      let lastAppliedSort = 'featured';
+      let searchDebounceId: number | undefined;
+      const selectedTags = new Set<string>();
 
       const activeClasses = [
         'border-[var(--accent)]',
         'bg-[var(--accent)]',
         'text-[var(--accent-contrast)]',
       ];
-      const inactiveClasses = [
+      const inactiveCategoryClasses = [
+        'border-[var(--border)]',
+        'bg-[var(--bg-elevated)]',
+        'text-[var(--text)]',
+        'hover:border-[var(--accent)]',
+      ];
+      const inactiveTagClasses = [
         'border-[var(--border)]',
         'bg-[var(--bg-elevated)]',
         'text-[var(--text)]',
         'hover:border-[var(--accent)]',
       ];
 
-      const applyFilter = (selected: string) => {
-        track.dataset.activeFilter = selected;
+      const cardTagsMap = new Map<HTMLElement, Set<string>>();
+      const cardTagSpansMap = new Map<HTMLElement, HTMLElement[]>();
+      const cardOrderMap = new Map<HTMLElement, number>();
+      cards.forEach((card) => {
+        const tagList = (card.dataset.tags ?? '')
+          .split(',')
+          .map((t) => t.trim().toLowerCase())
+          .filter(Boolean);
+        cardTagsMap.set(card, new Set(tagList));
+        cardTagSpansMap.set(
+          card,
+          Array.from(card.querySelectorAll<HTMLElement>('[data-card-tag]'))
+        );
+        const order = Number.parseInt(card.dataset.order ?? '0', 10);
+        cardOrderMap.set(card, Number.isNaN(order) ? 0 : order);
+      });
+
+      const sortCards = (mode: string) => {
+        const sorted = [...cards].sort((a, b) => {
+          const orderA = cardOrderMap.get(a) ?? 0;
+          const orderB = cardOrderMap.get(b) ?? 0;
+          if (mode === 'updated-desc') {
+            const cmp = (b.dataset.updatedDate ?? '').localeCompare(a.dataset.updatedDate ?? '');
+            return cmp !== 0 ? cmp : orderA - orderB;
+          }
+          if (mode === 'created-desc') {
+            const cmp = (b.dataset.startDate ?? '').localeCompare(a.dataset.startDate ?? '');
+            return cmp !== 0 ? cmp : orderA - orderB;
+          }
+          if (mode === 'created-asc') {
+            const cmp = (a.dataset.startDate ?? '').localeCompare(b.dataset.startDate ?? '');
+            return cmp !== 0 ? cmp : orderA - orderB;
+          }
+          return orderA - orderB;
+        });
+
+        const fragment = document.createDocumentFragment();
+        sorted.forEach((card) => fragment.appendChild(card));
+        track.appendChild(fragment);
+        lastAppliedSort = mode;
+      };
+
+      const dispatchFilterChange = (visibleCount: number) => {
+        window.dispatchEvent(
+          new CustomEvent('kb:projects-filter-change', {
+            detail: {
+              category: selectedCategory,
+              query: normalizeSearch(rawQuery),
+              tags: Array.from(selectedTags),
+              sort: selectedSort,
+              visibleCount,
+            },
+          })
+        );
+      };
+
+      const applyFilters = (options: { dispatchImmediate?: boolean } = {}) => {
+        const { dispatchImmediate = true } = options;
+        const normalizedQuery = normalizeSearch(rawQuery);
+        const isUnfilteredDefault =
+          selectedCategory === 'all' &&
+          normalizedQuery === '' &&
+          selectedTags.size === 0 &&
+          selectedSort === 'featured';
+
+        if (selectedSort !== lastAppliedSort) {
+          sortCards(selectedSort);
+        }
+
+        track.dataset.activeFilter = isUnfilteredDefault ? 'all' : 'filtered';
+
         let visibleCount = 0;
 
         cards.forEach((card) => {
-          const matches = selected === 'all' || card.dataset.category === selected;
-          card.hidden = !matches;
-          if (matches) visibleCount += 1;
+          const matchesCategory =
+            selectedCategory === 'all' || card.dataset.category === selectedCategory;
+
+          const cardTags = cardTagsMap.get(card);
+          let matchesTags = true;
+          if (selectedTags.size > 0 && cardTags) {
+            for (const tag of selectedTags) {
+              if (!cardTags.has(tag)) {
+                matchesTags = false;
+                break;
+              }
+            }
+          }
+
+          const matchesQuery =
+            normalizedQuery === '' ||
+            (card.dataset.searchText ?? '').includes(normalizedQuery);
+
+          const isVisible = matchesCategory && matchesTags && matchesQuery;
+          card.hidden = !isVisible;
+          if (isVisible) visibleCount += 1;
+
+          const tagSpans = cardTagSpansMap.get(card);
+          if (tagSpans) {
+            tagSpans.forEach((span) => {
+              const spanTag = (span.dataset.cardTag ?? '').toLowerCase();
+              if (selectedTags.has(spanTag)) {
+                span.dataset.tagActive = 'true';
+              } else {
+                delete span.dataset.tagActive;
+              }
+            });
+          }
         });
 
-        buttons.forEach((btn) => {
-          const isSelected = btn.dataset.filterBtn === selected;
+        categoryButtons.forEach((btn) => {
+          const isSelected = btn.dataset.filterBtn === selectedCategory;
           btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
           const countBadge = btn.querySelector<HTMLElement>('[data-filter-count]');
 
           if (isSelected) {
-            btn.classList.remove(...inactiveClasses);
+            btn.classList.remove(...inactiveCategoryClasses);
             btn.classList.add(...activeClasses);
             if (countBadge) {
               countBadge.classList.remove('bg-[var(--bg-subtle)]', 'text-[var(--text-muted)]');
@@ -449,13 +897,44 @@ const copy =
             }
           } else {
             btn.classList.remove(...activeClasses);
-            btn.classList.add(...inactiveClasses);
+            btn.classList.add(...inactiveCategoryClasses);
             if (countBadge) {
               countBadge.classList.remove('border', 'border-current/25', 'text-[var(--accent-contrast)]');
               countBadge.classList.add('bg-[var(--bg-subtle)]', 'text-[var(--text-muted)]');
             }
           }
         });
+
+        tagButtons.forEach((btn) => {
+          const tag = (btn.dataset.tagBtn ?? '').toLowerCase();
+          const isSelected = selectedTags.has(tag);
+          btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+          const countBadge = btn.querySelector<HTMLElement>('[data-tag-count]');
+
+          if (isSelected) {
+            btn.classList.remove(...inactiveTagClasses);
+            btn.classList.add(...activeClasses);
+            if (countBadge) {
+              countBadge.classList.remove('bg-[var(--bg-subtle)]', 'text-[var(--text-muted)]');
+              countBadge.classList.add('border', 'border-current/25', 'text-[var(--accent-contrast)]');
+            }
+          } else {
+            btn.classList.remove(...activeClasses);
+            btn.classList.add(...inactiveTagClasses);
+            if (countBadge) {
+              countBadge.classList.remove('border', 'border-current/25', 'text-[var(--accent-contrast)]');
+              countBadge.classList.add('bg-[var(--bg-subtle)]', 'text-[var(--text-muted)]');
+            }
+          }
+        });
+
+        if (searchClearBtn) {
+          searchClearBtn.hidden = rawQuery.length === 0;
+        }
+
+        if (resetBtn) {
+          resetBtn.hidden = isUnfilteredDefault;
+        }
 
         if (liveCountEl) {
           liveCountEl.textContent = showingTemplate
@@ -467,18 +946,101 @@ const copy =
           emptyEl.classList.toggle('hidden', visibleCount > 0);
         }
 
-        window.dispatchEvent(
-          new CustomEvent('kb:projects-filter-change', {
-            detail: { category: selected, visibleCount },
-          })
-        );
+        if (dispatchImmediate) {
+          window.clearTimeout(searchDebounceId);
+          dispatchFilterChange(visibleCount);
+        } else {
+          window.clearTimeout(searchDebounceId);
+          searchDebounceId = window.setTimeout(() => {
+            dispatchFilterChange(visibleCount);
+          }, 120);
+        }
       };
 
-      buttons.forEach((btn) => {
+      const resetAllFilters = () => {
+        selectedCategory = 'all';
+        selectedSort = 'featured';
+        rawQuery = '';
+        selectedTags.clear();
+        if (searchInput) searchInput.value = '';
+        if (sortSelect) sortSelect.value = 'featured';
+        applyFilters({ dispatchImmediate: true });
+      };
+
+      categoryButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const category = btn.dataset.filterBtn ?? 'all';
-          applyFilter(category);
+          selectedCategory = btn.dataset.filterBtn ?? 'all';
+          applyFilters({ dispatchImmediate: true });
         });
+      });
+
+      tagButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tag = (btn.dataset.tagBtn ?? '').toLowerCase();
+          if (!tag) return;
+          if (selectedTags.has(tag)) {
+            selectedTags.delete(tag);
+          } else {
+            selectedTags.add(tag);
+          }
+          applyFilters({ dispatchImmediate: true });
+        });
+      });
+
+      if (expandTagsBtn && extraTagsPanel) {
+        const labelExpand = expandTagsBtn.dataset.labelExpand ?? expandTagsBtn.textContent ?? '';
+        const labelCollapse = expandTagsBtn.dataset.labelCollapse ?? labelExpand;
+        expandTagsBtn.addEventListener('click', () => {
+          const isExpanded = expandTagsBtn.getAttribute('aria-expanded') === 'true';
+          const nextExpanded = !isExpanded;
+          expandTagsBtn.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+          extraTagsPanel.hidden = !nextExpanded;
+          expandTagsBtn.textContent = nextExpanded ? labelCollapse : labelExpand;
+        });
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', () => {
+          rawQuery = searchInput.value;
+          applyFilters({ dispatchImmediate: false });
+        });
+        searchInput.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && searchInput.value.length > 0) {
+            event.preventDefault();
+            searchInput.value = '';
+            rawQuery = '';
+            applyFilters({ dispatchImmediate: true });
+          }
+        });
+      }
+
+      if (searchClearBtn && searchInput) {
+        const clearSearch = () => {
+          searchInput.value = '';
+          rawQuery = '';
+          applyFilters({ dispatchImmediate: true });
+          searchInput.focus();
+        };
+        searchClearBtn.addEventListener('click', clearSearch);
+        searchClearBtn.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            clearSearch();
+          }
+        });
+      }
+
+      if (sortSelect) {
+        sortSelect.addEventListener('change', () => {
+          selectedSort = sortSelect.value || 'featured';
+          applyFilters({ dispatchImmediate: true });
+        });
+      }
+
+      resetBtn?.addEventListener('click', resetAllFilters);
+      emptyResetBtn?.addEventListener('click', () => {
+        resetAllFilters();
+        searchInput?.focus();
       });
     }
 

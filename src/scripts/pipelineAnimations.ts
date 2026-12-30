@@ -1,5 +1,5 @@
 import type Lenis from 'lenis';
-import type { MorphStageController } from './morphStage3d';
+import type { MorphStageController, PortalMode } from './morphStage3d';
 import { getCookie, type MotionMode } from '../utils/cookies';
 
 type CleanupFn = () => void;
@@ -1114,6 +1114,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       elements: HTMLElement[],
       triggerEl: Element | null,
       options: {
+        x?: number;
         y?: number;
         scale?: number;
         rotateX?: number;
@@ -1122,6 +1123,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         transformOrigin?: string;
         stagger?: number;
         duration?: number;
+        ease?: string;
         start?: string;
       } = {}
     ) => {
@@ -1129,6 +1131,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       if (!isBelowViewport(triggerEl, 0.94)) return;
 
       const {
+        x = 0,
         y = 20,
         scale = 1,
         rotateX = 0,
@@ -1137,13 +1140,16 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         transformOrigin = 'center bottom',
         stagger = 0.06,
         duration = 0.52,
+        ease = 'power3.out',
         start = 'top 88%',
       } = options;
 
       const use3D = enable3DSpatial && (rotateX !== 0 || rotateY !== 0);
+      const effectiveStagger = Math.min(stagger, 0.36 / Math.max(1, elements.length));
 
       gsap.set(elements, {
         opacity: 0,
+        x,
         y,
         scale,
         ...(use3D
@@ -1156,40 +1162,109 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           : {}),
       });
 
-      gsap.to(elements, {
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        ...(use3D ? { rotateX: 0, rotateY: 0 } : {}),
-        duration,
-        stagger,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity,willChange',
-        scrollTrigger: {
-          trigger: triggerEl,
-          start,
-          once: true,
-          fastScrollEnd: true,
+      let activeTween: gsap.core.Tween | null = null;
+      let hasTriggered = false;
+      let disposed = false;
+
+      const settleImmediately = () => {
+        hasTriggered = true;
+        activeTween?.kill();
+        activeTween = null;
+        gsap.set(elements, { clearProps: 'transform,opacity,willChange' });
+      };
+
+      const runReveal = () => {
+        if (hasTriggered || disposed) return;
+        if (triggerEl.getBoundingClientRect().bottom < 0) {
+          settleImmediately();
+          return;
+        }
+        hasTriggered = true;
+        activeTween = gsap.to(elements, {
+          opacity: 1,
+          x: 0,
+          y: 0,
+          scale: 1,
+          ...(use3D ? { rotateX: 0, rotateY: 0 } : {}),
+          duration,
+          stagger: effectiveStagger,
+          ease,
+          overwrite: 'auto',
+          clearProps: 'transform,opacity,willChange',
+          onComplete: () => {
+            activeTween = null;
+          },
+        });
+      };
+
+      const st = ScrollTrigger.create({
+        trigger: triggerEl,
+        start,
+        once: true,
+        fastScrollEnd: true,
+        onEnter: runReveal,
+        onLeave: () => {
+          if (!hasTriggered) {
+            settleImmediately();
+          } else if (activeTween && triggerEl.getBoundingClientRect().bottom < -40) {
+            activeTween.progress(1);
+          }
         },
+        onRefresh: (self) => {
+          if (hasTriggered || disposed) return;
+          const rect = triggerEl.getBoundingClientRect();
+          if (rect.bottom < 0) {
+            settleImmediately();
+            self.kill();
+          } else if (self.progress > 0 || rect.top <= window.innerHeight * 0.9) {
+            runReveal();
+            self.kill();
+          }
+        },
+      });
+
+      cleanups.push(() => {
+        disposed = true;
+        st.kill();
+        settleImmediately();
       });
     };
 
-    // Helper: directional 3D section launch directly out of the live traveling 3D artifact
-    const emergeFromArtifact = (
+    // Helper: tracked bespoke 3D entrance with guaranteed fast-scroll/hash-jump/motion-switch settle
+    const createBespokeEntrance = (
       elements: HTMLElement[],
       triggerEl: Element | null,
       options: {
+        secondaryElements?: HTMLElement[];
+        secondaryInitVars?: gsap.TweenVars;
         portalTarget?: HTMLElement | null;
-        stagger?: number;
-        duration?: number;
+        portalMode?: PortalMode;
+        solidifyStagger?: number | null;
         start?: string;
-      } = {}
+        initialVars?: gsap.TweenVars;
+        animate: (
+          els: HTMLElement[],
+          secondaryEls: HTMLElement[],
+          onAllDone: () => void
+        ) => { primary: gsap.core.Animation; secondary?: gsap.core.Animation | null };
+      }
     ): { kill: () => void } => {
       if (!triggerEl || elements.length === 0) return { kill: () => {} };
       if (!isBelowViewport(triggerEl, 0.96)) return { kill: () => {} };
 
-      const { stagger = 0.08, duration = 0.86, start = 'top 89%', portalTarget = null } = options;
-      const effectiveStagger = Math.min(stagger, 0.35 / Math.max(1, elements.length));
+      const {
+        secondaryElements = [],
+        secondaryInitVars,
+        portalTarget = null,
+        portalMode = 'prism',
+        solidifyStagger = 0,
+        start = 'top 89%',
+        initialVars = { opacity: 0.01 },
+        animate,
+      } = options;
+
+      const allElements =
+        secondaryElements.length > 0 ? [...elements, ...secondaryElements] : elements;
 
       if (!enable3DSpatial) {
         gsap.set(elements, { opacity: 0, y: 20, scale: 0.98 });
@@ -1198,7 +1273,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           y: 0,
           scale: 1,
           duration: 0.5,
-          stagger: effectiveStagger,
+          stagger: Math.min(0.08, 0.35 / Math.max(1, elements.length)),
           ease: 'power3.out',
           clearProps: 'transform,opacity,willChange',
           scrollTrigger: {
@@ -1212,17 +1287,21 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           kill: () => {
             fallbackTween.scrollTrigger?.kill();
             fallbackTween.kill();
-            gsap.set(elements, { clearProps: 'transform,opacity,willChange' });
+            gsap.set(allElements, { clearProps: 'transform,opacity,clipPath,willChange' });
           },
         };
       }
 
-      gsap.set(elements, { opacity: 0.01, scale: 0.92 });
+      gsap.set(elements, initialVars);
+      if (secondaryElements.length > 0 && secondaryInitVars) {
+        gsap.set(secondaryElements, secondaryInitVars);
+      }
       elements.forEach((el) => {
         el.dataset.kbEmerging = 'true';
       });
 
-      let activeTween: gsap.core.Tween | null = null;
+      let primaryTween: gsap.core.Animation | null = null;
+      let secondaryTween: gsap.core.Animation | null = null;
       let hasTriggered = false;
       let disposed = false;
 
@@ -1234,85 +1313,38 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
       const settleImmediately = () => {
         hasTriggered = true;
-        activeTween?.kill();
-        activeTween = null;
+        primaryTween?.kill();
+        primaryTween = null;
+        secondaryTween?.kill();
+        secondaryTween = null;
         clearFlags();
         clearSolidifyFlash(elements);
-        gsap.set(elements, { clearProps: 'transform,opacity,clipPath,willChange' });
+        gsap.set(allElements, { clearProps: 'transform,opacity,clipPath,willChange' });
       };
 
-      const runEmergence = () => {
+      const runEntrance = () => {
         if (hasTriggered || disposed) return;
         const triggerRect = triggerEl.getBoundingClientRect();
-        // Anchor/fast jump completely past this section: settle cleanly so nothing stays trapped at opacity 0.01
         if (triggerRect.bottom < 0) {
           settleImmediately();
           return;
         }
         hasTriggered = true;
 
-        const primaryTarget =
-          portalTarget ?? (triggerEl instanceof HTMLElement ? triggerEl : elements[0]);
-        if (primaryTarget) {
-          morphStage?.triggerSectionPortal(primaryTarget);
+        if (portalTarget) {
+          morphStage?.triggerSectionPortal(portalTarget, portalMode);
+        }
+        if (solidifyStagger !== null) {
+          triggerSolidifyFlash(elements, solidifyStagger);
         }
 
-        const isDesktop = window.innerWidth >= 1024;
-        const maxX = isDesktop ? 360 : 96;
-        const maxY = isDesktop ? 150 : 68;
-        const origin = morphStage?.getArtifactOrigin() ?? {
-          x: window.innerWidth * 0.5,
-          y: window.innerHeight * 0.5,
-        };
-
-        const deltas = elements.map((el) => {
-          const rect = el.getBoundingClientRect();
-          const cx = rect.left + rect.width * 0.5;
-          const cy = rect.top + rect.height * 0.5;
-          const dx = Math.max(-maxX, Math.min(maxX, origin.x - cx));
-          const dy = Math.max(-maxY, Math.min(maxY, origin.y - cy));
-          const ry = Math.max(-32, Math.min(32, -dx * 0.095));
-          const rz = Math.max(-4.5, Math.min(4.5, dx * 0.014));
-          return { dx, dy, ry, rz };
+        const result = animate(elements, secondaryElements, () => {
+          primaryTween = null;
+          secondaryTween = null;
+          clearFlags();
         });
-
-        activeTween = gsap.fromTo(
-          elements,
-          {
-            x: (idx: number) => deltas[idx]?.dx ?? 0,
-            y: (idx: number) => deltas[idx]?.dy ?? 44,
-            scale: isDesktop ? 0.42 : 0.64,
-            rotateY: (idx: number) => deltas[idx]?.ry ?? 0,
-            rotateX: isDesktop ? 26 : 18,
-            rotateZ: (idx: number) => deltas[idx]?.rz ?? 0,
-            opacity: 0.06,
-            clipPath: 'inset(24% 20% 24% 20% round 34px)',
-            transformPerspective: 1200,
-            transformOrigin: 'center center',
-          },
-          {
-            x: 0,
-            y: 0,
-            scale: 1,
-            rotateY: 0,
-            rotateX: 0,
-            rotateZ: 0,
-            opacity: 1,
-            clipPath: 'inset(0% 0% 0% 0% round 16px)',
-            duration,
-            stagger: effectiveStagger,
-            ease: 'back.out(1.22)',
-            overwrite: 'auto',
-            clearProps: 'transform,opacity,clipPath,willChange',
-            onStart: () => {
-              triggerSolidifyFlash(elements, effectiveStagger);
-            },
-            onComplete: () => {
-              activeTween = null;
-              clearFlags();
-            },
-          }
-        );
+        primaryTween = result.primary;
+        secondaryTween = result.secondary ?? null;
       };
 
       const st = ScrollTrigger.create({
@@ -1320,13 +1352,19 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         start,
         once: true,
         fastScrollEnd: true,
-        onEnter: runEmergence,
+        onEnter: runEntrance,
         onLeave: () => {
           if (!hasTriggered) {
             settleImmediately();
-          } else if (activeTween && triggerEl.getBoundingClientRect().bottom < -40) {
+          } else if (
+            (primaryTween || secondaryTween) &&
+            triggerEl.getBoundingClientRect().bottom < -40
+          ) {
             clearSolidifyFlash(elements);
-            activeTween.progress(1);
+            primaryTween?.progress(1);
+            secondaryTween?.progress(1);
+            clearFlags();
+            gsap.set(allElements, { clearProps: 'transform,opacity,clipPath,willChange' });
           }
         },
         onRefresh: (self) => {
@@ -1336,7 +1374,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             settleImmediately();
             self.kill();
           } else if (self.progress > 0 || rect.top <= window.innerHeight * 0.9) {
-            runEmergence();
+            runEntrance();
             self.kill();
           }
         },
@@ -1350,6 +1388,92 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
       cleanups.push(kill);
       return { kill };
+    };
+
+    // Helper: directional 3D section launch directly out of the live traveling 3D artifact
+    const emergeFromArtifact = (
+      elements: HTMLElement[],
+      triggerEl: Element | null,
+      options: {
+        portalTarget?: HTMLElement | null;
+        portalMode?: PortalMode;
+        stagger?: number;
+        duration?: number;
+        start?: string;
+      } = {}
+    ): { kill: () => void } => {
+      const {
+        stagger = 0.08,
+        duration = 0.86,
+        start = 'top 89%',
+        portalTarget = null,
+        portalMode = 'prism',
+      } = options;
+      const effectiveStagger = Math.min(stagger, 0.35 / Math.max(1, elements.length));
+      const resolvedPortalTarget =
+        portalTarget ?? (triggerEl instanceof HTMLElement ? triggerEl : elements[0] ?? null);
+
+      return createBespokeEntrance(elements, triggerEl, {
+        portalTarget: resolvedPortalTarget,
+        portalMode,
+        solidifyStagger: effectiveStagger,
+        start,
+        initialVars: { opacity: 0.01, scale: 0.92 },
+        animate: (els, _sec, onDone) => {
+          const isDesktop = window.innerWidth >= 1024;
+          const maxX = isDesktop ? 360 : 96;
+          const maxY = isDesktop ? 150 : 68;
+          const origin = morphStage?.getArtifactOrigin() ?? {
+            x: window.innerWidth * 0.5,
+            y: window.innerHeight * 0.5,
+          };
+
+          const deltas = els.map((el) => {
+            const rect = el.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.5;
+            const dx = Math.max(-maxX, Math.min(maxX, origin.x - cx));
+            const dy = Math.max(-maxY, Math.min(maxY, origin.y - cy));
+            const ry = Math.max(-32, Math.min(32, -dx * 0.095));
+            const rz = Math.max(-4.5, Math.min(4.5, dx * 0.014));
+            return { dx, dy, ry, rz };
+          });
+
+          const primary = gsap.fromTo(
+            els,
+            {
+              x: (idx: number) => deltas[idx]?.dx ?? 0,
+              y: (idx: number) => deltas[idx]?.dy ?? 44,
+              scale: isDesktop ? 0.42 : 0.64,
+              rotateY: (idx: number) => deltas[idx]?.ry ?? 0,
+              rotateX: isDesktop ? 26 : 18,
+              rotateZ: (idx: number) => deltas[idx]?.rz ?? 0,
+              opacity: 0.06,
+              clipPath: 'inset(24% 20% 24% 20% round 34px)',
+              transformPerspective: 1200,
+              transformOrigin: 'center center',
+            },
+            {
+              x: 0,
+              y: 0,
+              scale: 1,
+              rotateY: 0,
+              rotateX: 0,
+              rotateZ: 0,
+              opacity: 1,
+              clipPath: 'inset(0% 0% 0% 0% round 16px)',
+              duration,
+              stagger: effectiveStagger,
+              ease: 'back.out(1.22)',
+              overwrite: 'auto',
+              clearProps: 'transform,opacity,clipPath,willChange',
+              onComplete: onDone,
+            }
+          );
+
+          return { primary };
+        },
+      });
     };
 
     // 3. Hero (01 / checkout): Sequential Console Boot + Role Scramble + Split-Word H1
@@ -1549,7 +1673,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         }
       );
 
-      // Fire a 3D morph-portal burst from the Hero crystal on first enter
+      // Fire a 3D prism morph-portal burst from the Hero crystal on first enter
       if (enable3DSpatial && isBelowViewport(heroPortraitFrame, 0.96)) {
         ScrollTrigger.create({
           trigger: heroPortraitFrame,
@@ -1557,7 +1681,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           once: true,
           onEnter: () => {
             if (heroPortraitFrame.getBoundingClientRect().bottom >= 0) {
-              morphStage?.triggerSectionPortal(heroPortraitFrame);
+              morphStage?.triggerSectionPortal(heroPortraitFrame, 'prism');
               triggerSolidifyFlash([heroPortraitFrame], 0);
             }
           },
@@ -1693,7 +1817,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         },
       });
 
-      // Fire 3D portal projection rays + ring framing the video bezel (0px bleed inside video cutout)
+      // Fire 3D prism portal rays + ring framing the video bezel (0px bleed inside video cutout)
       if (enable3DSpatial && isBelowViewport(videoStage ?? videoCard, 0.96)) {
         ScrollTrigger.create({
           trigger: videoStage ?? videoCard,
@@ -1701,7 +1825,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           once: true,
           onEnter: () => {
             if (videoCard.getBoundingClientRect().bottom >= 0) {
-              morphStage?.triggerSectionPortal(videoCard);
+              morphStage?.triggerSectionPortal(videoCard, 'prism');
             }
           },
         });
@@ -1791,12 +1915,46 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
     }
 
-    // 5b. About Console Window: Emerge Directly Out of 3D Gyroscope + Typewriter Command + Staggered Bio, Passions & Metrics
+    // 5b. About Console Window: Holographic Blueprint Roll-Down + 'scan' Portal Sweep + Typewriter + Bio/Metrics
     const aboutConsole = document.querySelector<HTMLElement>('[data-about-console]');
     if (aboutConsole) {
-      emergeFromArtifact([aboutConsole], aboutConsole, {
+      createBespokeEntrance([aboutConsole], aboutConsole, {
         portalTarget: aboutConsole,
+        portalMode: 'scan',
+        solidifyStagger: 0,
         start: 'top 90%',
+        initialVars: {
+          opacity: 0.08,
+          scaleY: 0.28,
+          clipPath: 'inset(0% 0% 78% 0% round 20px)',
+          transformOrigin: 'top center',
+        },
+        animate: (els, _sec, onDone) => {
+          const isDesktop = window.innerWidth >= 1024;
+          const primary = gsap.fromTo(
+            els,
+            {
+              scaleY: isDesktop ? 0.28 : 0.48,
+              rotateX: isDesktop ? 30 : 18,
+              clipPath: 'inset(0% 0% 78% 0% round 20px)',
+              opacity: 0.14,
+              transformPerspective: 1200,
+              transformOrigin: 'top center',
+            },
+            {
+              scaleY: 1,
+              rotateX: 0,
+              clipPath: 'inset(0% 0% 0% 0% round 16px)',
+              opacity: 1,
+              duration: 0.84,
+              ease: 'expo.out',
+              overwrite: 'auto',
+              clearProps: 'transform,opacity,clipPath,willChange',
+              onComplete: onDone,
+            }
+          );
+          return { primary };
+        },
       });
     }
 
@@ -1905,13 +2063,13 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
     const aboutMetrics = Array.from(document.querySelectorAll<HTMLElement>('[data-about-metric]'));
     revealStagger(aboutMetrics, aboutMetrics[0]?.parentElement ?? null, {
-      y: 28,
-      scale: 0.94,
-      rotateX: 18,
-      perspective: 1000,
+      y: 30,
+      scale: 0.92,
+      rotateX: -34,
+      perspective: 1100,
       transformOrigin: 'center bottom',
       stagger: 0.08,
-      duration: 0.56,
+      duration: 0.62,
       start: 'top 89%',
     });
 
@@ -1999,15 +2157,86 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
     const skillCards = Array.from(document.querySelectorAll<HTMLElement>('#skills article'));
     const skillsGrid = skillCards[0]?.parentElement ?? null;
+    const skillPills = Array.from(document.querySelectorAll<HTMLElement>('#skills article li'));
     if (skillsGrid && skillCards.length > 0) {
-      emergeFromArtifact(skillCards, skillsGrid, {
+      // 4-Way Mitosis Split from Center synced with 'split' 3D portal + tracked pill cascade
+      createBespokeEntrance(skillCards, skillsGrid, {
+        secondaryElements: skillPills,
+        secondaryInitVars: { opacity: 0, y: 8, scale: 0.9 },
         portalTarget: skillsGrid,
-        stagger: 0.085,
+        portalMode: 'split',
+        solidifyStagger: 0.055,
         start: 'top 88%',
+        initialVars: { opacity: 0.04, scale: 0.65 },
+        animate: (els, pills, onDone) => {
+          const isWideGrid = window.innerWidth >= 768;
+          const isDesktop = window.innerWidth >= 1024;
+          const fromX = isDesktop ? 68 : isWideGrid ? 36 : 18;
+          const fromY = isDesktop ? 30 : isWideGrid ? 18 : 22;
+          const fromRotY = isDesktop ? 30 : isWideGrid ? 22 : 12;
+
+          let remaining = pills.length > 0 ? 2 : 1;
+          const handlePartDone = () => {
+            remaining -= 1;
+            if (remaining <= 0) onDone();
+          };
+
+          const primary = gsap.fromTo(
+            els,
+            {
+              x: (idx: number) => (idx % 2 === 0 ? fromX : -fromX),
+              y: (idx: number) => (isWideGrid ? (idx < 2 ? fromY : -fromY) : fromY),
+              rotateY: (idx: number) => (idx % 2 === 0 ? fromRotY : -fromRotY),
+              scale: isWideGrid ? 0.42 : 0.72,
+              opacity: 0.08,
+              transformPerspective: 1200,
+              transformOrigin: 'center center',
+            },
+            {
+              x: 0,
+              y: 0,
+              rotateY: 0,
+              scale: 1,
+              opacity: 1,
+              duration: isWideGrid ? 0.84 : 0.72,
+              stagger: 0.055,
+              ease: 'back.out(1.18)',
+              overwrite: 'auto',
+              clearProps: 'transform,opacity,willChange',
+              onComplete: handlePartDone,
+            }
+          );
+
+          let secondary: gsap.core.Animation | null = null;
+          if (pills.length > 0) {
+            const pillsTl = gsap.timeline({ onComplete: handlePartDone });
+            els.forEach((card, cardIdx) => {
+              const cardPills = Array.from(card.querySelectorAll<HTMLElement>('li'));
+              if (cardPills.length === 0) return;
+              pillsTl.to(
+                cardPills,
+                {
+                  opacity: 1,
+                  y: 0,
+                  scale: 1,
+                  duration: 0.28,
+                  stagger: 0.015,
+                  ease: 'power2.out',
+                  overwrite: 'auto',
+                  clearProps: 'transform,opacity,willChange',
+                },
+                0.14 + cardIdx * 0.055
+              );
+            });
+            secondary = pillsTl;
+          }
+
+          return { primary, secondary };
+        },
       });
     }
 
-    // 7. Experience (04 / unit): Glowing Scroll-Drawn Timeline + Node Ripple + Depth Cards
+    // 7. Experience (04 / unit): Glowing Scroll-Drawn Timeline + 'ripple' Shockwave + 3D Hinged Glass Doors
     const timelineTrack = document.querySelector<HTMLElement>('[data-timeline-track]');
     const timelineLine = document.querySelector<HTMLElement>('[data-timeline-line]');
     if (timelineTrack && timelineLine) {
@@ -2048,9 +2277,40 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
 
       if (card) {
-        emergeFromArtifact([card], item, {
+        createBespokeEntrance([card], item, {
           portalTarget: card,
+          portalMode: 'ripple',
+          solidifyStagger: 0,
           start: 'top 87%',
+          initialVars: {
+            opacity: 0.08,
+            scaleX: 0.84,
+            transformOrigin: 'left center',
+          },
+          animate: (els, _sec, onDone) => {
+            const isDesktop = window.innerWidth >= 1024;
+            const primary = gsap.fromTo(
+              els,
+              {
+                rotateY: isDesktop ? -48 : -24,
+                scaleX: isDesktop ? 0.84 : 0.92,
+                opacity: 0.08,
+                transformPerspective: 1400,
+                transformOrigin: 'left center',
+              },
+              {
+                rotateY: 0,
+                scaleX: 1,
+                opacity: 1,
+                duration: 0.82,
+                ease: 'expo.out',
+                overwrite: 'auto',
+                clearProps: 'transform,opacity,willChange',
+                onComplete: onDone,
+              }
+            );
+            return { primary };
+          },
         });
       }
 
@@ -2073,7 +2333,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
     });
 
-    // 8. Projects (05 / e2e): Smooth Row-by-Row ScrollTrigger.batch + Flagship Unfold + Filter Transition
+    // 8. Projects (05 / e2e): Tesseract Unpack ('prism') + Column-Angled 3D Mosaic Wave + Filter Transition
     const projectsTrack = document.querySelector<HTMLElement>('[data-projects-track]');
     if (projectsTrack) {
       const allProjectCards = Array.from(
@@ -2089,23 +2349,43 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       if (flagshipCard) {
         flagshipEmergence = emergeFromArtifact([flagshipCard], flagshipCard, {
           portalTarget: flagshipCard,
+          portalMode: 'prism',
           start: 'top 89%',
         });
       }
 
       const belowRegular = regularCards.filter((c) => isBelowViewport(c, 0.95));
       if (belowRegular.length > 0) {
-        gsap.set(belowRegular, {
-          opacity: 0,
-          y: 36,
-          scale: 0.94,
-          ...(enable3DSpatial
-            ? {
-                transformPerspective: 1100,
-                rotateX: 14,
-                transformOrigin: 'center bottom',
-              }
-            : {}),
+        const isDesktopMosaic = window.innerWidth >= 1024;
+        const isTabletMosaic = window.innerWidth >= 768 && !isDesktopMosaic;
+
+        belowRegular.forEach((card) => {
+          const gridIdx = regularCards.indexOf(card);
+          const colRotY = isDesktopMosaic
+            ? gridIdx % 3 === 0
+              ? -12
+              : gridIdx % 3 === 2
+                ? 12
+                : 0
+            : isTabletMosaic
+              ? gridIdx % 2 === 0
+                ? -8
+                : 8
+              : 0;
+
+          gsap.set(card, {
+            opacity: 0,
+            y: isDesktopMosaic ? 46 : 30,
+            scale: isDesktopMosaic ? 0.82 : 0.9,
+            ...(enable3DSpatial
+              ? {
+                  transformPerspective: 1200,
+                  rotateX: isDesktopMosaic ? 26 : 16,
+                  rotateY: colRotY,
+                  transformOrigin: 'center bottom',
+                }
+              : {}),
+          });
         });
 
         batchTriggers = ScrollTrigger.batch(belowRegular, {
@@ -2130,13 +2410,20 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
                 opacity: 1,
                 y: 0,
                 scale: 1,
-                ...(enable3DSpatial ? { rotateX: 0 } : {}),
-                duration: 0.56,
+                ...(enable3DSpatial ? { rotateX: 0, rotateY: 0 } : {}),
+                duration: 0.68,
                 stagger: Math.min(0.075, 0.35 / Math.max(1, visibleBatch.length)),
                 ease: 'power3.out',
                 overwrite: 'auto',
                 clearProps: 'transform,opacity,willChange',
               });
+            }
+          },
+          onLeave: (batch) => {
+            const offscreen = batch.filter((el) => el.getBoundingClientRect().bottom < -40);
+            if (offscreen.length > 0) {
+              gsap.killTweensOf(offscreen);
+              gsap.set(offscreen, { clearProps: 'transform,opacity,willChange' });
             }
           },
         });
@@ -2183,32 +2470,102 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
-    // 9. Education (06 / build), Articles, Certificates — emerge directionally out of the 3D artifact
+    // 9. Education (06 / build): 3D Mechanical Flip-Board from bottom hinge
     const educationCards = Array.from(document.querySelectorAll<HTMLElement>('#education article'));
     const educationList = document.querySelector<HTMLElement>('#education ol');
-    emergeFromArtifact(educationCards, educationList, {
-      portalTarget: educationList,
-      stagger: 0.085,
-      start: 'top 88%',
-    });
+    if (educationList && educationCards.length > 0) {
+      createBespokeEntrance(educationCards, educationList, {
+        portalTarget: null,
+        solidifyStagger: 0.12,
+        start: 'top 88%',
+        initialVars: {
+          opacity: 0.04,
+          y: 42,
+          scale: 0.88,
+          transformOrigin: 'center bottom',
+        },
+        animate: (els, _sec, onDone) => {
+          const isDesktop = window.innerWidth >= 1024;
+          const primary = gsap.fromTo(
+            els,
+            {
+              rotateX: isDesktop ? -46 : -26,
+              y: isDesktop ? 42 : 24,
+              scale: 0.88,
+              opacity: 0.06,
+              transformPerspective: 1200,
+              transformOrigin: 'center bottom',
+            },
+            {
+              rotateX: 0,
+              y: 0,
+              scale: 1,
+              opacity: 1,
+              duration: 0.78,
+              stagger: 0.12,
+              ease: 'power3.out',
+              overwrite: 'auto',
+              clearProps: 'transform,opacity,willChange',
+              onComplete: onDone,
+            }
+          );
+          return { primary };
+        },
+      });
+    }
+
+    // 9b. Articles & Certificates: Editorial Diagonal Curtain Unveil + Solidification Sheen
+    const editorialCurtainUnveil = (cards: HTMLElement[], container: Element | null) => {
+      if (!container || cards.length === 0) return;
+      const stagger = Math.min(0.085, 0.34 / Math.max(1, cards.length));
+      createBespokeEntrance(cards, container, {
+        portalTarget: null,
+        solidifyStagger: stagger,
+        start: 'top 88%',
+        initialVars: {
+          opacity: 0.08,
+          clipPath: 'polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)',
+          transformOrigin: 'left center',
+        },
+        animate: (els, _sec, onDone) => {
+          const isDesktop = window.innerWidth >= 1024;
+          const primary = gsap.fromTo(
+            els,
+            {
+              clipPath: 'polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)',
+              rotateY: isDesktop ? 16 : 8,
+              x: isDesktop ? -32 : -14,
+              opacity: 0.12,
+              transformPerspective: 1200,
+              transformOrigin: 'left center',
+            },
+            {
+              clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)',
+              rotateY: 0,
+              x: 0,
+              opacity: 1,
+              duration: 0.75,
+              stagger,
+              ease: 'expo.out',
+              overwrite: 'auto',
+              clearProps: 'transform,opacity,clipPath,willChange',
+              onComplete: onDone,
+            }
+          );
+          return { primary };
+        },
+      });
+    };
 
     const articleCards = Array.from(document.querySelectorAll<HTMLElement>('#articles article'));
     const articlesGrid = articleCards[0]?.parentElement ?? null;
-    emergeFromArtifact(articleCards, articlesGrid, {
-      portalTarget: articlesGrid,
-      stagger: 0.08,
-      start: 'top 88%',
-    });
+    editorialCurtainUnveil(articleCards, articlesGrid);
 
     const certCards = Array.from(document.querySelectorAll<HTMLElement>('#certificates article'));
     const certsGrid = certCards[0]?.parentElement ?? null;
-    emergeFromArtifact(certCards, certsGrid, {
-      portalTarget: certsGrid,
-      stagger: 0.08,
-      start: 'top 88%',
-    });
+    editorialCurtainUnveil(certCards, certsGrid);
 
-    // 10. PortfolioEvolution (v1 -> v2 -> v3) Scrubbed 3D Fan-Out Cascade + Drawing Flow Arrows
+    // 10. PortfolioEvolution (v1 -> v2 -> v3): Scrubbed 3D Time-Tunnel Fan-Out + 'scan' Sweep + Flow Arrows
     const evolutionGrid = document.querySelector<HTMLElement>('[data-evolution-grid]');
     const evolutionCards = Array.from(
       document.querySelectorAll<HTMLElement>('[data-evolution-card]')
@@ -2242,21 +2599,32 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           once: true,
           onEnter: () => {
             if (evolutionGrid.getBoundingClientRect().bottom >= 0) {
-              morphStage?.triggerSectionPortal(evolutionGrid);
+              morphStage?.triggerSectionPortal(evolutionGrid, 'scan');
             }
           },
         });
       }
 
+      const isDesktopEvo = window.innerWidth >= 1024;
       evolutionCards.forEach((card, idx) => {
-        const fanRotateY = idx === 0 ? 14 : idx === 2 ? -14 : 0;
-        const fanRotateX = idx === 1 ? 12 : 6;
+        const fanRotateY = isDesktopEvo
+          ? idx === 0
+            ? 30
+            : idx === 2
+              ? -30
+              : 0
+          : idx === 0
+            ? 12
+            : idx === 2
+              ? -12
+              : 0;
+        const fanRotateX = isDesktopEvo ? (idx === 1 ? 24 : 10) : 14;
         evoTl.fromTo(
           card,
           {
-            y: 34,
-            scale: 0.94,
-            opacity: 0.25,
+            y: isDesktopEvo ? 40 : 28,
+            scale: isDesktopEvo ? 0.9 : 0.94,
+            opacity: 0.22,
             ...(enable3DSpatial
               ? {
                   transformPerspective: 1200,
@@ -2297,32 +2665,37 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
-    // 11. Recommendations (07 / review) — crisp 3D perspective unfurl (preserves carousel & GIF hover)
+    // 11. Recommendations (07 / review): 3D Horizontal Carousel Glide (preserves horizontal scroll & GIF hover)
     const recCards = Array.from(
       document.querySelectorAll<HTMLElement>('#recommendations [data-recommendation-card]')
     );
+    const isDesktopRec = window.innerWidth >= 1024;
     revealStagger(recCards, document.getElementById('recommendations-track'), {
-      y: 24,
-      scale: 0.97,
-      rotateY: 8,
-      perspective: 1100,
+      x: isDesktopRec ? 52 : 24,
+      y: 0,
+      scale: 0.92,
+      rotateY: isDesktopRec ? -14 : -6,
+      perspective: 1200,
       transformOrigin: 'left center',
-      stagger: 0.065,
-      duration: 0.52,
+      stagger: 0.08,
+      duration: 0.58,
     });
 
-    // 12. Contact (08 / deploy): Scrub 3D Deploy Stage Unfold + Completion Pulse Ring
+    // 12. Contact (08 / deploy): Astrolabe Convergence Iris Finale + 'finale' Burst + Emerald Deploy Ring
     if (deployFinale) {
+      const isDesktopDeploy = window.innerWidth >= 1024;
       gsap.fromTo(
         deployFinale,
         {
-          clipPath: 'inset(7% 3.5% 7% 3.5% round 30px)',
-          scale: 0.93,
+          clipPath: isDesktopDeploy
+            ? 'inset(14% 10% 14% 10% round 44px)'
+            : 'inset(9% 6% 9% 6% round 34px)',
+          scale: isDesktopDeploy ? 0.74 : 0.84,
           ...(enable3DSpatial
             ? {
                 transformPerspective: 1200,
-                rotateX: 10,
-                transformOrigin: 'center bottom',
+                rotateX: isDesktopDeploy ? 18 : 12,
+                transformOrigin: 'center center',
               }
             : {}),
         },
@@ -2334,7 +2707,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           scrollTrigger: {
             trigger: deployFinale,
             start: 'top 92%',
-            end: 'top 64%',
+            end: 'top 58%',
             scrub: 0.5,
           },
         }
@@ -2346,7 +2719,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         once: true,
         onEnter: () => {
           if (enable3DSpatial && deployFinale.getBoundingClientRect().bottom >= 0) {
-            morphStage?.triggerSectionPortal(deployFinale);
+            morphStage?.triggerSectionPortal(deployFinale, 'finale');
           }
         },
       });

@@ -138,7 +138,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
           id: 'years',
           target: 5,
           suffix: '+',
-          label: 'lat kodowania',
+          label: 'lat programowania',
           detail: 'budowania aplikacji, narzędzi i automatyzacji',
         },
         {
@@ -156,9 +156,9 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
         },
         {
           id: 'articles',
-          target: 3,
+          target: 4,
           label: 'artykuły techniczne',
-          detail: 'publikacje o bezpieczeństwie VPS, narzędziach self-hosted i chatbotach AI',
+          detail: 'publikacje o bezpieczeństwie VPS, narzędziach self-hosted, chatbotach AI i systemach fallback',
         },
       ],
     },
@@ -227,7 +227,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
           id: 'years',
           target: 5,
           suffix: '+',
-          label: 'years coding',
+          label: 'years programming',
           detail: 'building software, tooling, and test suites',
         },
         {
@@ -245,9 +245,9 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
         },
         {
           id: 'articles',
-          target: 3,
+          target: 4,
           label: 'published articles',
-          detail: 'guides on VPS security, self-hosted tool updates, and business AI chatbots',
+          detail: 'guides on VPS security, self-hosted tool updates, business AI chatbots, and AI fallback systems',
         },
       ],
     },

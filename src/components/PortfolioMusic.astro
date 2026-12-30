@@ -1,0 +1,55 @@
+---
+import MusicControls from './MusicControls.astro';
+import { getUi } from '../i18n/ui';
+import { withBase, type Locale } from '../utils/paths';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const music = getUi(locale).music;
+---
+
+<div data-music-disclosure hidden class="no-print">
+  <button
+    type="button"
+    data-music-panel-toggle
+    aria-label={music.settingsLabel}
+    title={music.settingsLabel}
+    aria-expanded="false"
+    aria-controls="nav-music-panel"
+    class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)]/90 px-2.5 text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+  >
+    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l12-2v13" />
+      <ellipse cx="6" cy="18" rx="3" ry="2" />
+      <ellipse cx="18" cy="16" rx="3" ry="2" />
+    </svg>
+  </button>
+
+  <div
+    id="nav-music-panel"
+    data-music-panel
+    hidden
+    class="absolute end-3 top-full z-50 mt-2 w-72 max-w-[calc(100%_-_1.5rem)] rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 shadow-xl sm:end-5"
+  >
+    <p class="mb-3 text-sm font-semibold text-[var(--text)]">{music.title}</p>
+    <MusicControls locale={locale} volumeId="nav-music-volume" />
+  </div>
+
+  <audio data-portfolio-music data-src={withBase('/media/music/velvet-alignment.mp3')} preload="none" loop></audio>
+</div>
+
+<style>
+  [data-music-disclosure][data-playing='true'] [data-music-panel-toggle] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+</style>
+
+<script>
+  import { initPortfolioMusic } from '../scripts/portfolioMusic';
+
+  initPortfolioMusic();
+</script>

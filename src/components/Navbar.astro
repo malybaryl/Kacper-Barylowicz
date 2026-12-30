@@ -1,5 +1,6 @@
 ---
 import { CV_PATHS } from '../data/profile';
+import PortfolioMusic from './PortfolioMusic.astro';
 import { getUi } from '../i18n/ui';
 import { getLocalePath, withBase, type Locale } from '../utils/paths';
 
@@ -390,6 +391,8 @@ const motionLevels = ['full', 'reduced', 'off'] as const;
             <path d="m9 21 3-6 3 6"></path>
           </svg>
         </button>
+
+        <PortfolioMusic locale={locale} />
 
         <!-- Animated Language Dropdown (PL / EN) -->
         <div class="relative" data-dropdown="lang">

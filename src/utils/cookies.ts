@@ -16,6 +16,7 @@ export const COOKIE_NAMES = {
   lang: 'kb_lang',
   motion: 'kb_motion',
   a11y: 'kb_a11y',
+  musicVolume: 'kb_music_volume',
 } as const;
 
 export const DEFAULT_A11Y: A11yPreferences = {
@@ -137,6 +138,7 @@ export function setConsent(state: 'all' | 'essential'): void {
     deleteCookie(COOKIE_NAMES.lang);
     deleteCookie(COOKIE_NAMES.motion);
     deleteCookie(COOKIE_NAMES.a11y);
+    deleteCookie(COOKIE_NAMES.musicVolume);
   } else {
     const lang = document.documentElement.lang === 'en' ? 'en' : 'pl';
     setCookie(COOKIE_NAMES.theme, readCurrentThemeFromDom());

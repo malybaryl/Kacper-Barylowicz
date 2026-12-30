@@ -390,7 +390,6 @@ const initialQuote = quotes[0];
 
           <figure
             data-quote-body
-            aria-live="polite"
             aria-atomic="true"
             class="my-auto space-y-5 transition-opacity duration-200"
           >
@@ -599,7 +598,7 @@ const initialQuote = quotes[0];
     const counterEl = widget.querySelector<HTMLElement>('[data-quote-counter]');
     const counterPrefix = widget.dataset.counterPrefix ?? '';
 
-    let activeIndex = 0;
+    let activeIndex = Math.floor(Math.random() * quotes.length);
     let swapTimer: number | undefined;
 
     function renderQuote(index: number): void {
@@ -620,9 +619,20 @@ const initialQuote = quotes[0];
       }
     }
 
+    // Randomize the initial quote on load before enabling live-region announcements
+    renderQuote(activeIndex);
+
     function stepQuote(delta: number): void {
       activeIndex = (activeIndex + delta + quotes.length) % quotes.length;
       const motion = readCurrentMotionFromDom();
+
+      // Enable polite announcements only after explicit user interaction
+      const justEnabledLive = Boolean(
+        bodyEl && bodyEl.getAttribute('aria-live') !== 'polite'
+      );
+      if (bodyEl && justEnabledLive) {
+        bodyEl.setAttribute('aria-live', 'polite');
+      }
 
       if (swapTimer !== undefined) {
         window.clearTimeout(swapTimer);
@@ -636,6 +646,13 @@ const initialQuote = quotes[0];
           bodyEl.style.opacity = '1';
           swapTimer = undefined;
         }, 120);
+      } else if (bodyEl && justEnabledLive) {
+        // Yield briefly so ATs register the live region before its first text mutation
+        bodyEl.style.opacity = '1';
+        swapTimer = window.setTimeout(() => {
+          renderQuote(activeIndex);
+          swapTimer = undefined;
+        }, 100);
       } else {
         if (bodyEl) bodyEl.style.opacity = '1';
         renderQuote(activeIndex);

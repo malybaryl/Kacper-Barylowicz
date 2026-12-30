@@ -53,9 +53,11 @@ const sortedTags = Array.from(tagCountsMap.entries())
     return a.tag.localeCompare(b.tag);
   });
 
-const TOP_TAGS_LIMIT = 12;
+const TOP_TAGS_LIMIT = 10;
 const primaryTags = sortedTags.slice(0, TOP_TAGS_LIMIT);
 const extraTags = sortedTags.slice(TOP_TAGS_LIMIT);
+const popularTags = sortedTags.filter((item) => item.count >= 2);
+const moreTags = sortedTags.filter((item) => item.count === 1);
 
 const copy =
   locale === 'pl'
@@ -79,8 +81,18 @@ const copy =
         resetFilters: 'Wyczyść filtry',
         tagsAriaLabel: 'Filtruj projekty według tagów technologii (wymagane wszystkie zaznaczone)',
         tagsHeading: 'Tagi',
-        expandTagsTemplate: 'Wszystkie tagi (+{count})',
-        collapseTags: 'Mniej tagów',
+        allTagsLabel: 'Wszystkie tagi',
+        popoverTitle: 'Wszystkie tagi',
+        popoverSelectedTemplate: 'Wybrano: {count}',
+        closeTagsPopover: 'Zamknij panel tagów',
+        tagsSearchLabel: 'Filtruj tagi',
+        tagsSearchPlaceholder: 'Filtruj tagi...',
+        tagsSearchEmpty: 'Nie znaleziono pasujących tagów.',
+        popularTagsHeading: 'Popularne',
+        moreTagsHeading: 'Pozostałe',
+        clearTags: 'Wyczyść tagi',
+        doneTags: 'Gotowe',
+        removeTagTemplate: 'Usuń filtr tagu: #{tag}',
         createdLabel: 'Utworzono',
         updatedLabel: 'Aktualizacja',
         featuredBadge: 'Wyróżniony',
@@ -109,8 +121,18 @@ const copy =
         resetFilters: 'Clear filters',
         tagsAriaLabel: 'Filter projects by technology tags (matches all selected tags)',
         tagsHeading: 'Tags',
-        expandTagsTemplate: 'All tags (+{count})',
-        collapseTags: 'Show fewer',
+        allTagsLabel: 'All tags',
+        popoverTitle: 'All tags',
+        popoverSelectedTemplate: '{count} selected',
+        closeTagsPopover: 'Close tags popover',
+        tagsSearchLabel: 'Filter tags',
+        tagsSearchPlaceholder: 'Filter tags...',
+        tagsSearchEmpty: 'No matching tags found.',
+        popularTagsHeading: 'Popular',
+        moreTagsHeading: 'More',
+        clearTags: 'Clear tags',
+        doneTags: 'Done',
+        removeTagTemplate: 'Remove tag filter: #{tag}',
         createdLabel: 'Created',
         updatedLabel: 'Updated',
         featuredBadge: 'Featured',
@@ -160,15 +182,17 @@ const copy =
       </p>
     </div>
 
-    <!-- Category Filter Pills -->
-    <div
-      class="mt-8 flex flex-wrap gap-2.5"
-      role="group"
-      aria-label={copy.filterAriaLabel}
-      data-project-filters
-      data-showing-template={copy.showingTemplate}
-      data-total-count={String(allProjects.length)}
-    >
+    <!-- Filter Controls Protected From 3D Overlap -->
+    <div data-text-safe class="relative z-30 mt-8">
+      <!-- Category Filter Pills -->
+      <div
+        class="flex flex-wrap gap-2.5"
+        role="group"
+        aria-label={copy.filterAriaLabel}
+        data-project-filters
+        data-showing-template={copy.showingTemplate}
+        data-total-count={String(allProjects.length)}
+      >
       {
         categories.map((cat) => {
           const isAll = cat === 'all';
@@ -317,80 +341,301 @@ const copy =
       </div>
     </div>
 
-    <!-- Technology / Tag Filter Chips (AND logic) -->
-    <div
-      class="mt-4"
-      role="group"
-      aria-label={copy.tagsAriaLabel}
-      data-project-tag-filters
-    >
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="mr-0.5 font-mono text-xs font-semibold text-[var(--text-muted)]">
-          {copy.tagsHeading}:
-        </span>
-        {
-          primaryTags.map(({ tag, count }) => (
-            <button
-              type="button"
-              data-tag-btn={tag}
-              aria-pressed="false"
-              class="project-tag-chip touch-target inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-            >
-              <span>#{tag}</span>
-              <span
-                class="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]"
-                data-tag-count
-              >
-                {count}
-              </span>
-            </button>
-          ))
-        }
-        {
-          extraTags.length > 0 && (
-            <button
-              type="button"
-              data-tags-expand
-              aria-expanded="false"
-              aria-controls="projects-extra-tags"
-              data-label-expand={copy.expandTagsTemplate.replace('{count}', String(extraTags.length))}
-              data-label-expand-template={copy.expandTagsTemplate}
-              data-label-collapse={copy.collapseTags}
-              class="touch-target inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-[var(--border)] bg-transparent px-3 py-1.5 font-mono text-xs font-semibold text-[var(--accent)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--bg-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-            >
-              {copy.expandTagsTemplate.replace('{count}', String(extraTags.length))}
-            </button>
-          )
-        }
-      </div>
-
-      {
-        extraTags.length > 0 && (
-          <div
-            id="projects-extra-tags"
-            data-extra-tags-panel
-            hidden
-            class="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[var(--border)]/60 pt-2.5"
-          >
-            {extraTags.map(({ tag, count }) => (
+      <!-- Technology / Tag Filter Chips (AND logic) -->
+      <div
+        class="relative mt-4"
+        role="group"
+        aria-label={copy.tagsAriaLabel}
+        data-project-tag-filters
+      >
+        <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <span class="mr-0.5 font-mono text-xs font-semibold text-[var(--text-muted)]">
+            {copy.tagsHeading}:
+          </span>
+          {
+            primaryTags.map(({ tag, count }) => (
               <button
                 type="button"
                 data-tag-btn={tag}
                 aria-pressed="false"
-                class="project-tag-chip touch-target inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                class="project-tag-btn inline-flex min-h-[44px] cursor-pointer items-center bg-transparent p-0 focus:outline-none"
               >
-                <span>#{tag}</span>
-                <span
-                  class="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]"
-                  data-tag-count
-                >
-                  {count}
+                <span class="tag-pill-face inline-flex h-8 items-center gap-1 rounded-full border px-2.5 font-mono text-xs font-medium transition-colors">
+                  <span>#{tag}</span>
+                  <span
+                    class="tag-pill-count rounded-full px-1.5 py-0.5 text-[11px] leading-none"
+                    data-tag-count
+                  >
+                    {count}
+                  </span>
                 </span>
               </button>
-            ))}
-          </div>
-        )
-      }
+            ))
+          }
+          {
+            extraTags.map(({ tag }) => (
+              <button
+                type="button"
+                data-active-extra-tag={tag}
+                aria-label={copy.removeTagTemplate.replace('{tag}', tag)}
+                hidden
+                class="project-tag-btn active-extra-tag-btn inline-flex min-h-[44px] cursor-pointer items-center bg-transparent p-0 focus:outline-none"
+              >
+                <span class="tag-pill-face active-extra-tag-face inline-flex h-8 items-center gap-1 rounded-full border px-2.5 font-mono text-xs font-semibold transition-colors">
+                  <span>#{tag}</span>
+                  <svg
+                    class="h-3 w-3 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </span>
+              </button>
+            ))
+          }
+          {
+            extraTags.length > 0 && (
+              <button
+                type="button"
+                data-tags-expand
+                aria-expanded="false"
+                aria-controls="projects-all-tags-popover"
+                aria-haspopup="dialog"
+                class="tags-trigger-btn inline-flex min-h-[44px] cursor-pointer items-center bg-transparent p-0 focus:outline-none"
+              >
+                <span class="tag-pill-face tags-trigger-face inline-flex h-8 items-center gap-1 rounded-full border px-2.5 font-mono text-xs font-semibold transition-colors">
+                  <span>{copy.allTagsLabel}</span>
+                  <span class="tags-trigger-count rounded-full px-1.5 py-0.5 text-[11px] leading-none">
+                    {sortedTags.length}
+                  </span>
+                  <svg
+                    data-tags-expand-chevron
+                    class="h-3.5 w-3.5 shrink-0 transition-transform duration-200"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </span>
+              </button>
+            )
+          }
+        </div>
+
+        {
+          extraTags.length > 0 && (
+            <div
+              id="projects-all-tags-popover"
+              data-tags-popover
+              data-text-safe
+              role="dialog"
+              aria-modal="false"
+              aria-labelledby="projects-tags-popover-title"
+              data-selected-template={copy.popoverSelectedTemplate}
+              hidden
+              class="tags-popover absolute left-0 top-full z-30 mt-2 w-full max-w-3xl rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 shadow-2xl"
+            >
+              <!-- Popover Header -->
+              <div class="flex items-center justify-between gap-3 border-b border-[var(--border)] pb-2">
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                  <p
+                    id="projects-tags-popover-title"
+                    class="font-mono text-xs font-bold uppercase tracking-wide text-[var(--text)]"
+                  >
+                    {copy.popoverTitle}
+                  </p>
+                  <span
+                    data-tags-popover-selected
+                    hidden
+                    class="rounded-full border border-[var(--accent)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--text)]"
+                  ></span>
+                </div>
+                <button
+                  type="button"
+                  data-tags-popover-close
+                  aria-label={copy.closeTagsPopover}
+                  class="tags-popover-close-btn inline-flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent text-[var(--text-muted)] transition-colors hover:border-[var(--border)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text)]"
+                >
+                  <svg
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Mini Tag Search -->
+              <div class="relative mt-3">
+                <label for="projects-tags-search" class="sr-only">
+                  {copy.tagsSearchLabel}
+                </label>
+                <svg
+                  class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  id="projects-tags-search"
+                  type="search"
+                  data-tags-popover-search
+                  placeholder={copy.tagsSearchPlaceholder}
+                  autocomplete="off"
+                  spellcheck="false"
+                  class="tags-popover-search min-h-[44px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2 pr-3.5 pl-10 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] transition-colors hover:border-[var(--accent)] focus:border-[var(--accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                />
+              </div>
+
+              <!-- Scrollable Grouped Tag List -->
+              <div
+                class="mt-3 max-h-[260px] space-y-4 overflow-y-auto overscroll-contain pr-1"
+                data-tags-popover-list
+              >
+                {popularTags.length > 0 && (
+                  <div data-tags-group="popular">
+                    <p class="mb-1.5 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                      <span>{copy.popularTagsHeading}</span>
+                      <span
+                        data-tags-group-count
+                        class="rounded-full bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] leading-none text-[var(--text-muted)]"
+                      >
+                        {popularTags.length}
+                      </span>
+                    </p>
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      {popularTags.map(({ tag, count }) => (
+                        <button
+                          type="button"
+                          data-tag-btn={tag}
+                          data-tag-search={normalizeSearchText(tag)}
+                          aria-pressed="false"
+                          class="project-tag-btn inline-flex min-h-[44px] cursor-pointer items-center bg-transparent p-0 focus:outline-none"
+                        >
+                          <span class="tag-pill-face inline-flex h-8 items-center gap-1.5 rounded-full border px-3 font-mono text-xs font-medium transition-colors">
+                            <span>#{tag}</span>
+                            <span
+                              class="tag-pill-count rounded-full px-1.5 py-0.5 text-[11px] leading-none"
+                              data-tag-count
+                            >
+                              {count}
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {moreTags.length > 0 && (
+                  <div data-tags-group="more">
+                    <p class="mb-1.5 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                      <span>{copy.moreTagsHeading}</span>
+                      <span
+                        data-tags-group-count
+                        class="rounded-full bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] leading-none text-[var(--text-muted)]"
+                      >
+                        {moreTags.length}
+                      </span>
+                    </p>
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      {moreTags.map(({ tag, count }) => (
+                        <button
+                          type="button"
+                          data-tag-btn={tag}
+                          data-tag-search={normalizeSearchText(tag)}
+                          aria-pressed="false"
+                          class="project-tag-btn inline-flex min-h-[44px] cursor-pointer items-center bg-transparent p-0 focus:outline-none"
+                        >
+                          <span class="tag-pill-face inline-flex h-8 items-center gap-1.5 rounded-full border px-3 font-mono text-xs font-medium transition-colors">
+                            <span>#{tag}</span>
+                            <span
+                              class="tag-pill-count rounded-full px-1.5 py-0.5 text-[11px] leading-none"
+                              data-tag-count
+                            >
+                              {count}
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <p
+                  data-tags-popover-empty
+                  hidden
+                  role="status"
+                  class="py-6 text-center font-mono text-xs text-[var(--text-muted)]"
+                >
+                  {copy.tagsSearchEmpty}
+                </p>
+              </div>
+
+              <!-- Popover Footer -->
+              <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5">
+                <p
+                  data-tags-popover-match-count
+                  class="font-mono text-xs text-[var(--text-muted)]"
+                >
+                  {
+                    copy.showingTemplate
+                      .replace('{count}', String(allProjects.length))
+                      .replace('{total}', String(allProjects.length))
+                  }
+                </p>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-tags-clear
+                    hidden
+                    class="tags-popover-action-btn inline-flex min-h-[44px] cursor-pointer items-center bg-transparent p-0 focus:outline-none"
+                  >
+                    <span class="tags-popover-clear-face inline-flex h-8 items-center rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 font-mono text-xs font-semibold text-[var(--text)] transition-colors">
+                      {copy.clearTags}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-tags-popover-done
+                    class="tags-popover-action-btn inline-flex min-h-[44px] cursor-pointer items-center bg-transparent p-0 focus:outline-none"
+                  >
+                    <span class="tags-popover-done-face inline-flex h-8 items-center rounded-full bg-[var(--accent)] px-4 font-mono text-xs font-semibold text-[var(--accent-contrast)] transition-opacity">
+                      {copy.doneTags}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        }
+      </div>
     </div>
 
     <!-- Smooth Responsive Project Grid (Zero scroll hijacking; featured flagship spotlight on All) -->
@@ -619,11 +864,119 @@ const copy =
 </section>
 
 <style>
-  /* Suppress native search cancel button so only our accessible clear button renders */
+  /* Suppress native search cancel button so only our accessible controls render */
   .projects-search-input::-webkit-search-cancel-button,
-  .projects-search-input::-webkit-search-decoration {
+  .projects-search-input::-webkit-search-decoration,
+  .tags-popover-search::-webkit-search-cancel-button,
+  .tags-popover-search::-webkit-search-decoration {
     -webkit-appearance: none;
     appearance: none;
+  }
+
+  /* Sleek rounded-full pill buttons with 44px touch targets & keyboard-only focus rings */
+  .project-tag-btn:focus,
+  .project-tag-btn:focus-visible,
+  .tags-trigger-btn:focus,
+  .tags-trigger-btn:focus-visible,
+  .tags-popover-action-btn:focus,
+  .tags-popover-action-btn:focus-visible,
+  .tags-popover-close-btn:focus,
+  .tags-popover-close-btn:focus-visible {
+    outline: none;
+  }
+
+  .tag-pill-face {
+    border-color: var(--border);
+    background-color: var(--bg-elevated);
+    color: var(--text);
+  }
+
+  .tag-pill-count {
+    background-color: var(--bg-subtle);
+    color: var(--text-muted);
+  }
+
+  .project-tag-btn:hover .tag-pill-face {
+    border-color: var(--accent);
+    background-color: var(--bg-elevated);
+    color: var(--accent);
+  }
+
+  .project-tag-btn[aria-pressed='true'] .tag-pill-face,
+  .active-extra-tag-face {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    font-weight: 600;
+  }
+
+  .project-tag-btn[aria-pressed='true']:hover .tag-pill-face,
+  .active-extra-tag-btn:hover .active-extra-tag-face {
+    border-color: var(--accent-hover);
+    background-color: var(--accent-hover);
+    color: var(--accent-contrast);
+  }
+
+  .project-tag-btn[aria-pressed='true'] .tag-pill-count {
+    background-color: transparent;
+    border: 1px solid color-mix(in srgb, var(--accent-contrast) 30%, transparent);
+    color: var(--accent-contrast);
+  }
+
+  .tags-trigger-face {
+    border-color: var(--border);
+    background-color: var(--bg-subtle);
+    color: var(--text);
+  }
+
+  .tags-trigger-count {
+    background-color: var(--bg-elevated);
+    color: var(--text-muted);
+  }
+
+  .tags-trigger-btn:hover .tags-trigger-face,
+  .tags-trigger-btn[aria-expanded='true'] .tags-trigger-face {
+    border-color: var(--accent);
+    background-color: var(--bg-elevated);
+    color: var(--accent);
+  }
+
+  .tags-trigger-btn:hover .tags-trigger-count,
+  .tags-trigger-btn[aria-expanded='true'] .tags-trigger-count {
+    background-color: var(--bg-subtle);
+    color: var(--text-muted);
+  }
+
+  .tags-popover-action-btn:hover .tags-popover-clear-face {
+    border-color: var(--accent);
+    background-color: var(--bg-elevated);
+    color: var(--accent);
+  }
+
+  .tags-popover-action-btn:hover .tags-popover-done-face {
+    opacity: 0.9;
+  }
+
+  .project-tag-btn:focus-visible .tag-pill-face,
+  .tags-trigger-btn:focus-visible .tag-pill-face,
+  .tags-popover-action-btn:focus-visible .tags-popover-clear-face,
+  .tags-popover-action-btn:focus-visible .tags-popover-done-face {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .tags-popover-close-btn:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Floating popover elevation across dark and light themes */
+  .tags-popover {
+    box-shadow: 0 24px 48px -12px rgba(2, 6, 23, 0.65);
+  }
+
+  :global(html[data-theme="light"]) .tags-popover {
+    box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.2);
   }
 
   /* Highlighted card tags matching active tag filters (high contrast in dark & light themes) */
@@ -743,7 +1096,15 @@ const copy =
     const emptyResetBtn = document.querySelector<HTMLButtonElement>('[data-projects-empty-reset]');
     const tagFiltersContainer = document.querySelector<HTMLElement>('[data-project-tag-filters]');
     const expandTagsBtn = document.querySelector<HTMLButtonElement>('[data-tags-expand]');
-    const extraTagsPanel = document.querySelector<HTMLElement>('[data-extra-tags-panel]');
+    const expandTagsChevron = document.querySelector<SVGElement>('[data-tags-expand-chevron]');
+    const tagsPopover = document.querySelector<HTMLElement>('[data-tags-popover]');
+    const tagsPopoverCloseBtn = document.querySelector<HTMLButtonElement>('[data-tags-popover-close]');
+    const tagsPopoverDoneBtn = document.querySelector<HTMLButtonElement>('[data-tags-popover-done]');
+    const tagsPopoverSearchInput = document.querySelector<HTMLInputElement>('[data-tags-popover-search]');
+    const tagsPopoverSelectedEl = document.querySelector<HTMLElement>('[data-tags-popover-selected]');
+    const tagsPopoverMatchCountEl = document.querySelector<HTMLElement>('[data-tags-popover-match-count]');
+    const tagsPopoverEmptyEl = document.querySelector<HTMLElement>('[data-tags-popover-empty]');
+    const tagsClearBtn = document.querySelector<HTMLButtonElement>('[data-tags-clear]');
 
     const normalizeSearch = (value: string): string =>
       value
@@ -761,18 +1122,31 @@ const copy =
       const tagButtons = tagFiltersContainer
         ? Array.from(tagFiltersContainer.querySelectorAll<HTMLButtonElement>('[data-tag-btn]'))
         : [];
-      const extraTagButtons = extraTagsPanel
-        ? Array.from(extraTagsPanel.querySelectorAll<HTMLButtonElement>('[data-tag-btn]'))
+      const activeExtraTagButtons = tagFiltersContainer
+        ? Array.from(
+            tagFiltersContainer.querySelectorAll<HTMLButtonElement>('[data-active-extra-tag]')
+          )
+        : [];
+      const popoverTagGroups = tagsPopover
+        ? Array.from(tagsPopover.querySelectorAll<HTMLElement>('[data-tags-group]')).map(
+            (groupEl) => ({
+              el: groupEl,
+              countEl: groupEl.querySelector<HTMLElement>('[data-tags-group-count]'),
+              buttons: Array.from(groupEl.querySelectorAll<HTMLButtonElement>('[data-tag-btn]')),
+            })
+          )
         : [];
       const cards = Array.from(track.querySelectorAll<HTMLElement>('[data-project-card]'));
       const showingTemplate = filterContainer.dataset.showingTemplate ?? '{count} / {total}';
       const totalCount = filterContainer.dataset.totalCount ?? String(cards.length);
+      const selectedTemplate = tagsPopover?.dataset.selectedTemplate ?? '{count}';
 
       let selectedCategory = 'all';
       let selectedSort = 'featured';
       let rawQuery = '';
       let lastAppliedSort = 'featured';
-      let isTagsExpanded = false;
+      let isPopoverOpen = false;
+      let lastVisibleCount = cards.length;
       let searchDebounceId: number | undefined;
       const selectedTags = new Set<string>();
 
@@ -782,12 +1156,6 @@ const copy =
         'text-[var(--accent-contrast)]',
       ];
       const inactiveCategoryClasses = [
-        'border-[var(--border)]',
-        'bg-[var(--bg-elevated)]',
-        'text-[var(--text)]',
-        'hover:border-[var(--accent)]',
-      ];
-      const inactiveTagClasses = [
         'border-[var(--border)]',
         'bg-[var(--bg-elevated)]',
         'text-[var(--text)]',
@@ -817,32 +1185,92 @@ const copy =
         cardOrderMap.set(card, Number.isNaN(order) ? 0 : order);
       });
 
-      const syncExtraTagsPanel = () => {
-        if (!expandTagsBtn || !extraTagsPanel) return;
-        const labelExpand = expandTagsBtn.dataset.labelExpand ?? expandTagsBtn.textContent ?? '';
-        const labelExpandTemplate = expandTagsBtn.dataset.labelExpandTemplate ?? labelExpand;
-        const labelCollapse = expandTagsBtn.dataset.labelCollapse ?? labelExpand;
+      const filterPopoverTags = () => {
+        if (!tagsPopover) return;
+        const normalizedTagQuery = normalizeSearch(tagsPopoverSearchInput?.value ?? '');
+        let totalVisible = 0;
 
-        let selectedExtraCount = 0;
-        let focusMoved = false;
-        extraTagButtons.forEach((btn) => {
-          const tag = (btn.dataset.tagBtn ?? '').toLowerCase();
-          const isSelected = selectedTags.has(tag);
-          if (isSelected) selectedExtraCount += 1;
-          const shouldHide = !isTagsExpanded && !isSelected;
-          if (shouldHide && document.activeElement === btn && !focusMoved) {
-            expandTagsBtn.focus();
-            focusMoved = true;
+        popoverTagGroups.forEach(({ el, countEl, buttons }) => {
+          let visibleInGroup = 0;
+          buttons.forEach((btn) => {
+            const haystack = btn.dataset.tagSearch ?? (btn.dataset.tagBtn ?? '').toLowerCase();
+            const matches = normalizedTagQuery === '' || haystack.includes(normalizedTagQuery);
+            btn.hidden = !matches;
+            if (matches) visibleInGroup += 1;
+          });
+          el.hidden = visibleInGroup === 0;
+          if (countEl) {
+            countEl.textContent = String(visibleInGroup);
           }
-          btn.hidden = shouldHide;
+          totalVisible += visibleInGroup;
         });
 
-        extraTagsPanel.hidden = !isTagsExpanded && selectedExtraCount === 0;
-        expandTagsBtn.setAttribute('aria-expanded', isTagsExpanded ? 'true' : 'false');
-        const hiddenCount = extraTagButtons.length - selectedExtraCount;
-        expandTagsBtn.textContent = isTagsExpanded
-          ? labelCollapse
-          : labelExpandTemplate.replace('{count}', String(hiddenCount));
+        if (tagsPopoverEmptyEl) {
+          tagsPopoverEmptyEl.hidden = totalVisible > 0;
+        }
+      };
+
+      const syncTagsUI = () => {
+        tagButtons.forEach((btn) => {
+          const tag = (btn.dataset.tagBtn ?? '').toLowerCase();
+          const isSelected = selectedTags.has(tag);
+          btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        });
+
+        activeExtraTagButtons.forEach((btn) => {
+          const tag = (btn.dataset.activeExtraTag ?? '').toLowerCase();
+          btn.hidden = !selectedTags.has(tag);
+        });
+
+        if (tagsPopoverSelectedEl) {
+          if (selectedTags.size > 0) {
+            tagsPopoverSelectedEl.textContent = selectedTemplate.replace(
+              '{count}',
+              String(selectedTags.size)
+            );
+            tagsPopoverSelectedEl.hidden = false;
+          } else {
+            tagsPopoverSelectedEl.hidden = true;
+          }
+        }
+
+        if (tagsClearBtn) {
+          tagsClearBtn.hidden = selectedTags.size === 0;
+        }
+
+        if (tagsPopoverMatchCountEl) {
+          tagsPopoverMatchCountEl.textContent = showingTemplate
+            .replace('{count}', String(lastVisibleCount))
+            .replace('{total}', totalCount);
+        }
+      };
+
+      const openPopover = (options: { focusSearch?: boolean } = {}) => {
+        if (!tagsPopover || !expandTagsBtn || isPopoverOpen) return;
+        isPopoverOpen = true;
+        tagsPopover.hidden = false;
+        expandTagsBtn.setAttribute('aria-expanded', 'true');
+        expandTagsChevron?.classList.add('rotate-180');
+        filterPopoverTags();
+        syncTagsUI();
+        if (options.focusSearch) {
+          tagsPopoverSearchInput?.focus({ preventScroll: true });
+        }
+      };
+
+      const closePopover = (options: { restoreFocus?: boolean } = {}) => {
+        if (!tagsPopover || !expandTagsBtn || !isPopoverOpen) return;
+        isPopoverOpen = false;
+        tagsPopover.hidden = true;
+        expandTagsBtn.setAttribute('aria-expanded', 'false');
+        expandTagsChevron?.classList.remove('rotate-180');
+        if (tagsPopoverSearchInput && tagsPopoverSearchInput.value !== '') {
+          tagsPopoverSearchInput.value = '';
+        }
+        filterPopoverTags();
+        if (options.restoreFocus) {
+          expandTagsBtn.focus({ preventScroll: true });
+        }
       };
 
       const sortCards = (mode: string) => {
@@ -976,30 +1404,8 @@ const copy =
           }
         });
 
-        tagButtons.forEach((btn) => {
-          const tag = (btn.dataset.tagBtn ?? '').toLowerCase();
-          const isSelected = selectedTags.has(tag);
-          btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-          const countBadge = btn.querySelector<HTMLElement>('[data-tag-count]');
-
-          if (isSelected) {
-            btn.classList.remove(...inactiveTagClasses);
-            btn.classList.add(...activeClasses);
-            if (countBadge) {
-              countBadge.classList.remove('bg-[var(--bg-subtle)]', 'text-[var(--text-muted)]');
-              countBadge.classList.add('border', 'border-current/25', 'text-[var(--accent-contrast)]');
-            }
-          } else {
-            btn.classList.remove(...activeClasses);
-            btn.classList.add(...inactiveTagClasses);
-            if (countBadge) {
-              countBadge.classList.remove('border', 'border-current/25', 'text-[var(--accent-contrast)]');
-              countBadge.classList.add('bg-[var(--bg-subtle)]', 'text-[var(--text-muted)]');
-            }
-          }
-        });
-
-        syncExtraTagsPanel();
+        lastVisibleCount = visibleCount;
+        syncTagsUI();
 
         if (searchClearBtn) {
           searchClearBtn.hidden = rawQuery.length === 0;
@@ -1060,10 +1466,69 @@ const copy =
         });
       });
 
-      if (expandTagsBtn && extraTagsPanel) {
-        expandTagsBtn.addEventListener('click', () => {
-          isTagsExpanded = !isTagsExpanded;
-          syncExtraTagsPanel();
+      activeExtraTagButtons.forEach((btn) => {
+        btn.addEventListener('click', (event) => {
+          const tag = (btn.dataset.activeExtraTag ?? '').toLowerCase();
+          if (!tag) return;
+          selectedTags.delete(tag);
+          applyFilters({ dispatchImmediate: true });
+          if (event.detail === 0 && expandTagsBtn) {
+            expandTagsBtn.focus({ preventScroll: true });
+          }
+        });
+      });
+
+      if (expandTagsBtn && tagsPopover) {
+        expandTagsBtn.addEventListener('click', (event) => {
+          const viaKeyboard = event.detail === 0;
+          if (isPopoverOpen) {
+            closePopover({ restoreFocus: viaKeyboard });
+          } else {
+            openPopover({ focusSearch: viaKeyboard });
+          }
+        });
+
+        tagsPopoverCloseBtn?.addEventListener('click', (event) => {
+          closePopover({ restoreFocus: event.detail === 0 });
+        });
+
+        tagsPopoverDoneBtn?.addEventListener('click', (event) => {
+          closePopover({ restoreFocus: event.detail === 0 });
+        });
+
+        tagsClearBtn?.addEventListener('click', (event) => {
+          selectedTags.clear();
+          applyFilters({ dispatchImmediate: true });
+          if (event.detail === 0) {
+            tagsPopoverSearchInput?.focus({ preventScroll: true });
+          }
+        });
+
+        tagsPopoverSearchInput?.addEventListener('input', () => {
+          filterPopoverTags();
+        });
+
+        tagsPopover.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            closePopover({ restoreFocus: true });
+          }
+        });
+
+        document.addEventListener('click', (event) => {
+          if (!isPopoverOpen || !tagFiltersContainer) return;
+          const target = event.target as Node | null;
+          if (target && !tagFiltersContainer.contains(target)) {
+            closePopover({ restoreFocus: false });
+          }
+        });
+
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && isPopoverOpen) {
+            event.preventDefault();
+            closePopover({ restoreFocus: true });
+          }
         });
       }
 

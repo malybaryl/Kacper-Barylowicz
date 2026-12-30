@@ -31,7 +31,7 @@ interface ThemeColors {
   frontPrimaryEdge: string;
   secondaryEdge: string;
   vertexDot: string;
-  pulseRgb: [number, number, number];
+  pulseColor: string;
 }
 
 const DARK_COLORS: ThemeColors = {
@@ -39,7 +39,7 @@ const DARK_COLORS: ThemeColors = {
   frontPrimaryEdge: 'rgba(16, 185, 129, 0.84)',
   secondaryEdge: 'rgba(34, 211, 238, 0.56)',
   vertexDot: 'rgba(52, 211, 153, 0.9)',
-  pulseRgb: [52, 211, 153],
+  pulseColor: '#34D399',
 };
 
 const LIGHT_COLORS: ThemeColors = {
@@ -47,7 +47,7 @@ const LIGHT_COLORS: ThemeColors = {
   frontPrimaryEdge: 'rgba(37, 99, 235, 0.8)',
   secondaryEdge: 'rgba(99, 102, 241, 0.54)',
   vertexDot: 'rgba(37, 99, 235, 0.86)',
-  pulseRgb: [5, 150, 105],
+  pulseColor: '#059669',
 };
 
 const U_COUNT = 10;
@@ -551,15 +551,16 @@ export function initMorphStage3D(canvas: HTMLCanvasElement): MorphStageControlle
 
     // Optional Draw Call 5: One-shot completion pulse ring when reaching 8/8 passed
     if (pulsePhase > 0) {
-      const [cr, cg, cb] = colors.pulseRgb;
       const ease = 1 - Math.pow(1 - pulsePhase, 3);
       const ringRadius = baseRadius * (0.45 + ease * 1.25);
       const ringAlpha = (1 - pulsePhase) * 0.55;
-      ctx!.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, ${ringAlpha.toFixed(3)})`;
+      ctx!.globalAlpha = ringAlpha;
+      ctx!.strokeStyle = colors.pulseColor;
       ctx!.lineWidth = 2.2 * (1 - pulsePhase * 0.5);
       ctx!.beginPath();
       ctx!.arc(centerX, centerY, ringRadius, 0, TAU);
       ctx!.stroke();
+      ctx!.globalAlpha = 1;
     }
   }
 

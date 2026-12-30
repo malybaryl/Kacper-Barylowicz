@@ -33,7 +33,7 @@
         "Dwa motywy: Ciemny (#0F172A / #10B981) oraz Jasny (#F8FAFC / #2563EB)",
         "Panel dostępności WCAG 2.2 AA: skala tekstu, wysoki kontrast, tryb dysleksji, podkreślanie linków i 3-poziomowa kontrola animacji",
         "Typowane Astro 5 Content Collections generujące podstrony projektów PL/EN z galerią lightbox i podobnymi projektami",
-        "Zero trackerów reklamowych, klikalne fasady YouTube oraz automatyczne wdrożenia na GitHub Pages"
+        "Zero trackerów reklamowych, leniwie ładowany odtwarzacz YouTube (youtube-nocookie.com) oraz automatyczne wdrożenia na GitHub Pages"
       ],
       "tech": [
         "Astro 5",
@@ -60,7 +60,7 @@
         "Dual theme setup: Dark (#0F172A / #10B981) and Light (#F8FAFC / #2563EB)",
         "WCAG 2.2 AA accessibility panel: font scaling, high contrast, dyslexia mode, forced link underlines, and 3-tier motion control",
         "Typed Astro 5 Content Collections powering bilingual project detail pages with lightbox gallery and similar projects",
-        "Zero ad trackers, click-to-load YouTube facades, and automated GitHub Pages deployment"
+        "Zero ad trackers, lazily loaded YouTube player (youtube-nocookie.com), and automated GitHub Pages deployment"
       ],
       "tech": [
         "Astro 5",

@@ -10,6 +10,10 @@ export interface EvolutionVersion {
   summary: string;
   image?: string;
   imageAlt?: string;
+  imageDark?: string;
+  imageDarkAlt?: string;
+  imageLight?: string;
+  imageLightAlt?: string;
   isCurrent?: boolean;
   branchName: string;
   branchHref: string;
@@ -23,10 +27,6 @@ export interface EvolutionContent {
   branchLabel: string;
   openExternalSrOnly: string;
   caseStudyCta: string;
-  v3PreviewLabel: string;
-  v3DarkLabel: string;
-  v3LightLabel: string;
-  v3Caption: string;
   versions: EvolutionVersion[];
 }
 
@@ -42,10 +42,6 @@ export const EVOLUTION_DATA: Record<Locale, EvolutionContent> = {
     branchLabel: 'Gałąź',
     openExternalSrOnly: '(otwiera się w nowej karcie)',
     caseStudyCta: 'Zobacz pełny opis projektu Portfolio v3.0',
-    v3PreviewLabel: 'Podgląd dwóch motywów Portfolio v3.0: Ciemny oraz Jasny',
-    v3DarkLabel: 'Ciemny',
-    v3LightLabel: 'Jasny',
-    v3Caption: 'Dwa motywy · PL/EN · WCAG 2.2 AA',
     versions: [
       {
         id: 'v1',
@@ -84,6 +80,12 @@ export const EVOLUTION_DATA: Record<Locale, EvolutionContent> = {
         stack: ['Astro 5', 'TypeScript', 'Tailwind v4', 'GSAP / Lenis'],
         summary:
           'Trzecia wersja powstała z połączenia kilku lat samodzielnego pisania kodu z narzędziami AI. Pełna dostępność WCAG 2.2 AA, dwa motywy, trasy PL/EN i podstrony projektów.',
+        imageDark: '/img/projects/portfolio-evolution/portfolio-v3-dark.webp',
+        imageDarkAlt:
+          'Zrzut ekranu Portfolio v3.0 (2026) w motywie ciemnym zbudowanego w Astro 5, TypeScript i Tailwind CSS v4',
+        imageLight: '/img/projects/portfolio-evolution/portfolio-v3-light.webp',
+        imageLightAlt:
+          'Zrzut ekranu Portfolio v3.0 (2026) w motywie jasnym zbudowanego w Astro 5, TypeScript i Tailwind CSS v4',
         branchName: 'master',
         branchHref: `${REPO_TREE_BASE}/master`,
       },
@@ -98,10 +100,6 @@ export const EVOLUTION_DATA: Record<Locale, EvolutionContent> = {
     branchLabel: 'Branch',
     openExternalSrOnly: '(opens in a new tab)',
     caseStudyCta: 'Read the full Portfolio v3.0 case study',
-    v3PreviewLabel: 'Preview of Portfolio v3.0 dual themes: Dark and Light',
-    v3DarkLabel: 'Dark',
-    v3LightLabel: 'Light',
-    v3Caption: 'Dual theme · PL/EN · WCAG 2.2 AA',
     versions: [
       {
         id: 'v1',
@@ -140,6 +138,12 @@ export const EVOLUTION_DATA: Record<Locale, EvolutionContent> = {
         stack: ['Astro 5', 'TypeScript', 'Tailwind v4', 'GSAP / Lenis'],
         summary:
           'Third version built by combining years of hands-on coding experience with AI tools. Ships WCAG 2.2 AA accessibility, dual themes, PL/EN routes, and project case studies.',
+        imageDark: '/img/projects/portfolio-evolution/portfolio-v3-dark.webp',
+        imageDarkAlt:
+          'Screenshot of Portfolio v3.0 (2026) in Dark theme built with Astro 5, TypeScript, and Tailwind CSS v4',
+        imageLight: '/img/projects/portfolio-evolution/portfolio-v3-light.webp',
+        imageLightAlt:
+          'Screenshot of Portfolio v3.0 (2026) in Light theme built with Astro 5, TypeScript, and Tailwind CSS v4',
         branchName: 'master',
         branchHref: `${REPO_TREE_BASE}/master`,
       },

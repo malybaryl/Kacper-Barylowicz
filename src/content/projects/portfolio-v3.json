@@ -24,13 +24,13 @@
   },
   "description": {
     "pl": {
-      "overview": "Ten projekt pokazuje, jak zmieniało się moje podejście do budowania stron. Wersję v1 (2024, czysty HTML/CSS/JS) i v2 (2025, obiektowy JavaScript, Bootstrap 5, JSON i18n) napisałem w całości ręcznie, bez pomocy AI. Wersja v3.0 (2026) to kolejny krok: łączę narzędzia AI z solidnymi podstawami, architekturą i nawykami QA zdobytymi przez lata samodzielnego pisania kodu.",
+      "overview": "Ten projekt pokazuje, jak zmieniało się moje podejście do budowania stron. Wersję v1 (2024–2025, czysty HTML/CSS/JS) i v2 (2025, obiektowy JavaScript, Bootstrap 5, JSON i18n) napisałem w całości ręcznie, bez pomocy AI. Wersja v3.0 (2026) to kolejny krok: łączę narzędzia AI z solidnymi podstawami, architekturą i nawykami QA zdobytymi przez lata samodzielnego pisania kodu.",
       "challenge": "Przebudowanie prostej wizytówki statycznej w czytelne portfolio dla rekruterów technicznych i klientów: z pełną dostępnością WCAG 2.2 AA, dwiema wersjami językowymi PL/EN, szybkim ładowaniem oraz osobnymi podstronami dla każdego projektu.",
-      "solution": "Stronę przepisano na Astro 5 z typowanymi Content Collections, ścisłym TypeScriptem, Tailwind CSS v4 i dwoma motywami (Dark SDET oraz Light Enterprise). Doszedł panel dostępności (rozmiar tekstu, wysoki kontrast, tryb dysleksji, 3 poziomy animacji), lekkie cookies funkcjonalne bez trackerów oraz testy w Playwright, axe-core i Lighthouse.",
+      "solution": "Stronę przepisano na Astro 5 z typowanymi Content Collections, ścisłym TypeScriptem, Tailwind CSS v4 i dwoma motywami (Ciemny oraz Jasny). Doszedł panel dostępności (rozmiar tekstu, wysoki kontrast, tryb dysleksji, 3 poziomy animacji), lekkie cookies funkcjonalne bez trackerów oraz testy w Playwright, axe-core i Lighthouse.",
       "architecture": "Statyczny build Astro 5 generuje osobne trasy PL (/) i EN (/en/) z obsługą base path pod GitHub Pages, tagami canonical/hreflang/JSON-LD i modułowymi plikami danych. Animacje (GSAP + Lenis) ładują się progresywnie i respektują prefers-reduced-motion oraz ustawienia użytkownika.",
       "highlights": [
         "Przejrzysta historia rozwoju: v1 (vanilla) i v2 (Bootstrap) pisane ręcznie bez AI → v3 łączące własny warsztat z narzędziami AI",
-        "Dwa motywy: Dark SDET (#0F172A / #10B981) oraz Light Enterprise (#F8FAFC / #2563EB)",
+        "Dwa motywy: Ciemny (#0F172A / #10B981) oraz Jasny (#F8FAFC / #2563EB)",
         "Panel dostępności WCAG 2.2 AA: skala tekstu, wysoki kontrast, tryb dysleksji, podkreślanie linków i 3-poziomowa kontrola animacji",
         "Typowane Astro 5 Content Collections generujące podstrony projektów PL/EN z galerią lightbox i podobnymi projektami",
         "Zero trackerów reklamowych, klikalne fasady YouTube oraz automatyczne wdrożenia na GitHub Pages"
@@ -51,13 +51,13 @@
       ]
     },
     "en": {
-      "overview": "This project documents how my portfolio evolved over time. Versions v1 (2024, vanilla HTML/CSS/JS) and v2 (2025, OOP JavaScript, Bootstrap 5, JSON i18n) were written completely by hand without AI. Version v3.0 (2026) is a deliberate next step: as AI changes software engineering, I combine AI tools with the coding fundamentals, architecture instincts, and QA habits built over years of writing code myself.",
+      "overview": "This project documents how my portfolio evolved over time. Versions v1 (2024–2025, vanilla HTML/CSS/JS) and v2 (2025, OOP JavaScript, Bootstrap 5, JSON i18n) were written completely by hand without AI. Version v3.0 (2026) is a deliberate next step: as AI changes software engineering, I combine AI tools with the coding fundamentals, architecture instincts, and QA habits built over years of writing code myself.",
       "challenge": "Turning a simple static personal site into a clear, reliable portfolio for technical hiring managers and clients, with strict WCAG 2.2 AA accessibility, full PL/EN localization, fast loading, and dedicated pages for each project.",
-      "solution": "Rebuilt the site on Astro 5 with typed Content Collections, strict TypeScript, Tailwind CSS v4, and two themes (Dark SDET and Light Enterprise). Added an accessibility panel (text scaling, high contrast, dyslexia mode, 3-level motion controls), tracker-free functional cookies, and automated QA checks.",
+      "solution": "Rebuilt the site on Astro 5 with typed Content Collections, strict TypeScript, Tailwind CSS v4, and two themes (Dark and Light). Added an accessibility panel (text scaling, high contrast, dyslexia mode, 3-level motion controls), tracker-free functional cookies, and automated QA checks.",
       "architecture": "Static Astro 5 build generating separate PL (/) and EN (/en/) routes with configurable base path for GitHub Pages, complete canonical/hreflang/JSON-LD metadata, and modular data files. GSAP and Lenis enhancements load progressively and strictly respect prefers-reduced-motion and user settings.",
       "highlights": [
         "Honest evolution story: hand-coded v1 (vanilla) & v2 (Bootstrap) without AI → v3 pairing years of coding experience with AI tools",
-        "Dual theme setup: Dark SDET (#0F172A / #10B981) and Light Enterprise (#F8FAFC / #2563EB)",
+        "Dual theme setup: Dark (#0F172A / #10B981) and Light (#F8FAFC / #2563EB)",
         "WCAG 2.2 AA accessibility panel: font scaling, high contrast, dyslexia mode, forced link underlines, and 3-tier motion control",
         "Typed Astro 5 Content Collections powering bilingual project detail pages with lightbox gallery and similar projects",
         "Zero ad trackers, click-to-load YouTube facades, and automated GitHub Pages deployment"
@@ -79,6 +79,20 @@
     }
   },
   "images": [
+    {
+      "src": "/img/projects/portfolio-evolution/portfolio-v3-dark.webp",
+      "alt": {
+        "pl": "Portfolio v3.0 (2026) w motywie ciemnym zbudowane w Astro 5, TypeScript i Tailwind CSS v4",
+        "en": "Portfolio v3.0 (2026) in Dark theme built with Astro 5, TypeScript, and Tailwind CSS v4"
+      }
+    },
+    {
+      "src": "/img/projects/portfolio-evolution/portfolio-v3-light.webp",
+      "alt": {
+        "pl": "Portfolio v3.0 (2026) w motywie jasnym zbudowane w Astro 5, TypeScript i Tailwind CSS v4",
+        "en": "Portfolio v3.0 (2026) in Light theme built with Astro 5, TypeScript, and Tailwind CSS v4"
+      }
+    },
     {
       "src": "/img/projects/portfolio-evolution/portfolio-v1.webp",
       "alt": {

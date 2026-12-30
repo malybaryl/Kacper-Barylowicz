@@ -2,6 +2,11 @@ export interface ArticleItem {
   id: string;
   url: string;
   publisher: string;
+  cover: string;
+  coverAlt: {
+    pl: string;
+    en: string;
+  };
   topic: {
     pl: string;
     en: string;
@@ -26,6 +31,11 @@ export const ARTICLES: readonly ArticleItem[] = [
     id: 'vps-ddos-port-scanning',
     url: 'https://devesol.pl/atak-ddos-i-skanowanie-portow-jak-realnie-zabezpieczyc-swoj-serwer-vps/',
     publisher: 'Devesol Blog',
+    cover: '/img/articles/vps-security.webp',
+    coverAlt: {
+      pl: 'Minimalistyczna ilustracja wielowarstwowej zapory sieciowej blokującej ruch i chroniącej serwer VPS',
+      en: 'Minimalist illustration of layered firewall shields deflecting traffic to protect a Linux VPS server',
+    },
     topic: {
       pl: 'Bezpieczeństwo Linux & VPS',
       en: 'Linux & VPS Security',
@@ -48,6 +58,11 @@ export const ARTICLES: readonly ArticleItem[] = [
     id: 'self-hosted-updates',
     url: 'https://devesol.pl/dlaczego-regularne-aktualizacje-narzedzi-self-hosted-to-nie-opcja-a-koniecznosc/',
     publisher: 'Devesol Blog',
+    cover: '/img/articles/self-hosted-updates.webp',
+    coverAlt: {
+      pl: 'Ilustracja modułowych kontenerów serwerowych symbolizujących utrzymanie i aktualizacje narzędzi self-hosted',
+      en: 'Illustration of stacked modular server nodes representing self-hosted stack maintenance and updates',
+    },
     topic: {
       pl: 'DevOps & Self-Hosted',
       en: 'DevOps & Self-Hosted',
@@ -70,6 +85,11 @@ export const ARTICLES: readonly ArticleItem[] = [
     id: 'business-ai-chatbot',
     url: 'https://devesol.pl/chatbot-dla-firmy-co-to-jest-jak-dziala-i-co-siedzi-w-jego-srodku/',
     publisher: 'Devesol Blog',
+    cover: '/img/articles/business-ai-chatbot.webp',
+    coverAlt: {
+      pl: 'Ilustracja szmaragdowego rdzenia modelu AI połączonego ze szklaną wstęgą przepływu danych i wiedzy RAG',
+      en: 'Illustration of an emerald AI core surrounded by a glass data ribbon representing RAG and workflow orchestration',
+    },
     topic: {
       pl: 'AI & Automatyzacja',
       en: 'AI & Automation',

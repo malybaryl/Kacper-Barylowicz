@@ -40,7 +40,6 @@ const copy =
         filterAriaLabel: 'Filtruj projekty według kategorii',
         featuredBadge: 'Wyróżniony',
         ndaVideoBadge: 'Podgląd wideo',
-        architectureBadge: 'Diagram architektury',
         viewDetails: 'Zobacz case study',
         showingTemplate: 'Wyświetlane projekty: {count} z {total}',
         emptyState: 'Brak projektów w wybranej kategorii.',
@@ -53,7 +52,6 @@ const copy =
         filterAriaLabel: 'Filter projects by category',
         featuredBadge: 'Featured',
         ndaVideoBadge: 'Ambient Preview',
-        architectureBadge: 'Architecture Diagram',
         viewDetails: 'View case study',
         showingTemplate: 'Showing {count} of {total} projects',
         emptyState: 'No projects found in this category.',
@@ -242,12 +240,6 @@ const copy =
                         </span>
                       )}
                     </div>
-
-                    {data.showThesisDiagram && (
-                      <span class="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-[var(--border)] bg-[var(--surface-glass)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--accent)] backdrop-blur-sm">
-                        {copy.architectureBadge}
-                      </span>
-                    )}
                   </div>
 
                   <!-- Card Body -->

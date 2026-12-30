@@ -97,6 +97,34 @@
   },
   "images": [
     {
+      "src": "/img/projects/computer-use-agent-platform/home.webp",
+      "alt": {
+        "pl": "Strona główna platformy webowej Agentic AI Computer-Use z przykładowymi scenariuszami automatyzacji procesów biurowych i generowania plików EXE",
+        "en": "Agentic AI Computer-Use web platform landing page showcasing office workflow automation scenarios and standalone EXE generation"
+      }
+    },
+    {
+      "src": "/img/projects/computer-use-agent-platform/user-view-bot.webp",
+      "alt": {
+        "pl": "Widok szczegółów bota użytkownika końcowego z przyciskami dostosowania, zdalnego generowania i pobierania pliku EXE oraz statusem kompilacji",
+        "en": "End-user bot detail view featuring prompt customization, remote EXE build and download actions, and live compilation status"
+      }
+    },
+    {
+      "src": "/img/projects/computer-use-agent-platform/manager-dashboard.webp",
+      "alt": {
+        "pl": "Panel managera z listą przypisanych użytkowników, wyszukiwarką oraz statusem kluczy API OpenAI, Anthropic i Extractor",
+        "en": "Manager dashboard displaying assigned team members, search filter, and OpenAI, Anthropic, and Extractor API key readiness badges"
+      }
+    },
+    {
+      "src": "/img/projects/computer-use-agent-platform/admin-dashboard.webp",
+      "alt": {
+        "pl": "Panel administratora platformy z kartami logów aktywności, zarządzania użytkownikami, rolami RBAC, przypisań managerów oraz listą botów",
+        "en": "Administrator governance panel with cards for activity audit logs, user creation, RBAC role management, manager assignments, and organization bots"
+      }
+    },
+    {
       "src": "/img/projects/computer-use-agent-platform/db-schema.png",
       "alt": {
         "pl": "Schemat relacyjnej bazy danych MariaDB platformy agentów Computer-Use (tabele users, logs, manager_assignments, user_bots)",

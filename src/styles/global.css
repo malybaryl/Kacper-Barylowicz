@@ -320,7 +320,7 @@ html[data-contrast="high"] .global-3d-front {
    while keeping full-bleed backgrounds & seamless centering on >= 1600px.
    ========================================================= */
 @media (min-width: 1280px) {
-  main[data-has-pipeline-rail] > section {
+  html:not([data-motion="off"]) main[data-has-pipeline-rail] > section {
     padding-left: clamp(0px, calc(128px - (100% - 80rem) * 0.5), 128px);
   }
 }

@@ -446,7 +446,7 @@ function createPipelineUpdater(cleanups: CleanupFn[]): {
 }
 
 /**
- * Passive scroll listener for Pipeline Rail + Mobile progress (used in reduced & off modes).
+ * Passive scroll listener for Pipeline Rail + Mobile progress (used in reduced mode and full-mode fallback).
  */
 function setupPassivePipelineProgress(cleanups: CleanupFn[]): void {
   const emitStageReady = createStageReadyEmitter(cleanups);
@@ -3200,7 +3200,7 @@ function applyCurrentMotionMode(): void {
   (window as unknown as { __KB_PIPELINE_ACTIVE__?: boolean }).__KB_PIPELINE_ACTIVE__ = true;
 
   if (mode === 'off') {
-    setupPassivePipelineProgress(activeCleanups);
+    createStageReadyEmitter(activeCleanups)();
     return;
   }
 

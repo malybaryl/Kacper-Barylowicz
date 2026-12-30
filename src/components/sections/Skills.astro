@@ -91,7 +91,7 @@ const categoryIconPaths: Record<SkillCategory['id'], string> = {
     </div>
 
     <!-- 4 Domain Categories Grid (Clean Tiered Layout: Core / Daily -> Working Knowledge) -->
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+    <div data-stage-frame="grid-2x2" class="grid grid-cols-1 gap-6 md:grid-cols-2">
       {
         skills.categories.map((category) => {
           const coreItems = category.items.filter((item) => item.level === 'core');
@@ -100,6 +100,7 @@ const categoryIconPaths: Record<SkillCategory['id'], string> = {
           return (
             <article
               data-wrap-target
+              data-text-safe
               class="flex min-w-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 shadow-sm sm:p-6"
             >
               <div class="flex items-start gap-3">

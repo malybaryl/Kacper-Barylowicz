@@ -96,6 +96,7 @@ const { about } = getProfileData(locale);
     <div class="about-console-stage mx-auto mt-8 max-w-5xl sm:mt-10">
       <div
         data-about-console
+        data-stage-frame="default"
         data-wrap-target
         class="about-console overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] shadow-xl"
       >
@@ -121,7 +122,7 @@ const { about } = getProfileData(locale);
         </div>
 
         <!-- Terminal Body -->
-        <div class="p-5 sm:p-7 lg:p-8">
+        <div data-text-safe class="p-5 sm:p-7 lg:p-8">
           <div
             class="flex items-center gap-2 border-b border-[var(--border)]/70 pb-3.5 font-mono text-xs sm:text-sm"
           >
@@ -173,7 +174,7 @@ const { about } = getProfileData(locale);
 
     <!-- 3. Key Metrics Grid (Count-Up Ready) -->
     <div class="mt-8 sm:mt-10" role="group" aria-label={about.metricsHeading}>
-      <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <dl data-text-safe class="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {
           about.metrics.map((metric) => (
             <div

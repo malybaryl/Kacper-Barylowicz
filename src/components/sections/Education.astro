@@ -37,11 +37,14 @@ function getStatusBadgeClass(status: EducationStatus): string {
       headingId="education-heading"
     />
 
-    <ol class="grid grid-cols-1 gap-6 md:grid-cols-3">
+    <ol data-stage-frame="default" class="grid grid-cols-1 gap-6 md:grid-cols-3">
       {
         education.items.map((item) => (
           <li class="flex">
-            <article class="flex w-full min-w-0 flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 shadow-sm sm:p-6">
+            <article
+              data-text-safe
+              class="flex w-full min-w-0 flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5 shadow-sm sm:p-6"
+            >
               <div>
                 <!-- Period & Status Badge -->
                 <div class="flex flex-wrap items-center justify-between gap-2">

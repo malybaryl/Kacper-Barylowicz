@@ -290,11 +290,11 @@ html[data-motion="full"][data-contrast="normal"]
 /* Foreground 3D Weave & Traveling Artifact Canvas (z-20 above <main>, below PipelineRail z-30 & Navbar z-40) */
 .global-3d-front {
   display: block;
-  opacity: 0.86;
+  opacity: 0.84;
 }
 
 html[data-theme="light"] .global-3d-front {
-  opacity: 0.76;
+  opacity: 0.74;
 }
 
 html[data-motion="reduced"] .global-3d-front,

@@ -49,11 +49,12 @@ const initialQuote = quotes[0];
   <!-- Stage 1: Opening Viewport — Minimal Impact Headline + Sequential Boot Console -->
   <div
     data-hero-opening
+    data-stage-frame="default"
     class="relative z-10 mx-auto flex min-h-[calc(100dvh-4.5rem)] w-full max-w-7xl flex-col justify-center px-4 py-10 sm:px-6 sm:py-14 lg:px-8"
   >
     <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
       <!-- Primary Impact Column -->
-      <div data-hero-content class="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
+      <div data-hero-content data-text-safe class="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
         <!-- Stage Badge & Location -->
         <div class="flex flex-wrap items-center gap-2.5">
           <span
@@ -323,6 +324,7 @@ const initialQuote = quotes[0];
         <!-- Sliding-In Editorial Quote Card (Interactive Switcher with all 24 verified real quotes) -->
         <div
           data-hero-quote-card
+          data-text-safe
           class="flex min-w-0 flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-6 lg:p-10 xl:p-12"
           data-quote-widget
           data-quotes={JSON.stringify(quotes)}

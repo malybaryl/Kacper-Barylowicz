@@ -83,6 +83,54 @@ function isBelowViewport(el: Element, threshold = 0.94): boolean {
   return el.getBoundingClientRect().top > window.innerHeight * threshold;
 }
 
+/**
+ * Untransformed document-space Y coordinate via offsetParent walk.
+ * Immune to active GSAP y/scale/rotateX transforms during ScrollTrigger.refresh().
+ */
+function getLayoutDocTop(el: Element): number {
+  if (!(el instanceof HTMLElement)) {
+    return el.getBoundingClientRect().top + window.scrollY;
+  }
+  let top = 0;
+  let curr: HTMLElement | null = el;
+  while (curr) {
+    top += curr.offsetTop;
+    if (curr !== el) {
+      top += curr.clientTop;
+    }
+    curr = curr.offsetParent as HTMLElement | null;
+  }
+  return top > 0 || el === document.body
+    ? top
+    : el.getBoundingClientRect().top + window.scrollY;
+}
+
+/**
+ * Untransformed document-space X coordinate via offsetParent walk.
+ * Immune to active GSAP x/scale/rotateY transforms during ScrollTrigger.refresh().
+ */
+function getLayoutDocLeft(el: Element): number {
+  if (!(el instanceof HTMLElement)) {
+    return el.getBoundingClientRect().left + window.scrollX;
+  }
+  let left = 0;
+  let curr: HTMLElement | null = el;
+  while (curr) {
+    left += curr.offsetLeft;
+    if (curr !== el) {
+      left += curr.clientLeft;
+    }
+    curr = curr.offsetParent as HTMLElement | null;
+  }
+  return el.offsetParent !== null || el === document.body || left > 0
+    ? left
+    : el.getBoundingClientRect().left + window.scrollX;
+}
+
+function isBelowInitialFold(el: Element, threshold = 0.92): boolean {
+  return getLayoutDocTop(el) > window.innerHeight * threshold;
+}
+
 function createStageReadyEmitter(cleanups: CleanupFn[]): () => void {
   let emitted = false;
   let disposed = false;
@@ -1130,6 +1178,43 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       clearSolidifyFlash();
     });
 
+    // Helper: reachability-safe bidirectional scrub start/end scroll bounds
+    // Guarantees bottom-of-page elements (Contact, last Recommendations, bottom Projects rows)
+    // ALWAYS reach progress === 1, opacity === 1 & settled transform at maxScroll.
+    const getSafeScrubRange = (
+      el: Element,
+      startRatio = 0.96,
+      endRatio = 0.64
+    ): { start: () => number; end: () => number } => {
+      const compute = () => {
+        const maxScroll = Math.max(0, ScrollTrigger.maxScroll(window));
+        const docTop = getLayoutDocTop(el);
+        const vh = window.innerHeight;
+        const rawStart = docTop - vh * startRatio;
+        const rawEnd = docTop - vh * endRatio;
+        const safeEnd = Math.min(rawEnd, Math.max(0, maxScroll - 24));
+        const minSpan = Math.min(180, Math.max(60, vh * 0.18));
+        const safeStart = Math.max(0, Math.min(rawStart, safeEnd - minSpan));
+        return { safeStart, safeEnd: Math.max(safeStart + 1, safeEnd) };
+      };
+      return {
+        start: () => compute().safeStart,
+        end: () => compute().safeEnd,
+      };
+    };
+
+    const setEmergingFlag = (els: HTMLElement[], active: boolean) => {
+      for (let i = 0; i < els.length; i += 1) {
+        if (active) {
+          if (els[i].dataset.kbEmerging !== 'true') {
+            els[i].dataset.kbEmerging = 'true';
+          }
+        } else if (els[i].dataset.kbEmerging !== undefined) {
+          delete els[i].dataset.kbEmerging;
+        }
+      }
+    };
+
     const revealStagger = (
       elements: HTMLElement[],
       triggerEl: Element | null,
@@ -1145,10 +1230,11 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         duration?: number;
         ease?: string;
         start?: string;
+        startRatio?: number;
+        endRatio?: number;
       } = {}
     ) => {
       if (!triggerEl || elements.length === 0) return;
-      if (!isBelowViewport(triggerEl, 0.94)) return;
 
       const {
         x = 0,
@@ -1162,145 +1248,142 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         duration = 0.52,
         ease = 'power3.out',
         start = 'top 88%',
+        startRatio = 0.96,
+        endRatio = 0.64,
       } = options;
 
       const use3D = enable3DSpatial && (rotateX !== 0 || rotateY !== 0);
       const effectiveStagger = Math.min(stagger, 0.36 / Math.max(1, elements.length));
 
-      gsap.set(elements, {
-        opacity: 0,
-        x,
-        y,
-        scale,
-        ...(use3D
-          ? {
-              transformPerspective: perspective,
-              rotateX,
-              rotateY,
-              transformOrigin,
-            }
-          : {}),
-      });
-      if (use3D) {
-        elements.forEach((el) => {
-          el.dataset.kbEmerging = 'true';
-        });
-      }
+      // Bidirectional scroll-scrubbed reveal in full spatial 3D mode
+      if (enable3DSpatial) {
+        if (!isBelowInitialFold(triggerEl, 0.92)) return;
 
-      let activeTween: gsap.core.Tween | null = null;
-      let hasTriggered = false;
-      let disposed = false;
-
-      const clearFlags = () => {
-        if (!use3D) return;
-        elements.forEach((el) => {
-          delete el.dataset.kbEmerging;
-        });
-      };
-
-      const settleImmediately = () => {
-        hasTriggered = true;
-        activeTween?.kill();
-        activeTween = null;
-        clearFlags();
-        gsap.set(elements, { clearProps: 'transform,opacity,willChange' });
-      };
-
-      const runReveal = () => {
-        if (hasTriggered || disposed) return;
-        if (triggerEl.getBoundingClientRect().bottom < 0) {
-          settleImmediately();
-          return;
-        }
-        hasTriggered = true;
-        activeTween = gsap.to(elements, {
-          opacity: 1,
-          x: 0,
-          y: 0,
-          scale: 1,
-          ...(use3D ? { rotateX: 0, rotateY: 0 } : {}),
-          duration,
-          stagger: effectiveStagger,
-          ease,
-          overwrite: 'auto',
-          clearProps: 'transform,opacity,willChange',
-          onComplete: () => {
-            activeTween = null;
-            clearFlags();
+        const range = getSafeScrubRange(triggerEl, startRatio, endRatio);
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            start: range.start,
+            end: range.end,
+            scrub: 0.55,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              const transitioning = self.progress > 0.005 && self.progress < 0.995;
+              setEmergingFlag(elements, transitioning);
+            },
+            onScrubComplete: (self) => {
+              if (self.progress >= 0.995) {
+                setEmergingFlag(elements, false);
+                gsap.set(elements, { clearProps: 'transform,clipPath,willChange' });
+              } else if (self.progress <= 0.005) {
+                setEmergingFlag(elements, false);
+              }
+            },
           },
         });
-      };
 
-      const st = ScrollTrigger.create({
-        trigger: triggerEl,
-        start,
-        once: true,
-        fastScrollEnd: true,
-        onEnter: runReveal,
-        onLeave: () => {
-          if (!hasTriggered) {
-            settleImmediately();
-          } else if (activeTween && triggerEl.getBoundingClientRect().bottom < -40) {
-            activeTween.progress(1);
-          }
-        },
-        onRefresh: (self) => {
-          if (hasTriggered || disposed) return;
-          const rect = triggerEl.getBoundingClientRect();
-          if (rect.bottom < 0) {
-            settleImmediately();
-            self.kill();
-          } else if (self.progress > 0 || rect.top <= window.innerHeight * 0.9) {
-            runReveal();
-            self.kill();
-          }
+        tl.fromTo(
+          elements,
+          {
+            opacity: 0.04,
+            x,
+            y,
+            scale,
+            ...(use3D
+              ? {
+                  transformPerspective: perspective,
+                  rotateX,
+                  rotateY,
+                  transformOrigin,
+                }
+              : {}),
+          },
+          {
+            opacity: 1,
+            x: 0,
+            y: 0,
+            scale: 1,
+            ...(use3D ? { transformPerspective: perspective, rotateX: 0, rotateY: 0 } : {}),
+            duration: 0.72,
+            stagger: effectiveStagger,
+            ease: 'power2.out',
+          },
+          0
+        );
+
+        cleanups.push(() => {
+          tl.scrollTrigger?.kill();
+          tl.kill();
+          setEmergingFlag(elements, false);
+          gsap.set(elements, { clearProps: 'transform,opacity,clipPath,willChange' });
+        });
+        return;
+      }
+
+      // High-contrast fallback: crisp one-shot reveal
+      if (!isBelowViewport(triggerEl, 0.94)) return;
+      gsap.set(elements, { opacity: 0, x, y, scale });
+      const fallbackTween = gsap.to(elements, {
+        opacity: 1,
+        x: 0,
+        y: 0,
+        scale: 1,
+        duration,
+        stagger: effectiveStagger,
+        ease,
+        overwrite: 'auto',
+        clearProps: 'transform,opacity,willChange',
+        scrollTrigger: {
+          trigger: triggerEl,
+          start,
+          once: true,
+          fastScrollEnd: true,
         },
       });
 
       cleanups.push(() => {
-        disposed = true;
-        st.kill();
-        settleImmediately();
+        fallbackTween.scrollTrigger?.kill();
+        fallbackTween.kill();
+        gsap.set(elements, { clearProps: 'transform,opacity,willChange' });
       });
     };
 
-    // Helper: tracked bespoke 3D entrance with guaranteed fast-scroll/hash-jump/motion-switch settle
+    // Helper: tracked bidirectional bespoke 3D scrub entrance with dual-direction portal hooks
     const createBespokeEntrance = (
       elements: HTMLElement[],
       triggerEl: Element | null,
       options: {
         secondaryElements?: HTMLElement[];
-        secondaryInitVars?: gsap.TweenVars;
         portalTarget?: HTMLElement | null;
         portalMode?: PortalMode;
         solidifyStagger?: number | null;
         start?: string;
-        initialVars?: gsap.TweenVars;
-        animate: (
+        startRatio?: number;
+        endRatio?: number;
+        buildScrubTimeline: (
+          tl: gsap.core.Timeline,
           els: HTMLElement[],
-          secondaryEls: HTMLElement[],
-          onAllDone: () => void
-        ) => { primary: gsap.core.Animation; secondary?: gsap.core.Animation | null };
+          secondaryEls: HTMLElement[]
+        ) => void;
       }
     ): { kill: () => void } => {
       if (!triggerEl || elements.length === 0) return { kill: () => {} };
-      if (!isBelowViewport(triggerEl, 0.96)) return { kill: () => {} };
 
       const {
         secondaryElements = [],
-        secondaryInitVars,
         portalTarget = null,
         portalMode = 'prism',
         solidifyStagger = 0,
         start = 'top 89%',
-        initialVars = { opacity: 0.01 },
-        animate,
+        startRatio = 0.96,
+        endRatio = 0.64,
+        buildScrubTimeline,
       } = options;
 
       const allElements =
         secondaryElements.length > 0 ? [...elements, ...secondaryElements] : elements;
 
       if (!enable3DSpatial) {
+        if (!isBelowViewport(triggerEl, 0.96)) return { kill: () => {} };
         gsap.set(elements, { opacity: 0, y: 20, scale: 0.98 });
         const fallbackTween = gsap.to(elements, {
           opacity: 1,
@@ -1326,105 +1409,75 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         };
       }
 
-      gsap.set(elements, initialVars);
-      if (secondaryElements.length > 0 && secondaryInitVars) {
-        gsap.set(secondaryElements, secondaryInitVars);
-      }
-      elements.forEach((el) => {
-        el.dataset.kbEmerging = 'true';
-      });
+      if (!isBelowInitialFold(triggerEl, 0.92)) return { kill: () => {} };
 
-      let primaryTween: gsap.core.Animation | null = null;
-      let secondaryTween: gsap.core.Animation | null = null;
-      let hasTriggered = false;
-      let disposed = false;
+      const range = getSafeScrubRange(triggerEl, startRatio, endRatio);
+      let lastPortalMs = 0;
 
-      const clearFlags = () => {
-        elements.forEach((el) => {
-          delete el.dataset.kbEmerging;
-        });
-      };
-
-      const settleImmediately = () => {
-        hasTriggered = true;
-        primaryTween?.kill();
-        primaryTween = null;
-        secondaryTween?.kill();
-        secondaryTween = null;
-        clearFlags();
-        clearSolidifyFlash(elements);
-        gsap.set(allElements, { clearProps: 'transform,opacity,clipPath,willChange' });
-      };
-
-      const runEntrance = () => {
-        if (hasTriggered || disposed) return;
-        const triggerRect = triggerEl.getBoundingClientRect();
-        if (triggerRect.bottom < 0) {
-          settleImmediately();
-          return;
-        }
-        hasTriggered = true;
-
-        if (portalTarget) {
-          morphStage?.triggerSectionPortal(portalTarget, portalMode);
-        }
-        if (solidifyStagger !== null) {
-          triggerSolidifyFlash(elements, solidifyStagger);
-        }
-
-        const result = animate(elements, secondaryElements, () => {
-          primaryTween = null;
-          secondaryTween = null;
-          clearFlags();
-        });
-        primaryTween = result.primary;
-        secondaryTween = result.secondary ?? null;
-      };
-
-      const st = ScrollTrigger.create({
-        trigger: triggerEl,
-        start,
-        once: true,
-        fastScrollEnd: true,
-        onEnter: runEntrance,
-        onLeave: () => {
-          if (!hasTriggered) {
-            settleImmediately();
-          } else if (
-            (primaryTween || secondaryTween) &&
-            triggerEl.getBoundingClientRect().bottom < -40
-          ) {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          start: range.start,
+          end: range.end,
+          scrub: 0.55,
+          invalidateOnRefresh: true,
+          onEnter: () => {
+            const now = performance.now();
+            if (now - lastPortalMs < 280) return;
+            const rect = triggerEl.getBoundingClientRect();
+            if (rect.bottom >= 0 && rect.top <= window.innerHeight * 1.1) {
+              lastPortalMs = now;
+              if (portalTarget) {
+                morphStage?.triggerSectionPortal(portalTarget, portalMode, false);
+              }
+              if (solidifyStagger !== null) {
+                triggerSolidifyFlash(elements, solidifyStagger);
+              }
+            }
+          },
+          onLeaveBack: () => {
             clearSolidifyFlash(elements);
-            primaryTween?.progress(1);
-            secondaryTween?.progress(1);
-            clearFlags();
-            gsap.set(allElements, { clearProps: 'transform,opacity,clipPath,willChange' });
-          }
-        },
-        onRefresh: (self) => {
-          if (hasTriggered || disposed) return;
-          const rect = triggerEl.getBoundingClientRect();
-          if (rect.bottom < 0) {
-            settleImmediately();
-            self.kill();
-          } else if (self.progress > 0 || rect.top <= window.innerHeight * 0.9) {
-            runEntrance();
-            self.kill();
-          }
+            const now = performance.now();
+            if (portalTarget && now - lastPortalMs >= 220) {
+              const rect = triggerEl.getBoundingClientRect();
+              if (rect.top >= window.innerHeight * 0.4) {
+                lastPortalMs = now;
+                morphStage?.triggerSectionPortal(portalTarget, portalMode, true);
+              }
+            }
+          },
+          onUpdate: (self) => {
+            const transitioning = self.progress > 0.005 && self.progress < 0.995;
+            setEmergingFlag(elements, transitioning);
+            if (self.direction < 0) {
+              clearSolidifyFlash(elements);
+            }
+          },
+          onScrubComplete: (self) => {
+            if (self.progress >= 0.995) {
+              setEmergingFlag(elements, false);
+              gsap.set(allElements, { clearProps: 'transform,clipPath,willChange' });
+            } else if (self.progress <= 0.005) {
+              setEmergingFlag(elements, false);
+            }
+          },
         },
       });
+
+      buildScrubTimeline(tl, elements, secondaryElements);
 
       const kill = () => {
-        disposed = true;
-        st.kill();
-        settleImmediately();
+        tl.scrollTrigger?.kill();
+        tl.kill();
+        setEmergingFlag(elements, false);
+        clearSolidifyFlash(elements);
+        gsap.set(allElements, { clearProps: 'transform,opacity,clipPath,willChange' });
       };
 
       cleanups.push(kill);
       return { kill };
     };
 
-    // Helper: directional 3D section launch directly out of the live traveling 3D artifact
+    // Helper: directional 3D section launch sculpted from the traveling 3D artifact (bidirectional scrub)
     const emergeFromArtifact = (
       elements: HTMLElement[],
       triggerEl: Element | null,
@@ -1432,14 +1485,14 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         portalTarget?: HTMLElement | null;
         portalMode?: PortalMode;
         stagger?: number;
-        duration?: number;
-        start?: string;
+        startRatio?: number;
+        endRatio?: number;
       } = {}
     ): { kill: () => void } => {
       const {
         stagger = 0.08,
-        duration = 0.86,
-        start = 'top 89%',
+        startRatio = 0.96,
+        endRatio = 0.62,
         portalTarget = null,
         portalMode = 'prism',
       } = options;
@@ -1451,39 +1504,37 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         portalTarget: resolvedPortalTarget,
         portalMode,
         solidifyStagger: effectiveStagger,
-        start,
-        initialVars: { opacity: 0.01, scale: 0.92 },
-        animate: (els, _sec, onDone) => {
+        startRatio,
+        endRatio,
+        buildScrubTimeline: (tl, els) => {
           const isDesktop = window.innerWidth >= 1024;
-          const maxX = isDesktop ? 360 : 96;
-          const maxY = isDesktop ? 150 : 68;
-          const origin = morphStage?.getArtifactOrigin() ?? {
-            x: window.innerWidth * 0.5,
-            y: window.innerHeight * 0.5,
+          const maxX = isDesktop ? 260 : 76;
+          const maxY = isDesktop ? 110 : 54;
+          const corridorX = window.innerWidth * (isDesktop ? 0.91 : 0.88);
+
+          const computeDelta = (idx: number) => {
+            const el = els[idx];
+            if (!el) return { dx: 0, dy: 44, ry: 0, rz: 0 };
+            const layoutW = el.offsetWidth || el.getBoundingClientRect().width;
+            const cx = getLayoutDocLeft(el) - window.scrollX + layoutW * 0.5;
+            const dx = Math.max(-maxX, Math.min(maxX, corridorX - cx));
+            const dy = Math.max(-maxY, Math.min(maxY, isDesktop ? 74 : 42));
+            const ry = Math.max(-28, Math.min(28, -dx * 0.085));
+            const rz = Math.max(-3.5, Math.min(3.5, dx * 0.012));
+            return { dx, dy, ry, rz };
           };
 
-          const deltas = els.map((el) => {
-            const rect = el.getBoundingClientRect();
-            const cx = rect.left + rect.width * 0.5;
-            const cy = rect.top + rect.height * 0.5;
-            const dx = Math.max(-maxX, Math.min(maxX, origin.x - cx));
-            const dy = Math.max(-maxY, Math.min(maxY, origin.y - cy));
-            const ry = Math.max(-32, Math.min(32, -dx * 0.095));
-            const rz = Math.max(-4.5, Math.min(4.5, dx * 0.014));
-            return { dx, dy, ry, rz };
-          });
-
-          const primary = gsap.fromTo(
+          tl.fromTo(
             els,
             {
-              x: (idx: number) => deltas[idx]?.dx ?? 0,
-              y: (idx: number) => deltas[idx]?.dy ?? 44,
-              scale: isDesktop ? 0.42 : 0.64,
-              rotateY: (idx: number) => deltas[idx]?.ry ?? 0,
-              rotateX: isDesktop ? 26 : 18,
-              rotateZ: (idx: number) => deltas[idx]?.rz ?? 0,
+              x: (idx: number) => computeDelta(idx).dx,
+              y: (idx: number) => computeDelta(idx).dy,
+              scale: isDesktop ? 0.56 : 0.72,
+              rotateY: (idx: number) => computeDelta(idx).ry,
+              rotateX: isDesktop ? 24 : 16,
+              rotateZ: (idx: number) => computeDelta(idx).rz,
               opacity: 0.06,
-              clipPath: 'inset(24% 20% 24% 20% round 34px)',
+              clipPath: 'inset(20% 16% 20% 16% round 32px)',
               transformPerspective: 1200,
               transformOrigin: 'center center',
             },
@@ -1496,16 +1547,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
               rotateZ: 0,
               opacity: 1,
               clipPath: 'inset(0% 0% 0% 0% round 16px)',
-              duration,
+              duration: 0.85,
               stagger: effectiveStagger,
-              ease: 'back.out(1.22)',
-              overwrite: 'auto',
-              clearProps: 'transform,opacity,clipPath,willChange',
-              onComplete: onDone,
-            }
+              ease: 'power2.out',
+            },
+            0
           );
-
-          return { primary };
         },
       });
     };
@@ -1780,17 +1827,20 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         }
       );
 
-      // Fire a 3D prism morph-portal burst from the Hero crystal on first enter
-      if (enable3DSpatial && isBelowViewport(heroPortraitFrame, 0.96)) {
+      // Fire bidirectional 3D prism portal burst on enter (down) and reverse gather on leaveBack (up)
+      if (enable3DSpatial && isBelowInitialFold(heroPortraitFrame, 0.92)) {
         ScrollTrigger.create({
           trigger: heroPortraitFrame,
-          start: 'top 90%',
-          once: true,
+          start: 'top 92%',
           onEnter: () => {
             if (heroPortraitFrame.getBoundingClientRect().bottom >= 0) {
-              morphStage?.triggerSectionPortal(heroPortraitFrame, 'prism');
+              morphStage?.triggerSectionPortal(heroPortraitFrame, 'prism', false);
               triggerSolidifyFlash([heroPortraitFrame], 0);
             }
+          },
+          onLeaveBack: () => {
+            clearSolidifyFlash([heroPortraitFrame]);
+            morphStage?.triggerSectionPortal(heroPortraitFrame, 'prism', true);
           },
         });
       }
@@ -1834,7 +1884,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       );
     }
 
-    // 4. Section H2 Split-Word Unmask + Animated Accent Underline Rules (left -> right)
+    // 4. Section H2 Split-Word Unmask + Animated Accent Underline Rules (bidirectional scrub)
     const sectionHeadings = Array.from(
       document.querySelectorAll<HTMLElement>(
         '#about h2, #skills h2, #experience h2, #projects h2, #education h2, #articles h2, #certificates h2, #evolution h2, #recommendations h2, #contact h2'
@@ -1842,6 +1892,32 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     );
 
     sectionHeadings.forEach((heading) => {
+      if (enable3DSpatial) {
+        if (!isBelowInitialFold(heading, 0.92)) return;
+        const { words, revert } = splitHeadingWords(heading);
+        cleanups.push(revert);
+        if (words.length === 0) return;
+
+        const range = getSafeScrubRange(heading, 0.96, 0.72);
+        gsap.fromTo(
+          words,
+          { yPercent: 72, opacity: 0.04 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            stagger: 0.05,
+            ease: 'power2.out',
+            scrollTrigger: {
+              start: range.start,
+              end: range.end,
+              scrub: 0.45,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+        return;
+      }
+
       if (!isBelowViewport(heading, 0.92)) return;
       const { words, revert } = splitHeadingWords(heading);
       cleanups.push(revert);
@@ -1866,6 +1942,26 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
     const sectionRules = Array.from(document.querySelectorAll<HTMLElement>('[data-section-rule]'));
     sectionRules.forEach((rule) => {
+      if (enable3DSpatial) {
+        if (!isBelowInitialFold(rule, 0.92)) return;
+        const range = getSafeScrubRange(rule, 0.96, 0.72);
+        gsap.fromTo(
+          rule,
+          { scaleX: 0, transformOrigin: 'left center' },
+          {
+            scaleX: 1,
+            ease: 'power2.out',
+            scrollTrigger: {
+              start: range.start,
+              end: range.end,
+              scrub: 0.45,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+        return;
+      }
+
       if (!isBelowViewport(rule, 0.92)) return;
       gsap.set(rule, { scaleX: 0, transformOrigin: 'left center' });
       gsap.to(rule, {
@@ -1924,16 +2020,18 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         },
       });
 
-      // Fire 3D prism portal rays + ring framing the video bezel (0px bleed inside video cutout)
-      if (enable3DSpatial && isBelowViewport(videoStage ?? videoCard, 0.96)) {
+      // Fire bidirectional 3D prism portal framing the video bezel (0px bleed inside video cutout)
+      if (enable3DSpatial && isBelowInitialFold(videoStage ?? videoCard, 0.92)) {
         ScrollTrigger.create({
           trigger: videoStage ?? videoCard,
-          start: 'top 89%',
-          once: true,
+          start: 'top 92%',
           onEnter: () => {
             if (videoCard.getBoundingClientRect().bottom >= 0) {
-              morphStage?.triggerSectionPortal(videoCard, 'prism');
+              morphStage?.triggerSectionPortal(videoCard, 'prism', false);
             }
+          },
+          onLeaveBack: () => {
+            morphStage?.triggerSectionPortal(videoCard, 'prism', true);
           },
         });
       }
@@ -2022,29 +2120,23 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
     }
 
-    // 5b. About Console Window: Holographic Blueprint Roll-Down + 'scan' Portal Sweep + Typewriter + Bio/Metrics
+    // 5b. About Console Window: Bidirectional Holographic Blueprint Roll-Down + 'scan' Portal + Scrubbed Typewriter & Bio/Metrics
     const aboutConsole = document.querySelector<HTMLElement>('[data-about-console]');
     if (aboutConsole) {
-      const isDesktopAbout = window.innerWidth >= 1024;
       createBespokeEntrance([aboutConsole], aboutConsole, {
         portalTarget: aboutConsole,
         portalMode: 'scan',
         solidifyStagger: 0,
-        start: 'top 90%',
-        initialVars: {
-          opacity: 0.14,
-          scaleY: isDesktopAbout ? 0.28 : 0.48,
-          clipPath: 'inset(0% 0% 78% 0% round 20px)',
-          transformOrigin: 'top center',
-        },
-        animate: (els, _sec, onDone) => {
+        startRatio: 0.96,
+        endRatio: 0.62,
+        buildScrubTimeline: (tl, els) => {
           const isDesktop = window.innerWidth >= 1024;
-          const primary = gsap.fromTo(
+          tl.fromTo(
             els,
             {
-              scaleY: isDesktop ? 0.28 : 0.48,
-              rotateX: isDesktop ? 30 : 18,
-              clipPath: 'inset(0% 0% 78% 0% round 20px)',
+              scaleY: isDesktop ? 0.34 : 0.54,
+              rotateX: isDesktop ? 26 : 16,
+              clipPath: 'inset(0% 0% 72% 0% round 20px)',
               opacity: 0.14,
               transformPerspective: 1200,
               transformOrigin: 'top center',
@@ -2054,14 +2146,11 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
               rotateX: 0,
               clipPath: 'inset(0% 0% 0% 0% round 16px)',
               opacity: 1,
-              duration: 0.84,
-              ease: 'expo.out',
-              overwrite: 'auto',
-              clearProps: 'transform,opacity,clipPath,willChange',
-              onComplete: onDone,
-            }
+              duration: 0.9,
+              ease: 'power2.out',
+            },
+            0
           );
-          return { primary };
         },
       });
     }
@@ -2069,103 +2158,67 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     const aboutCmdEl = document.querySelector<HTMLElement>('[data-about-cmd]');
     if (aboutCmdEl && aboutCmdEl.dataset.aboutCmd) {
       const fullAboutCmd = aboutCmdEl.dataset.aboutCmd;
-      let aboutCaretTimer: number | undefined;
-      let aboutCmdTween: gsap.core.Tween | null = null;
-      let aboutCmdStarted = false;
       let aboutCmdCleaned = false;
 
-      const runAboutTypewriter = () => {
-        if (aboutCmdStarted || aboutCmdCleaned) return;
-        aboutCmdStarted = true;
+      if (enable3DSpatial && isBelowInitialFold(aboutConsole ?? aboutCmdEl, 0.92)) {
         aboutCmdEl.setAttribute('aria-label', fullAboutCmd);
-
         const textSpan = document.createElement('span');
         textSpan.setAttribute('aria-hidden', 'true');
-        const caret = document.createElement('span');
-        caret.className = 'kb-terminal-caret';
-        caret.setAttribute('aria-hidden', 'true');
-
-        aboutCmdEl.replaceChildren(textSpan, caret);
+        textSpan.textContent = fullAboutCmd;
+        aboutCmdEl.replaceChildren(textSpan);
 
         const proxy = { count: 0 };
-        aboutCmdTween = gsap.to(proxy, {
-          count: fullAboutCmd.length,
-          duration: 0.56,
-          delay: 0.12,
-          ease: 'none',
-          onUpdate: () => {
-            if (aboutCmdCleaned) return;
-            textSpan.textContent = fullAboutCmd.slice(0, Math.round(proxy.count));
-          },
-          onComplete: () => {
-            if (aboutCmdCleaned) return;
-            textSpan.textContent = fullAboutCmd;
-            aboutCaretTimer = window.setTimeout(() => {
-              caret.remove();
-            }, 900);
-          },
-        });
-      };
+        const cmdRange = getSafeScrubRange(aboutConsole ?? aboutCmdEl, 0.95, 0.64);
+        const cmdTween = gsap.fromTo(
+          proxy,
+          { count: 0 },
+          {
+            count: fullAboutCmd.length,
+            ease: 'none',
+            onUpdate: () => {
+              if (aboutCmdCleaned) return;
+              textSpan.textContent = fullAboutCmd.slice(0, Math.round(proxy.count));
+            },
+            scrollTrigger: {
+              start: cmdRange.start,
+              end: cmdRange.end,
+              scrub: 0.45,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
 
-      cleanups.push(() => {
-        aboutCmdCleaned = true;
-        aboutCmdTween?.kill();
-        aboutCmdTween = null;
-        if (aboutCaretTimer !== undefined) window.clearTimeout(aboutCaretTimer);
-        aboutCmdEl.textContent = fullAboutCmd;
-        aboutCmdEl.removeAttribute('aria-label');
-      });
-
-      if (isBelowViewport(aboutCmdEl, 0.94)) {
-        ScrollTrigger.create({
-          trigger: aboutConsole ?? aboutCmdEl,
-          start: 'top 90%',
-          once: true,
-          onEnter: runAboutTypewriter,
+        cleanups.push(() => {
+          aboutCmdCleaned = true;
+          cmdTween.scrollTrigger?.kill();
+          cmdTween.kill();
+          aboutCmdEl.textContent = fullAboutCmd;
+          aboutCmdEl.removeAttribute('aria-label');
         });
       }
     }
 
     const aboutParas = Array.from(document.querySelectorAll<HTMLElement>('[data-about-para]'));
-    if (aboutParas.length > 0 && isBelowViewport(aboutConsole ?? aboutParas[0], 0.94)) {
-      gsap.set(aboutParas, { opacity: 0, y: 18, x: -8 });
-      gsap.to(aboutParas, {
-        opacity: 1,
-        y: 0,
-        x: 0,
-        duration: 0.48,
-        delay: 0.14,
-        stagger: 0.09,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity,willChange',
-        scrollTrigger: {
-          trigger: aboutConsole ?? aboutParas[0],
-          start: 'top 90%',
-          once: true,
-          fastScrollEnd: true,
-        },
+    if (aboutParas.length > 0) {
+      revealStagger(aboutParas, aboutConsole ?? aboutParas[0], {
+        x: -10,
+        y: 18,
+        stagger: 0.08,
+        startRatio: 0.95,
+        endRatio: 0.6,
       });
     }
 
     const aboutPassions = Array.from(
       document.querySelectorAll<HTMLElement>('[data-about-passion]')
     );
-    if (aboutPassions.length > 0 && isBelowViewport(aboutPassions[0], 0.94)) {
-      gsap.set(aboutPassions, { opacity: 0, y: 14, scale: 0.92 });
-      gsap.to(aboutPassions, {
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        duration: 0.4,
-        stagger: 0.055,
-        ease: 'back.out(1.4)',
-        clearProps: 'transform,opacity,willChange',
-        scrollTrigger: {
-          trigger: aboutPassions[0].parentElement ?? aboutPassions[0],
-          start: 'top 90%',
-          once: true,
-          fastScrollEnd: true,
-        },
+    if (aboutPassions.length > 0) {
+      revealStagger(aboutPassions, aboutPassions[0].parentElement ?? aboutPassions[0], {
+        y: 16,
+        scale: 0.9,
+        stagger: 0.05,
+        startRatio: 0.96,
+        endRatio: 0.66,
       });
     }
 
@@ -2173,12 +2226,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     revealStagger(aboutMetrics, aboutMetrics[0]?.parentElement ?? null, {
       y: 30,
       scale: 0.92,
-      rotateX: -34,
+      rotateX: -30,
       perspective: 1100,
       transformOrigin: 'center bottom',
       stagger: 0.08,
-      duration: 0.62,
-      start: 'top 89%',
+      startRatio: 0.96,
+      endRatio: 0.64,
     });
 
     const counters = Array.from(document.querySelectorAll<HTMLElement>('[data-counter-target]'));
@@ -2197,6 +2250,37 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         counterEl.textContent = finalDisplay;
         counterEl.removeAttribute('aria-label');
       });
+
+      if (enable3DSpatial) {
+        if (!isBelowInitialFold(counterEl, 0.92)) return;
+        const state = { val: 0 };
+        const range = getSafeScrubRange(counterEl, 0.96, 0.66);
+        gsap.fromTo(
+          state,
+          { val: 0 },
+          {
+            val: numericTarget,
+            ease: 'power2.out',
+            onUpdate: () => {
+              const formatted =
+                decimals > 0 ? state.val.toFixed(decimals) : String(Math.round(state.val));
+              counterEl.textContent = `${formatted}${suffix}`;
+            },
+            scrollTrigger: {
+              start: range.start,
+              end: range.end,
+              scrub: 0.55,
+              invalidateOnRefresh: true,
+              onScrubComplete: (self) => {
+                if (self.progress >= 0.995) {
+                  counterEl.textContent = finalDisplay;
+                }
+              },
+            },
+          }
+        );
+        return;
+      }
 
       if (!isBelowViewport(counterEl, 0.95)) return;
 
@@ -2267,35 +2351,28 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     const skillsGrid = skillCards[0]?.parentElement ?? null;
     const skillPills = Array.from(document.querySelectorAll<HTMLElement>('#skills article li'));
     if (skillsGrid && skillCards.length > 0) {
-      // 4-Way Mitosis Split from Center synced with 'split' 3D portal + tracked pill cascade
+      // Bidirectional 4-Way Mitosis Split from Center synced with 'split' 3D portal + scrubbed pill cascade
       createBespokeEntrance(skillCards, skillsGrid, {
         secondaryElements: skillPills,
-        secondaryInitVars: { opacity: 0, y: 8, scale: 0.9 },
         portalTarget: skillsGrid,
         portalMode: 'split',
         solidifyStagger: 0.055,
-        start: 'top 88%',
-        initialVars: { opacity: 0.04, scale: 0.65 },
-        animate: (els, pills, onDone) => {
+        startRatio: 0.96,
+        endRatio: 0.62,
+        buildScrubTimeline: (tl, els, pills) => {
           const isWideGrid = window.innerWidth >= 768;
           const isDesktop = window.innerWidth >= 1024;
-          const fromX = isDesktop ? 68 : isWideGrid ? 36 : 18;
-          const fromY = isDesktop ? 30 : isWideGrid ? 18 : 22;
-          const fromRotY = isDesktop ? 30 : isWideGrid ? 22 : 12;
+          const fromX = isDesktop ? 64 : isWideGrid ? 34 : 18;
+          const fromY = isDesktop ? 28 : isWideGrid ? 18 : 22;
+          const fromRotY = isDesktop ? 28 : isWideGrid ? 20 : 12;
 
-          let remaining = pills.length > 0 ? 2 : 1;
-          const handlePartDone = () => {
-            remaining -= 1;
-            if (remaining <= 0) onDone();
-          };
-
-          const primary = gsap.fromTo(
+          tl.fromTo(
             els,
             {
               x: (idx: number) => (idx % 2 === 0 ? fromX : -fromX),
               y: (idx: number) => (isWideGrid ? (idx < 2 ? fromY : -fromY) : fromY),
               rotateY: (idx: number) => (idx % 2 === 0 ? fromRotY : -fromRotY),
-              scale: isWideGrid ? 0.42 : 0.72,
+              scale: isWideGrid ? 0.5 : 0.76,
               opacity: 0.08,
               transformPerspective: 1200,
               transformOrigin: 'center center',
@@ -2306,45 +2383,37 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
               rotateY: 0,
               scale: 1,
               opacity: 1,
-              duration: isWideGrid ? 0.84 : 0.72,
-              stagger: 0.055,
-              ease: 'back.out(1.18)',
-              overwrite: 'auto',
-              clearProps: 'transform,opacity,willChange',
-              onComplete: handlePartDone,
-            }
+              duration: 0.75,
+              stagger: 0.06,
+              ease: 'power2.out',
+            },
+            0
           );
 
-          let secondary: gsap.core.Animation | null = null;
           if (pills.length > 0) {
-            const pillsTl = gsap.timeline({ onComplete: handlePartDone });
             els.forEach((card, cardIdx) => {
               const cardPills = Array.from(card.querySelectorAll<HTMLElement>('li'));
               if (cardPills.length === 0) return;
-              pillsTl.to(
+              tl.fromTo(
                 cardPills,
+                { opacity: 0.05, y: 8, scale: 0.9 },
                 {
                   opacity: 1,
                   y: 0,
                   scale: 1,
-                  duration: 0.28,
-                  stagger: 0.015,
+                  duration: 0.34,
+                  stagger: 0.012,
                   ease: 'power2.out',
-                  overwrite: 'auto',
-                  clearProps: 'transform,opacity,willChange',
                 },
-                0.14 + cardIdx * 0.055
+                0.18 + cardIdx * 0.06
               );
             });
-            secondary = pillsTl;
           }
-
-          return { primary, secondary };
         },
       });
     }
 
-    // 7. Experience (04 / unit): Glowing Scroll-Drawn Timeline + 'ripple' Shockwave + 3D Hinged Glass Doors
+    // 7. Experience (04 / unit): Glowing Scroll-Drawn Timeline + Bidirectional 'ripple' Shockwave + 3D Hinged Glass Doors
     const timelineTrack = document.querySelector<HTMLElement>('[data-timeline-track]');
     const timelineLine = document.querySelector<HTMLElement>('[data-timeline-line]');
     if (timelineTrack && timelineLine) {
@@ -2373,10 +2442,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       if (node) {
         ScrollTrigger.create({
           trigger: item,
-          start: 'top 72%',
-          once: true,
+          start: 'top 74%',
           onEnter: () => {
             node.classList.add('is-reached');
+          },
+          onLeaveBack: () => {
+            node.classList.remove('is-reached');
           },
         });
         cleanups.push(() => {
@@ -2389,19 +2460,15 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           portalTarget: card,
           portalMode: 'ripple',
           solidifyStagger: 0,
-          start: 'top 87%',
-          initialVars: {
-            opacity: 0.08,
-            scaleX: 0.84,
-            transformOrigin: 'left center',
-          },
-          animate: (els, _sec, onDone) => {
+          startRatio: 0.96,
+          endRatio: 0.64,
+          buildScrubTimeline: (tl, els) => {
             const isDesktop = window.innerWidth >= 1024;
-            const primary = gsap.fromTo(
+            tl.fromTo(
               els,
               {
-                rotateY: isDesktop ? -48 : -24,
-                scaleX: isDesktop ? 0.84 : 0.92,
+                rotateY: isDesktop ? -42 : -22,
+                scaleX: isDesktop ? 0.86 : 0.92,
                 opacity: 0.08,
                 transformPerspective: 1400,
                 transformOrigin: 'left center',
@@ -2410,38 +2477,26 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
                 rotateY: 0,
                 scaleX: 1,
                 opacity: 1,
-                duration: 0.82,
-                ease: 'expo.out',
-                overwrite: 'auto',
-                clearProps: 'transform,opacity,willChange',
-                onComplete: onDone,
-              }
+                duration: 0.85,
+                ease: 'power2.out',
+              },
+              0
             );
-            return { primary };
           },
         });
       }
 
-      if (logo && isBelowViewport(logo, 0.94)) {
-        gsap.set(logo, { opacity: 0, scale: 0.88 });
-        gsap.to(logo, {
-          opacity: 1,
-          scale: 1,
-          duration: 0.44,
-          delay: 0.08,
-          ease: 'power2.out',
-          clearProps: 'transform,opacity,willChange',
-          scrollTrigger: {
-            trigger: item,
-            start: 'top 87%',
-            once: true,
-            fastScrollEnd: true,
-          },
+      if (logo) {
+        revealStagger([logo], item, {
+          y: 10,
+          scale: 0.86,
+          startRatio: 0.95,
+          endRatio: 0.68,
         });
       }
     });
 
-    // 8. Projects (05 / e2e): Tesseract Unpack ('prism') + Column-Angled 3D Mosaic Wave + Filter Transition
+    // 8. Projects (05 / e2e): Bidirectional Tesseract Unpack ('prism') + Column-Angled 3D Mosaic Scrub + Filter Sync
     const projectsTrack = document.querySelector<HTMLElement>('[data-projects-track]');
     if (projectsTrack) {
       const allProjectCards = Array.from(
@@ -2451,127 +2506,139 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       const regularCards = allProjectCards.filter((c) => c !== flagshipCard);
 
       let flagshipEmergence: { kill: () => void } | null = null;
-      let batchTriggers: ScrollTrigger[] = [];
+      let regularCardScrubKills: CleanupFn[] = [];
       let filterRefreshRaf = 0;
 
       if (flagshipCard) {
         flagshipEmergence = emergeFromArtifact([flagshipCard], flagshipCard, {
           portalTarget: flagshipCard,
           portalMode: 'prism',
-          start: 'top 89%',
+          startRatio: 0.96,
+          endRatio: 0.62,
         });
       }
 
-      const belowRegular = regularCards.filter((c) => isBelowViewport(c, 0.95));
-      if (belowRegular.length > 0) {
+      if (regularCards.length > 0) {
         const isDesktopMosaic = window.innerWidth >= 1024;
         const isTabletMosaic = window.innerWidth >= 768 && !isDesktopMosaic;
 
-        belowRegular.forEach((card) => {
-          const gridIdx = regularCards.indexOf(card);
-          const colRotY = isDesktopMosaic
-            ? gridIdx % 3 === 0
-              ? -12
-              : gridIdx % 3 === 2
-                ? 12
-                : 0
-            : isTabletMosaic
-              ? gridIdx % 2 === 0
-                ? -8
-                : 8
-              : 0;
+        if (enable3DSpatial) {
+          regularCards.forEach((card, gridIdx) => {
+            if (!isBelowInitialFold(card, 0.92)) return;
 
-          gsap.set(card, {
-            opacity: 0,
-            y: isDesktopMosaic ? 46 : 30,
-            scale: isDesktopMosaic ? 0.82 : 0.9,
-            ...(enable3DSpatial
-              ? {
-                  transformPerspective: 1200,
-                  rotateX: isDesktopMosaic ? 26 : 16,
-                  rotateY: colRotY,
-                  transformOrigin: 'center bottom',
-                }
-              : {}),
-          });
-          card.dataset.kbEmerging = 'true';
-        });
+            const colRotY = isDesktopMosaic
+              ? gridIdx % 3 === 0
+                ? -11
+                : gridIdx % 3 === 2
+                  ? 11
+                  : 0
+              : isTabletMosaic
+                ? gridIdx % 2 === 0
+                  ? -7
+                  : 7
+                : 0;
 
-        const clearProjectFlags = (els: Element[]) => {
-          els.forEach((el) => {
-            if (el instanceof HTMLElement) delete el.dataset.kbEmerging;
-          });
-        };
+            const range = getSafeScrubRange(card, 0.96, 0.66);
+            const cardTl = gsap.timeline({
+              scrollTrigger: {
+                start: range.start,
+                end: range.end,
+                scrub: 0.55,
+                invalidateOnRefresh: true,
+                onUpdate: (self) => {
+                  const transitioning = self.progress > 0.005 && self.progress < 0.995;
+                  setEmergingFlag([card], transitioning);
+                },
+                onScrubComplete: (self) => {
+                  if (self.progress >= 0.995) {
+                    setEmergingFlag([card], false);
+                    gsap.set(card, { clearProps: 'transform,clipPath,willChange' });
+                  } else if (self.progress <= 0.005) {
+                    setEmergingFlag([card], false);
+                  }
+                },
+              },
+            });
 
-        batchTriggers = ScrollTrigger.batch(belowRegular, {
-          start: 'top 90%',
-          once: true,
-          onEnter: (batch) => {
-            const visibleBatch: Element[] = [];
-            const skippedBatch: Element[] = [];
-            for (let i = 0; i < batch.length; i += 1) {
-              const el = batch[i];
-              if (el.getBoundingClientRect().bottom < 0) {
-                skippedBatch.push(el);
-              } else {
-                visibleBatch.push(el);
-              }
-            }
-            if (skippedBatch.length > 0) {
-              clearProjectFlags(skippedBatch);
-              gsap.set(skippedBatch, { clearProps: 'transform,opacity,willChange' });
-            }
-            if (visibleBatch.length > 0) {
-              gsap.to(visibleBatch, {
+            cardTl.fromTo(
+              card,
+              {
+                opacity: 0.06,
+                y: isDesktopMosaic ? 42 : 28,
+                scale: isDesktopMosaic ? 0.85 : 0.91,
+                transformPerspective: 1200,
+                rotateX: isDesktopMosaic ? 22 : 14,
+                rotateY: colRotY,
+                transformOrigin: 'center bottom',
+              },
+              {
                 opacity: 1,
                 y: 0,
                 scale: 1,
-                ...(enable3DSpatial ? { rotateX: 0, rotateY: 0 } : {}),
-                duration: 0.68,
-                stagger: Math.min(0.075, 0.35 / Math.max(1, visibleBatch.length)),
-                ease: 'power3.out',
-                overwrite: 'auto',
-                clearProps: 'transform,opacity,willChange',
-                onComplete: () => {
-                  clearProjectFlags(visibleBatch);
-                },
-              });
-            }
-          },
-          onLeave: (batch) => {
-            const offscreen = batch.filter((el) => el.getBoundingClientRect().bottom < -40);
-            if (offscreen.length > 0) {
-              clearProjectFlags(offscreen);
-              gsap.killTweensOf(offscreen);
-              gsap.set(offscreen, { clearProps: 'transform,opacity,willChange' });
-            }
-          },
-        });
+                transformPerspective: 1200,
+                rotateX: 0,
+                rotateY: 0,
+                duration: 0.85,
+                ease: 'power2.out',
+              },
+              0
+            );
+
+            const killCard = () => {
+              cardTl.scrollTrigger?.kill();
+              cardTl.kill();
+              setEmergingFlag([card], false);
+              gsap.set(card, { clearProps: 'transform,opacity,clipPath,willChange' });
+            };
+            regularCardScrubKills.push(killCard);
+          });
+        } else {
+          const belowRegular = regularCards.filter((c) => isBelowViewport(c, 0.95));
+          if (belowRegular.length > 0) {
+            gsap.set(belowRegular, { opacity: 0, y: 26, scale: 0.94 });
+            const batchTriggers = ScrollTrigger.batch(belowRegular, {
+              start: 'top 90%',
+              once: true,
+              onEnter: (batch) => {
+                gsap.to(batch, {
+                  opacity: 1,
+                  y: 0,
+                  scale: 1,
+                  duration: 0.55,
+                  stagger: Math.min(0.06, 0.3 / Math.max(1, batch.length)),
+                  ease: 'power3.out',
+                  clearProps: 'transform,opacity,willChange',
+                });
+              },
+            });
+            regularCardScrubKills.push(() => {
+              batchTriggers.forEach((st) => st.kill());
+              gsap.killTweensOf(belowRegular);
+              gsap.set(belowRegular, { clearProps: 'transform,opacity,willChange' });
+            });
+          }
+        }
 
         cleanups.push(() => {
-          clearProjectFlags(belowRegular);
-          gsap.killTweensOf(belowRegular);
-          gsap.set(belowRegular, { clearProps: 'transform,opacity,willChange' });
+          regularCardScrubKills.forEach((fn) => fn());
+          regularCardScrubKills = [];
         });
       }
 
-      // Smooth category filter entrance + ScrollTrigger refresh
+      // Smooth category filter entrance + ScrollTrigger & 3D gutter layout refresh
       const onProjectsFilter = () => {
-        // Retire pending scroll-reveal triggers & emergence tweens so filtering never snaps cards back
         flagshipEmergence?.kill();
         flagshipEmergence = null;
-        if (batchTriggers.length > 0) {
-          batchTriggers.forEach((st) => st.kill());
-          batchTriggers = [];
+        if (regularCardScrubKills.length > 0) {
+          regularCardScrubKills.forEach((fn) => fn());
+          regularCardScrubKills = [];
         }
 
         const visibleCards = allProjectCards.filter((card) => !card.hidden);
-        allProjectCards.forEach((card) => {
-          delete card.dataset.kbEmerging;
-        });
+        setEmergingFlag(allProjectCards, false);
         clearSolidifyFlash(allProjectCards);
         gsap.killTweensOf(allProjectCards);
-        gsap.set(visibleCards, { clearProps: 'clipPath,transform' });
+        gsap.set(allProjectCards, { clearProps: 'clipPath,transform,opacity,willChange' });
         gsap.fromTo(
           visibleCards,
           { opacity: 0, y: 18, scale: 0.97 },
@@ -2589,6 +2656,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         filterRefreshRaf = window.requestAnimationFrame(() => {
           filterRefreshRaf = 0;
           ScrollTrigger.refresh();
+          morphStage?.refreshTargets();
         });
       };
 
@@ -2599,28 +2667,23 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
-    // 9. Education (06 / build): 3D Mechanical Flip-Board from bottom hinge
+    // 9. Education (06 / build): Bidirectional 3D Mechanical Flip-Board from bottom hinge
     const educationCards = Array.from(document.querySelectorAll<HTMLElement>('#education article'));
     const educationList = document.querySelector<HTMLElement>('#education ol');
     if (educationList && educationCards.length > 0) {
       createBespokeEntrance(educationCards, educationList, {
         portalTarget: null,
-        solidifyStagger: 0.12,
-        start: 'top 88%',
-        initialVars: {
-          opacity: 0.04,
-          y: 42,
-          scale: 0.88,
-          transformOrigin: 'center bottom',
-        },
-        animate: (els, _sec, onDone) => {
+        solidifyStagger: 0.1,
+        startRatio: 0.96,
+        endRatio: 0.64,
+        buildScrubTimeline: (tl, els) => {
           const isDesktop = window.innerWidth >= 1024;
-          const primary = gsap.fromTo(
+          tl.fromTo(
             els,
             {
-              rotateX: isDesktop ? -46 : -26,
-              y: isDesktop ? 42 : 24,
-              scale: 0.88,
+              rotateX: isDesktop ? -42 : -24,
+              y: isDesktop ? 38 : 24,
+              scale: 0.89,
               opacity: 0.06,
               transformPerspective: 1200,
               transformOrigin: 'center bottom',
@@ -2631,39 +2694,32 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
               scale: 1,
               opacity: 1,
               duration: 0.78,
-              stagger: 0.12,
-              ease: 'power3.out',
-              overwrite: 'auto',
-              clearProps: 'transform,opacity,willChange',
-              onComplete: onDone,
-            }
+              stagger: 0.1,
+              ease: 'power2.out',
+            },
+            0
           );
-          return { primary };
         },
       });
     }
 
-    // 9b. Articles & Certificates: Editorial Diagonal Curtain Unveil + Solidification Sheen
+    // 9b. Articles & Certificates: Bidirectional Editorial Diagonal Curtain Unveil
     const editorialCurtainUnveil = (cards: HTMLElement[], container: Element | null) => {
       if (!container || cards.length === 0) return;
-      const stagger = Math.min(0.085, 0.34 / Math.max(1, cards.length));
+      const stagger = Math.min(0.08, 0.32 / Math.max(1, cards.length));
       createBespokeEntrance(cards, container, {
         portalTarget: null,
         solidifyStagger: stagger,
-        start: 'top 88%',
-        initialVars: {
-          opacity: 0.08,
-          clipPath: 'polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)',
-          transformOrigin: 'left center',
-        },
-        animate: (els, _sec, onDone) => {
+        startRatio: 0.96,
+        endRatio: 0.64,
+        buildScrubTimeline: (tl, els) => {
           const isDesktop = window.innerWidth >= 1024;
-          const primary = gsap.fromTo(
+          tl.fromTo(
             els,
             {
               clipPath: 'polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)',
               rotateY: isDesktop ? 16 : 8,
-              x: isDesktop ? -32 : -14,
+              x: isDesktop ? -30 : -14,
               opacity: 0.12,
               transformPerspective: 1200,
               transformOrigin: 'left center',
@@ -2675,13 +2731,10 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
               opacity: 1,
               duration: 0.75,
               stagger,
-              ease: 'expo.out',
-              overwrite: 'auto',
-              clearProps: 'transform,opacity,clipPath,willChange',
-              onComplete: onDone,
-            }
+              ease: 'power2.out',
+            },
+            0
           );
-          return { primary };
         },
       });
     };
@@ -2694,7 +2747,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     const certsGrid = certCards[0]?.parentElement ?? null;
     editorialCurtainUnveil(certCards, certsGrid);
 
-    // 10. PortfolioEvolution (v1 -> v2 -> v3): Scrubbed 3D Time-Tunnel Fan-Out + 'scan' Sweep + Flow Arrows
+    // 10. PortfolioEvolution (v1 -> v2 -> v3): Scrubbed 3D Time-Tunnel Fan-Out + Bidirectional 'scan' Sweep + Flow Arrows
     const evolutionGrid = document.querySelector<HTMLElement>('[data-evolution-grid]');
     const evolutionCards = Array.from(
       document.querySelectorAll<HTMLElement>('[data-evolution-card]')
@@ -2709,27 +2762,30 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         delete evolutionGrid.dataset.evoSettled;
       });
 
+      const evoRange = getSafeScrubRange(evolutionGrid, 0.92, 0.42);
       const evoTl = gsap.timeline({
         scrollTrigger: {
-          trigger: evolutionGrid,
-          start: 'top 86%',
-          end: 'top 34%',
+          start: evoRange.start,
+          end: evoRange.end,
           scrub: 0.55,
+          invalidateOnRefresh: true,
           onUpdate: (self) => {
             evolutionGrid.dataset.evoSettled = self.progress > 0.985 ? 'true' : 'false';
           },
         },
       });
 
-      if (enable3DSpatial && isBelowViewport(evolutionGrid, 0.96)) {
+      if (enable3DSpatial && isBelowInitialFold(evolutionGrid, 0.92)) {
         ScrollTrigger.create({
           trigger: evolutionGrid,
-          start: 'top 86%',
-          once: true,
+          start: 'top 90%',
           onEnter: () => {
             if (evolutionGrid.getBoundingClientRect().bottom >= 0) {
-              morphStage?.triggerSectionPortal(evolutionGrid, 'scan');
+              morphStage?.triggerSectionPortal(evolutionGrid, 'scan', false);
             }
+          },
+          onLeaveBack: () => {
+            morphStage?.triggerSectionPortal(evolutionGrid, 'scan', true);
           },
         });
       }
@@ -2794,36 +2850,39 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
-    // 11. Recommendations (07 / review): 3D Horizontal Carousel Glide (preserves horizontal scroll & GIF hover)
+    // 11. Recommendations (07 / review): Bidirectional 3D Horizontal Carousel Glide (preserves horizontal scroll & GIF hover)
     const recCards = Array.from(
       document.querySelectorAll<HTMLElement>('#recommendations [data-recommendation-card]')
     );
     const isDesktopRec = window.innerWidth >= 1024;
     revealStagger(recCards, document.getElementById('recommendations-track'), {
-      x: isDesktopRec ? 52 : 24,
+      x: isDesktopRec ? 48 : 22,
       y: 0,
       scale: 0.92,
-      rotateY: isDesktopRec ? -14 : -6,
+      rotateY: isDesktopRec ? -12 : -6,
       perspective: 1200,
       transformOrigin: 'left center',
-      stagger: 0.08,
-      duration: 0.58,
+      stagger: 0.06,
+      startRatio: 0.96,
+      endRatio: 0.64,
     });
 
-    // 12. Contact (08 / deploy): Astrolabe Convergence Iris Finale + 'finale' Burst + Emerald Deploy Ring
+    // 12. Contact (08 / deploy): Reachable Bidirectional Astrolabe Convergence Iris Finale + 'finale' Burst
     if (deployFinale) {
       const isDesktopDeploy = window.innerWidth >= 1024;
+      const deployRange = getSafeScrubRange(deployFinale, 0.96, 0.58);
       gsap.fromTo(
         deployFinale,
         {
           clipPath: isDesktopDeploy
             ? 'inset(14% 10% 14% 10% round 44px)'
             : 'inset(9% 6% 9% 6% round 34px)',
-          scale: isDesktopDeploy ? 0.74 : 0.84,
+          scale: isDesktopDeploy ? 0.76 : 0.86,
+          opacity: 0.12,
           ...(enable3DSpatial
             ? {
                 transformPerspective: 1200,
-                rotateX: isDesktopDeploy ? 18 : 12,
+                rotateX: isDesktopDeploy ? 16 : 10,
                 transformOrigin: 'center center',
               }
             : {}),
@@ -2831,35 +2890,48 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         {
           clipPath: 'inset(0% 0% 0% 0% round 24px)',
           scale: 1,
+          opacity: 1,
           ...(enable3DSpatial ? { transformPerspective: 1200, rotateX: 0 } : {}),
           ease: 'none',
           scrollTrigger: {
-            trigger: deployFinale,
-            start: 'top 92%',
-            end: 'top 58%',
+            start: deployRange.start,
+            end: deployRange.end,
             scrub: 0.5,
+            invalidateOnRefresh: true,
+            onScrubComplete: (self) => {
+              if (self.progress >= 0.995) {
+                gsap.set(deployFinale, { clearProps: 'transform,clipPath,willChange' });
+              }
+            },
           },
         }
       );
 
       ScrollTrigger.create({
         trigger: deployFinale,
-        start: 'top 86%',
-        once: true,
+        start: 'top 90%',
         onEnter: () => {
           if (enable3DSpatial && deployFinale.getBoundingClientRect().bottom >= 0) {
-            morphStage?.triggerSectionPortal(deployFinale, 'finale');
+            morphStage?.triggerSectionPortal(deployFinale, 'finale', false);
+          }
+        },
+        onLeaveBack: () => {
+          if (enable3DSpatial) {
+            morphStage?.triggerSectionPortal(deployFinale, 'finale', true);
           }
         },
       });
 
       ScrollTrigger.create({
         trigger: deployFinale,
-        start: 'top 78%',
-        once: true,
+        start: 'top 80%',
         onEnter: () => {
           finaleTriggered = true;
           deployFinale.classList.add('is-deployed');
+        },
+        onLeaveBack: () => {
+          finaleTriggered = false;
+          deployFinale.classList.remove('is-deployed');
         },
       });
 
@@ -2872,10 +2944,10 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       );
       revealStagger(contactCards, deployFinale, {
         y: 16,
-        scale: 0.98,
-        stagger: 0.05,
-        duration: 0.44,
-        start: 'top 84%',
+        scale: 0.97,
+        stagger: 0.04,
+        startRatio: 0.95,
+        endRatio: 0.62,
       });
     }
   });
@@ -2906,6 +2978,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     a11yRefreshTimer = window.setTimeout(() => {
       a11yRefreshTimer = undefined;
       ScrollTrigger.refresh();
+      morphStage?.refreshTargets();
     }, 120);
   };
 
@@ -2914,6 +2987,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     a11yRefreshTimer = window.setTimeout(() => {
       a11yRefreshTimer = undefined;
       ScrollTrigger.refresh();
+      morphStage?.refreshTargets();
     }, 120);
   };
 
@@ -2921,9 +2995,18 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
   const recToggle = document.querySelector<HTMLButtonElement>('[data-rec-toggle]');
   recToggle?.addEventListener('click', onRecToggle);
 
+  const onWindowLoad = () => {
+    ScrollTrigger.refresh();
+    morphStage?.refreshTargets();
+  };
+  if (document.readyState !== 'complete') {
+    window.addEventListener('load', onWindowLoad, { once: true });
+  }
+
   cleanups.push(() => {
     if (a11yRefreshTimer !== undefined) window.clearTimeout(a11yRefreshTimer);
     window.removeEventListener('kb:a11y-change', onA11yChange);
+    window.removeEventListener('load', onWindowLoad);
     recToggle?.removeEventListener('click', onRecToggle);
   });
 

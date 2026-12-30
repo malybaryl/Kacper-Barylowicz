@@ -176,6 +176,11 @@ export interface UiDictionary {
     body: string;
     cta: string;
   };
+  bootLoader: {
+    stageInit: string;
+    stageSync: string;
+    stageReady: string;
+  };
   pipeline: {
     railAriaLabel: string;
     railHeader: string;
@@ -410,6 +415,11 @@ export const UI: Record<Locale, UiDictionary> = {
       body: 'Skoro sprawdzasz DevTools, pewnie cenisz czysty kod, testy i dobrą architekturę tak samo jak ja.',
       cta: 'Odezwij się: kacper.barylowicz@outlook.com | https://github.com/malybaryl',
     },
+    bootLoader: {
+      stageInit: 'inicjalizacja::scena-3d',
+      stageSync: 'synchronizacja::test-suites',
+      stageReady: 'gotowe',
+    },
     pipeline: {
       railAriaLabel: 'Nawigacja etapów potoku CI/CD',
       railHeader: 'PIPELINE',
@@ -641,6 +651,11 @@ export const UI: Record<Locale, UiDictionary> = {
       headline: 'Hey Inspector! Peeking under the hood of Portfolio v3.0',
       body: 'If you open DevTools on portfolios, you probably care about clean code, QA, and solid architecture as much as I do.',
       cta: 'Say hi: kacper.barylowicz@outlook.com | https://github.com/malybaryl',
+    },
+    bootLoader: {
+      stageInit: 'init::3d-stage',
+      stageSync: 'sync::test-suites',
+      stageReady: 'ready',
     },
     pipeline: {
       railAriaLabel: 'CI/CD pipeline stage navigation',

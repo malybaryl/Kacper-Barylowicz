@@ -1,0 +1,590 @@
+---
+import { getUi } from '../i18n/ui';
+import { withBase, type Locale } from '../utils/paths';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getUi(locale);
+---
+
+<noscript>
+  <style>
+    #kb-boot-loader {
+      display: none !important;
+    }
+  </style>
+</noscript>
+
+<div
+  id="kb-boot-loader"
+  aria-hidden="true"
+  data-boot-loader
+  data-stage-init={t.bootLoader.stageInit}
+  data-stage-sync={t.bootLoader.stageSync}
+  data-stage-ready={t.bootLoader.stageReady}
+  class="kb-boot-loader no-print fixed inset-0 z-[90]"
+>
+  <!-- GPU-composited split curtains (50.5% each = zero hairline seam) -->
+  <div class="kb-boot-curtain kb-boot-curtain-top bg-[var(--bg)]"></div>
+  <div class="kb-boot-curtain kb-boot-curtain-bottom bg-[var(--bg)]"></div>
+
+  <!-- Centered geometric emblem + minimal SDET boot telemetry -->
+  <div class="kb-boot-stage relative z-10 flex h-full w-full flex-col items-center justify-center px-6">
+    <div data-boot-core class="kb-boot-core flex flex-col items-center">
+      <!-- Focal emblem framed by 4 subtle architectural viewfinder ticks -->
+      <div class="kb-boot-emblem relative flex items-center justify-center">
+        <span class="kb-boot-tick kb-boot-tick-tl"></span>
+        <span class="kb-boot-tick kb-boot-tick-tr"></span>
+        <span class="kb-boot-tick kb-boot-tick-bl"></span>
+        <span class="kb-boot-tick kb-boot-tick-br"></span>
+
+        <div class="kb-boot-glow"></div>
+
+        <!-- Inline SVG: 8-vertex faceted wireframe diamond + dual tilted orbital rings -->
+        <svg
+          class="kb-boot-svg h-full w-full"
+          viewBox="0 0 180 180"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          focusable="false"
+        >
+          <!-- Outer tilted orbital ring A -->
+          <g class="kb-boot-orbit-a">
+            <ellipse
+              cx="90"
+              cy="90"
+              rx="74"
+              ry="28"
+              transform="rotate(-28 90 90)"
+              stroke="var(--accent)"
+              stroke-opacity="0.42"
+              stroke-width="1.15"
+              stroke-dasharray="5 4"
+            />
+            <circle cx="155" cy="56" r="2.2" fill="var(--accent)" fill-opacity="0.85" />
+          </g>
+
+          <!-- Counter-tilted orbital ring B -->
+          <g class="kb-boot-orbit-b">
+            <ellipse
+              cx="90"
+              cy="90"
+              rx="68"
+              ry="24"
+              transform="rotate(34 90 90)"
+              stroke="var(--border)"
+              stroke-opacity="0.85"
+              stroke-width="1.1"
+            />
+            <circle cx="34" cy="52" r="2" fill="var(--accent)" fill-opacity="0.7" />
+          </g>
+
+          <!-- 8-vertex faceted wireframe diamond (2 poles + 6 ring vertices) -->
+          <g class="kb-boot-diamond">
+            <!-- Outer diamond contour -->
+            <polygon
+              points="90,26 138,66 138,114 90,154 42,114 42,66"
+              stroke="var(--accent)"
+              stroke-opacity="0.85"
+              stroke-width="1.35"
+              stroke-linejoin="round"
+            />
+            <!-- Inner faceted prism ribs -->
+            <polygon
+              points="90,26 116,74 90,154 64,74"
+              stroke="var(--accent)"
+              stroke-opacity="0.45"
+              stroke-width="1"
+              stroke-linejoin="round"
+            />
+            <polyline
+              points="42,66 64,74 116,74 138,66"
+              stroke="var(--border)"
+              stroke-opacity="0.9"
+              stroke-width="1"
+              stroke-linejoin="round"
+            />
+            <polyline
+              points="42,114 64,106 116,106 138,114"
+              stroke="var(--border)"
+              stroke-opacity="0.75"
+              stroke-width="1"
+              stroke-linejoin="round"
+            />
+            <line
+              x1="64"
+              y1="74"
+              x2="64"
+              y2="106"
+              stroke="var(--accent)"
+              stroke-opacity="0.35"
+              stroke-width="1"
+            />
+            <line
+              x1="116"
+              y1="74"
+              x2="116"
+              y2="106"
+              stroke="var(--accent)"
+              stroke-opacity="0.35"
+              stroke-width="1"
+            />
+
+            <!-- 8 crisp wireframe vertices -->
+            <circle cx="90" cy="26" r="2.2" fill="var(--accent)" />
+            <circle cx="90" cy="154" r="2.2" fill="var(--accent)" />
+            <circle cx="138" cy="66" r="1.9" fill="var(--accent)" fill-opacity="0.85" />
+            <circle cx="138" cy="114" r="1.9" fill="var(--accent)" fill-opacity="0.85" />
+            <circle cx="42" cy="66" r="1.9" fill="var(--accent)" fill-opacity="0.85" />
+            <circle cx="42" cy="114" r="1.9" fill="var(--accent)" fill-opacity="0.85" />
+            <circle cx="64" cy="74" r="1.5" fill="var(--text)" fill-opacity="0.65" />
+            <circle cx="116" cy="106" r="1.5" fill="var(--text)" fill-opacity="0.65" />
+          </g>
+        </svg>
+
+        <!-- Theme-synced KB monogram centered inside the wireframe diamond -->
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <img
+            src={withBase('/img/light_logo.svg')}
+            alt=""
+            width="40"
+            height="40"
+            decoding="sync"
+            fetchpriority="high"
+            class="kb-boot-logo-dark h-10 w-10 shrink-0 select-none"
+          />
+          <img
+            src={withBase('/img/black_logo.svg')}
+            alt=""
+            width="40"
+            height="40"
+            decoding="sync"
+            fetchpriority="high"
+            class="kb-boot-logo-light hidden h-10 w-10 shrink-0 select-none"
+          />
+        </div>
+      </div>
+
+      <!-- Minimalist mono boot telemetry -->
+      <div class="mt-6 w-[min(228px,76vw)]">
+        <div class="h-[2px] w-full overflow-hidden rounded-full bg-[var(--border)]/55">
+          <div data-boot-bar class="kb-boot-bar h-full w-full bg-[var(--accent)]"></div>
+        </div>
+
+        <div class="mt-2.5 flex items-center justify-between gap-3 font-mono text-[11px] leading-none tracking-wide">
+          <span class="inline-flex min-w-0 items-center gap-1.5 text-[var(--text-muted)]">
+            <span class="kb-boot-dot h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
+            <span data-boot-status class="truncate">{t.bootLoader.stageInit}</span>
+          </span>
+          <span
+            data-boot-pct
+            class="shrink-0 font-semibold tabular-nums text-[var(--text)]"
+          >
+            00%
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .kb-boot-loader {
+    pointer-events: auto;
+    contain: layout style paint;
+  }
+
+  /* Strictly hide unless boot sequence is actively running or exiting */
+  :global(html:not([data-boot='active']):not([data-boot='exiting'])) .kb-boot-loader,
+  :global(html[data-motion='reduced']) .kb-boot-loader,
+  :global(html[data-motion='off']) .kb-boot-loader,
+  :global(html[data-contrast='high']) .kb-boot-loader {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:not([data-motion='full'])) .kb-boot-loader {
+      display: none !important;
+    }
+  }
+
+  @media print {
+    .kb-boot-loader {
+      display: none !important;
+    }
+  }
+
+  /* Theme-synced KB logo matching Navbar behavior */
+  :global(html[data-theme='light']) .kb-boot-logo-dark {
+    display: none;
+  }
+
+  :global(html[data-theme='light']) .kb-boot-logo-light {
+    display: block;
+  }
+
+  /* Split curtains: 50.5% height each to prevent any sub-pixel hairline gap */
+  .kb-boot-curtain {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50.5%;
+    will-change: transform;
+    transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .kb-boot-curtain-top {
+    top: 0;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .kb-boot-curtain-bottom {
+    bottom: 0;
+    transform: translate3d(0, 0, 0);
+  }
+
+  /* Center focal emblem sizing (responsive down to 360px mobile) */
+  .kb-boot-emblem {
+    width: clamp(132px, 34vw, 168px);
+    height: clamp(132px, 34vw, 168px);
+  }
+
+  .kb-boot-core {
+    will-change: transform, opacity;
+    transform: scale3d(1, 1, 1);
+    opacity: 1;
+    transition:
+      transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Subtle ambient glow matching theme accent */
+  .kb-boot-glow {
+    position: absolute;
+    inset: 18%;
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--accent) 22%, transparent) 0%,
+      transparent 72%
+    );
+    opacity: 0.75;
+    pointer-events: none;
+    animation: kb-boot-pulse 2.4s ease-in-out infinite;
+  }
+
+  /* 4 architectural corner viewfinder ticks */
+  .kb-boot-tick {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 0 solid color-mix(in srgb, var(--accent) 55%, var(--border));
+    pointer-events: none;
+  }
+
+  .kb-boot-tick-tl {
+    top: 2px;
+    left: 2px;
+    border-top-width: 1.5px;
+    border-left-width: 1.5px;
+  }
+
+  .kb-boot-tick-tr {
+    top: 2px;
+    right: 2px;
+    border-top-width: 1.5px;
+    border-right-width: 1.5px;
+  }
+
+  .kb-boot-tick-bl {
+    bottom: 2px;
+    left: 2px;
+    border-bottom-width: 1.5px;
+    border-left-width: 1.5px;
+  }
+
+  .kb-boot-tick-br {
+    bottom: 2px;
+    right: 2px;
+    border-bottom-width: 1.5px;
+    border-right-width: 1.5px;
+  }
+
+  /* Gentle pure-transform wireframe & orbital rotation */
+  .kb-boot-orbit-a {
+    transform-origin: 90px 90px;
+    animation: kb-boot-spin-cw 11s linear infinite;
+  }
+
+  .kb-boot-orbit-b {
+    transform-origin: 90px 90px;
+    animation: kb-boot-spin-ccw 15s linear infinite;
+  }
+
+  .kb-boot-diamond {
+    transform-origin: 90px 90px;
+    animation: kb-boot-diamond-float 4.2s ease-in-out infinite;
+  }
+
+  .kb-boot-bar {
+    transform-origin: left center;
+    transform: scaleX(0);
+    will-change: transform;
+  }
+
+  .kb-boot-dot {
+    animation: kb-boot-pulse 1.1s ease-in-out infinite;
+  }
+
+  /* Exit handoff: center emblem scales forward + fades as split curtains part */
+  :global(html[data-boot='exiting']) .kb-boot-loader {
+    pointer-events: none;
+  }
+
+  :global(html[data-boot='exiting']) .kb-boot-curtain-top {
+    transform: translate3d(0, -100%, 0);
+  }
+
+  :global(html[data-boot='exiting']) .kb-boot-curtain-bottom {
+    transform: translate3d(0, 100%, 0);
+  }
+
+  :global(html[data-boot='exiting']) .kb-boot-core {
+    transform: scale3d(1.14, 1.14, 1);
+    opacity: 0;
+  }
+
+  @keyframes kb-boot-spin-cw {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes kb-boot-spin-ccw {
+    from {
+      transform: rotate(360deg);
+    }
+    to {
+      transform: rotate(0deg);
+    }
+  }
+
+  @keyframes kb-boot-diamond-float {
+    0%,
+    100% {
+      transform: rotate(0deg) scale(1);
+    }
+    50% {
+      transform: rotate(12deg) scale(1.035);
+    }
+  }
+
+  @keyframes kb-boot-pulse {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  (() => {
+    const root = document.documentElement;
+    const loader = document.getElementById('kb-boot-loader');
+    if (!loader) return;
+
+    if (root.dataset.boot !== 'active') {
+      loader.remove();
+      return;
+    }
+
+    const barEl = loader.querySelector<HTMLElement>('[data-boot-bar]');
+    const pctEl = loader.querySelector<HTMLElement>('[data-boot-pct]');
+    const statusEl = loader.querySelector<HTMLElement>('[data-boot-status]');
+
+    const stageInit = loader.dataset.stageInit ?? 'init::3d-stage';
+    const stageSync = loader.dataset.stageSync ?? 'sync::test-suites';
+    const stageReady = loader.dataset.stageReady ?? 'ready';
+
+    const MIN_DURATION_MS = 520;
+    const FINISH_GLIDE_MS = 120;
+    const EXIT_HOLD_MS = 110;
+    const CURTAIN_EXIT_MS = 540;
+    const FAILSAFE_MS = 1500;
+
+    const startTime = performance.now();
+    let progress = 0;
+    let isReady = Boolean(
+      (window as unknown as { __KB_STAGE_READY__?: boolean }).__KB_STAGE_READY__
+    );
+    let fontsDone = false;
+    let windowLoaded = document.readyState === 'complete';
+    let syncedStatus = false;
+    let finishing = false;
+    let finishStart = 0;
+    let finishFrom = 0;
+    let exited = false;
+    let rafId = 0;
+    let failsafeTimer: number | undefined;
+
+    const renderProgress = (value: number) => {
+      const clamped = Math.min(1, Math.max(0, value));
+      if (barEl) {
+        barEl.style.transform = `scaleX(${clamped.toFixed(4)})`;
+      }
+      if (pctEl) {
+        const pct = Math.round(clamped * 100);
+        pctEl.textContent = `${String(pct).padStart(2, '0')}%`;
+      }
+    };
+
+    const cleanupListeners = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (failsafeTimer !== undefined) {
+        window.clearTimeout(failsafeTimer);
+        failsafeTimer = undefined;
+      }
+      window.removeEventListener('kb:stage-ready', onStageReady);
+      window.removeEventListener('load', onWindowLoad);
+      window.removeEventListener('kb:motion-change', onPreferenceChange);
+      window.removeEventListener('kb:a11y-change', onPreferenceChange);
+    };
+
+    const abortImmediately = () => {
+      if (exited) return;
+      exited = true;
+      cleanupListeners();
+      root.dataset.boot = 'done';
+      window.dispatchEvent(new CustomEvent('kb:boot-complete'));
+      loader.remove();
+    };
+
+    const runExitSequence = () => {
+      if (exited) return;
+      exited = true;
+      cleanupListeners();
+
+      if (statusEl) statusEl.textContent = stageReady;
+      renderProgress(1);
+
+      window.setTimeout(() => {
+        root.dataset.boot = 'exiting';
+        window.dispatchEvent(new CustomEvent('kb:boot-complete'));
+
+        window.setTimeout(() => {
+          root.dataset.boot = 'done';
+          loader.remove();
+        }, CURTAIN_EXIT_MS);
+      }, EXIT_HOLD_MS);
+    };
+
+    const markReady = () => {
+      isReady = true;
+    };
+
+    const onStageReady = () => {
+      markReady();
+    };
+
+    const checkFallbackReadiness = () => {
+      if (fontsDone && windowLoaded) {
+        markReady();
+      }
+    };
+
+    const onWindowLoad = () => {
+      windowLoaded = true;
+      checkFallbackReadiness();
+    };
+
+    const onPreferenceChange = () => {
+      if (root.dataset.motion !== 'full' || root.dataset.contrast === 'high') {
+        abortImmediately();
+      }
+    };
+
+    if (statusEl) statusEl.textContent = stageInit;
+    renderProgress(0);
+
+    window.addEventListener('kb:stage-ready', onStageReady, { once: true });
+    if (!windowLoaded) {
+      window.addEventListener('load', onWindowLoad, { once: true });
+    }
+    window.addEventListener('kb:motion-change', onPreferenceChange);
+    window.addEventListener('kb:a11y-change', onPreferenceChange);
+
+    if (document.fonts && typeof document.fonts.ready?.then === 'function') {
+      void document.fonts.ready.then(
+        () => {
+          fontsDone = true;
+          checkFallbackReadiness();
+        },
+        () => {
+          fontsDone = true;
+          checkFallbackReadiness();
+        }
+      );
+    } else {
+      fontsDone = true;
+      checkFallbackReadiness();
+    }
+
+    failsafeTimer = window.setTimeout(() => {
+      runExitSequence();
+    }, FAILSAFE_MS);
+
+    const tick = (now: number) => {
+      if (exited) return;
+
+      if (root.dataset.motion !== 'full' || root.dataset.contrast === 'high') {
+        abortImmediately();
+        return;
+      }
+
+      const elapsed = now - startTime;
+
+      if (!finishing) {
+        const target = 0.78 * (1 - Math.exp(-elapsed / 290));
+        progress = Math.min(0.78, progress + (target - progress) * 0.2);
+
+        if (!syncedStatus && (progress >= 0.35 || elapsed >= 260)) {
+          syncedStatus = true;
+          if (statusEl) statusEl.textContent = stageSync;
+        }
+
+        if (isReady && elapsed >= MIN_DURATION_MS) {
+          finishing = true;
+          finishStart = now;
+          finishFrom = progress;
+          if (statusEl) statusEl.textContent = stageReady;
+        }
+      } else {
+        const u = Math.min(1, (now - finishStart) / FINISH_GLIDE_MS);
+        const eased = 1 - Math.pow(1 - u, 3);
+        progress = finishFrom + (1 - finishFrom) * eased;
+
+        if (u >= 1) {
+          runExitSequence();
+          return;
+        }
+      }
+
+      renderProgress(progress);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+  })();
+</script>

@@ -68,15 +68,15 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
     subtitle:
       'Szczegółowe zasady ochrony danych osobowych oraz wykorzystania plików cookies w serwisie portfolio inż. Kacpra Baryłowicza.',
     lastUpdatedLabel: 'Ostatnia aktualizacja:',
-    lastUpdatedDate: '29 grudnia 2026 r.',
-    lastUpdatedIso: '2026-12-29',
+    lastUpdatedDate: '30 grudnia 2026 r.',
+    lastUpdatedIso: '2026-12-30',
     tocHeading: 'Spis treści',
     summaryTitle: 'Najważniejsze informacje w skrócie',
     summaryPoints: [
       'Serwis jest statyczną stroną internetową hostowaną w usłudze GitHub Pages — bez kont użytkowników, formularzy backendowych i płatności.',
       'Nie stosujemy żadnych trackerów reklamowych, pikseli marketingowych ani zewnętrznej analityki śledzącej.',
       'Używamy wyłącznie lekkich plików cookies do zapisania decyzji o zgodzie oraz opcjonalnych preferencji interfejsu (motyw, język, animacje, dostępność).',
-      'Filmy YouTube działają w trybie click-to-load (youtube-nocookie.com) — dopóki nie klikniesz „Odtwórz”, żadne dane nie są wysyłane do YouTube.',
+      'W sekcji „O mnie” osadzono leniwie ładowany odtwarzacz YouTube w trybie rozszerzonej prywatności (youtube-nocookie.com, loading="lazy").',
     ],
     sectionsBeforeCookies: [
       {
@@ -144,7 +144,7 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
         {
           name: 'kb_theme',
           category: 'Funkcjonalne',
-          purpose: 'Zapamiętuje wybrany motyw wizualny (Dark SDET lub Light Enterprise).',
+          purpose: 'Zapamiętuje wybrany motyw wizualny (Ciemny lub Jasny).',
           duration: '12 miesięcy',
           legalBasis: 'Art. 6 ust. 1 lit. a RODO (dobrowolna zgoda)',
         },
@@ -181,8 +181,8 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
         number: '5.',
         title: 'Treści osadzone i odnośniki do serwisów zewnętrznych',
         paragraphs: [
-          'W sekcji projektów materiały wideo z platformy YouTube są osadzane za pośrednictwem prywatnościowej fasady click-to-load korzystającej z domeny youtube-nocookie.com (tryb rozszerzonej prywatności). Przed Twoim wyraźnym kliknięciem przycisku odtwarzania strona nie wysyła żadnych żądań do serwerów YouTube/Google i nie zapisuje żadnych plików cookies YouTube.',
-          'Dopiero świadome kliknięcie odtwarzacza powoduje załadowanie ramki z domeny youtube-nocookie.com, co wiąże się z przetwarzaniem danych technicznych przez Google Ireland Limited / Google LLC zgodnie z polityką prywatności Google.',
+          'W sekcji „O mnie” osadzony jest wideo-odtwarzacz z platformy YouTube korzystający z domeny youtube-nocookie.com (tryb rozszerzonej prywatności) oraz atrybutu loading="lazy", dzięki czemu ramka ładuje się dopiero w miarę przewijania strony w pobliże sekcji.',
+          'Wyświetlenie i odtworzenie materiału w osadzonym odtwarzaczu powoduje nawiązanie połączenia z domeną youtube-nocookie.com oraz przetwarzanie danych technicznych przez Google Ireland Limited / Google LLC zgodnie z polityką prywatności Google.',
           'Serwis zawiera także odnośniki zewnętrzne prowadzące do profili i publikacji w serwisach trzecich: LinkedIn, GitHub, GitLab, itch.io, Discord oraz blog Devesol. Po opuszczeniu tej strony obowiązują polityki prywatności i zasady cookies właściwych operatorów tych serwisów.',
         ],
       },
@@ -227,15 +227,15 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
     subtitle:
       'Clear, comprehensive information on personal data protection and cookie usage on the portfolio of Kacper Baryłowicz, B.Eng.',
     lastUpdatedLabel: 'Last updated:',
-    lastUpdatedDate: 'December 29, 2026',
-    lastUpdatedIso: '2026-12-29',
+    lastUpdatedDate: 'December 30, 2026',
+    lastUpdatedIso: '2026-12-30',
     tocHeading: 'Table of contents',
     summaryTitle: 'Privacy at a glance',
     summaryPoints: [
       'This is a static website hosted on GitHub Pages — with no user accounts, no backend contact forms, and no payment processing.',
       'Zero advertising trackers, zero marketing pixels, and zero third-party behavioral analytics.',
       'Only lightweight first-party cookies are used to store your consent choice and optional UI preferences (theme, language, motion, accessibility).',
-      'Embedded YouTube previews use a click-to-load facade (youtube-nocookie.com) — zero YouTube cookies or requests are sent before you explicitly click play.',
+      'The About section embeds a lazily loaded YouTube player in privacy-enhanced mode (youtube-nocookie.com, loading="lazy").',
     ],
     sectionsBeforeCookies: [
       {
@@ -303,7 +303,7 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
         {
           name: 'kb_theme',
           category: 'Functional',
-          purpose: 'Remembers your chosen visual theme (Dark SDET or Light Enterprise).',
+          purpose: 'Remembers your chosen visual theme (Dark or Light).',
           duration: '12 months',
           legalBasis: 'Art. 6(1)(a) GDPR (voluntary consent)',
         },
@@ -340,8 +340,8 @@ const PRIVACY_DOCS: Record<Locale, PrivacyDocument> = {
         number: '5.',
         title: 'Embedded Content & External Links',
         paragraphs: [
-          'Project video demonstrations from YouTube are integrated using a privacy-first click-to-load facade pointing to youtube-nocookie.com (privacy-enhanced mode). Until you explicitly click to play a video, no connection is made to YouTube/Google servers and zero YouTube cookies are placed on your device.',
-          'Once you actively choose to load a video player, the embedded frame from youtube-nocookie.com is loaded and technical connection data is processed by Google Ireland Limited / Google LLC under Google’s privacy policy.',
+          'The About section includes a lazily loaded embedded YouTube player served via youtube-nocookie.com (privacy-enhanced mode) with native loading="lazy", deferring network requests until the section approaches the viewport.',
+          'When the embedded player loads and plays video content, technical connection data is processed by Google Ireland Limited / Google LLC under Google’s privacy policy.',
           'This website also contains external links to third-party platforms: LinkedIn, GitHub, GitLab, itch.io, Discord, and the Devesol blog. Once you follow an external link, the privacy and cookie policies of those respective operators apply.',
         ],
       },

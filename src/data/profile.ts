@@ -115,7 +115,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
         durationBadge: 'YouTube · PL',
         playLabel: 'Odtwórz wideo-wizytówkę (YouTube, tryb bez ciasteczek)',
         privacyNote:
-          'Kliknięcie ładuje odtwarzacz YouTube w trybie rozszerzonej prywatności (youtube-nocookie.com). Zero zewnętrznych cookies przed odtworzeniem.',
+          'Osadzony odtwarzacz YouTube w trybie rozszerzonej prywatności (youtube-nocookie.com), ładowany leniwie (loading="lazy").',
         iframeTitle: 'Wideo-wizytówka: inż. Kacper Baryłowicz (PL)',
       },
       metricsHeading: 'Kluczowe liczby',
@@ -199,7 +199,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
         durationBadge: 'YouTube · EN',
         playLabel: 'Play introduction video (YouTube privacy-enhanced mode)',
         privacyNote:
-          'Loads YouTube in privacy-enhanced mode (youtube-nocookie.com) only after you click play. Zero third-party cookies on page load.',
+          'Lazily loaded YouTube player in privacy-enhanced mode (youtube-nocookie.com).',
         iframeTitle: 'Video Introduction: Kacper Baryłowicz, B.Eng. (EN)',
       },
       metricsHeading: 'By the numbers',

@@ -1,6 +1,7 @@
 export interface ArticleItem {
   id: string;
   url: string;
+  linkedinUrl?: string;
   publisher: string;
   cover: string;
   coverAlt: {
@@ -57,6 +58,7 @@ export const ARTICLES: readonly ArticleItem[] = [
   {
     id: 'self-hosted-updates',
     url: 'https://devesol.pl/dlaczego-regularne-aktualizacje-narzedzi-self-hosted-to-nie-opcja-a-koniecznosc/',
+    linkedinUrl: 'https://lnkd.in/p/duBdzUqz',
     publisher: 'Devesol Blog',
     cover: '/img/articles/self-hosted-updates.webp',
     coverAlt: {

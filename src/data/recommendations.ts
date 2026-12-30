@@ -26,6 +26,8 @@ export interface RecommendationsCopy {
   linkedinCta: string;
   linkedinHref: string;
   countSummary: string;
+  pinScrollHint: string;
+  pinProgressAriaLabel: string;
 }
 
 export const LINKEDIN_RECOMMENDATIONS_URL =
@@ -179,6 +181,8 @@ const COPY: Record<Locale, RecommendationsCopy> = {
     linkedinCta: 'Zobacz wszystkie rekomendacje na LinkedIn',
     linkedinHref: LINKEDIN_RECOMMENDATIONS_URL,
     countSummary: '6 zweryfikowanych rekomendacji · LinkedIn',
+    pinScrollHint: 'Przewijaj w dół, aby przejść przez recenzje',
+    pinProgressAriaLabel: 'Postęp przeglądania rekomendacji',
   },
   en: {
     stageBadge: '07 / review',
@@ -196,6 +200,8 @@ const COPY: Record<Locale, RecommendationsCopy> = {
     linkedinCta: 'View all recommendations on LinkedIn',
     linkedinHref: LINKEDIN_RECOMMENDATIONS_URL,
     countSummary: '6 verified recommendations · LinkedIn',
+    pinScrollHint: 'Scroll down to browse recommendations',
+    pinProgressAriaLabel: 'Recommendations scroll progress',
   },
 };
 

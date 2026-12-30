@@ -37,7 +37,7 @@ export const EVOLUTION_DATA: Record<Locale, EvolutionContent> = {
     badge: 'Ewolucja projektu',
     heading: 'Jak zmieniało się to portfolio (v1 → v2 → v3)',
     subtitle:
-      'Pierwsze dwie wersje napisałem całkowicie ręcznie, bez pomocy AI. W trzeciej łączę doświadczenie zdobyte przez lata kodowania z narzędziami AI, bo tak zmienia się dziś praca inżyniera.',
+      'Pierwsze dwie wersje napisałem całkowicie ręcznie, bez pomocy AI. W trzeciej łączę doświadczenie zdobyte przez lata programowania z narzędziami AI, bo tak zmienia się dziś praca inżyniera.',
     currentBadge: 'Aktualna wersja',
     branchLabel: 'Gałąź',
     openExternalSrOnly: '(otwiera się w nowej karcie)',
@@ -95,7 +95,7 @@ export const EVOLUTION_DATA: Record<Locale, EvolutionContent> = {
     badge: 'Portfolio Evolution',
     heading: 'How this portfolio evolved (v1 → v2 → v3)',
     subtitle:
-      'I wrote the first two versions completely by hand without AI. For v3, I paired years of hands-on coding experience with AI tools to keep pace with how software engineering is changing.',
+      'I wrote the first two versions completely by hand without AI. For v3, I paired years of hands-on programming experience with AI tools to keep pace with how software engineering is changing.',
     currentBadge: 'Current version',
     branchLabel: 'Branch',
     openExternalSrOnly: '(opens in a new tab)',
@@ -137,7 +137,7 @@ export const EVOLUTION_DATA: Record<Locale, EvolutionContent> = {
         isCurrent: true,
         stack: ['Astro 5', 'TypeScript', 'Tailwind v4', 'GSAP / Lenis'],
         summary:
-          'Third version built by combining years of hands-on coding experience with AI tools. Ships WCAG 2.2 AA accessibility, dual themes, PL/EN routes, and project case studies.',
+          'Third version built by combining years of hands-on programming experience with AI tools. Ships WCAG 2.2 AA accessibility, dual themes, PL/EN routes, and project case studies.',
         imageDark: '/img/projects/portfolio-evolution/portfolio-v3-dark.webp',
         imageDarkAlt:
           'Screenshot of Portfolio v3.0 (2026) in Dark theme built with Astro 5, TypeScript, and Tailwind CSS v4',

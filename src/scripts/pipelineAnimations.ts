@@ -2793,11 +2793,18 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       let pinTween: gsap.core.Tween | null = null;
       let pinTrigger: ScrollTrigger | null = null;
       let resizeDebounceId: number | undefined;
+      const recPinTop = 72;
 
       const getMaxTranslateX = (): number =>
         Math.max(0, recTrackInner.scrollWidth - recTrack.clientWidth);
 
       const getDesktopPageCount = (): number => Math.max(1, Math.ceil(recCards.length / 3));
+
+      const fitsPinnedViewport = (): boolean => {
+        const sectionTop = recSection.getBoundingClientRect().top;
+        const stageBottom = recPinStage.getBoundingClientRect().bottom;
+        return recPinTop + stageBottom - sectionTop <= window.innerHeight;
+      };
 
       const syncPinUi = (progress: number, isActive: boolean) => {
         const clamped = Math.min(1, Math.max(0, progress));
@@ -2903,14 +2910,13 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         // Apply compact pinned layout before measuring stage height & horizontal overflow
         recCarousel.dataset.pinned = 'true';
         recSection.dataset.recPinned = 'true';
-        recTrack.scrollLeft = 0;
 
         const maxX = getMaxTranslateX();
-        const fitsViewport = recPinStage.offsetHeight <= window.innerHeight - 64;
-        if (maxX <= 40 || !fitsViewport) {
+        if (maxX <= 40 || !fitsPinnedViewport()) {
           clearPinVisualState();
           return false;
         }
+        recTrack.scrollLeft = 0;
 
         pinTween = gsap.to(recTrackInner, {
           x: () => -getMaxTranslateX(),
@@ -2919,7 +2925,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             trigger: recSection,
             pin: true,
             pinSpacing: true,
-            start: 'top top+=72',
+            start: `top top+=${recPinTop}`,
             end: () => `+=${Math.round(Math.max(720, getMaxTranslateX() * 1.25))}`,
             scrub: 0.6,
             anticipatePin: 1,
@@ -2976,7 +2982,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
               window.innerWidth >= 1024 &&
               recCarousel.dataset.view === 'carousel' &&
               getMaxTranslateX() > 40 &&
-              recPinStage.offsetHeight <= window.innerHeight - 64;
+              fitsPinnedViewport();
             if (!stillEligible) {
               destroyPin(true);
             }
@@ -2991,12 +2997,14 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
       window.addEventListener('kb:rec-pin-seek', onPinSeek);
       window.addEventListener('kb:rec-view-change', onRecViewChange);
+      window.addEventListener('kb:a11y-change', onPinResize);
       window.addEventListener('resize', onPinResize, { passive: true });
 
       cleanups.push(() => {
         if (resizeDebounceId !== undefined) window.clearTimeout(resizeDebounceId);
         window.removeEventListener('kb:rec-pin-seek', onPinSeek);
         window.removeEventListener('kb:rec-view-change', onRecViewChange);
+        window.removeEventListener('kb:a11y-change', onPinResize);
         window.removeEventListener('resize', onPinResize);
         destroyPin(false);
       });

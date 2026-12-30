@@ -439,16 +439,16 @@ const copy =
             <div
               id="projects-all-tags-popover"
               data-tags-popover
-              data-text-safe
+              data-lenis-prevent
               role="dialog"
               aria-modal="false"
               aria-labelledby="projects-tags-popover-title"
               data-selected-template={copy.popoverSelectedTemplate}
               hidden
-              class="tags-popover absolute left-0 top-full z-30 mt-2 w-full max-w-3xl rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 shadow-2xl"
+              class="tags-popover fixed z-[35] flex max-w-[calc(100vw-2rem)] flex-col overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 shadow-2xl"
             >
               <!-- Popover Header -->
-              <div class="flex items-center justify-between gap-3 border-b border-[var(--border)] pb-2">
+              <div class="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] pb-2">
                 <div class="flex flex-wrap items-center gap-2 min-w-0">
                   <p
                     id="projects-tags-popover-title"
@@ -485,7 +485,7 @@ const copy =
               </div>
 
               <!-- Mini Tag Search -->
-              <div class="relative mt-3">
+              <div class="relative mt-3 shrink-0">
                 <label for="projects-tags-search" class="sr-only">
                   {copy.tagsSearchLabel}
                 </label>
@@ -515,8 +515,9 @@ const copy =
 
               <!-- Scrollable Grouped Tag List -->
               <div
-                class="mt-3 max-h-[260px] space-y-4 overflow-y-auto overscroll-contain pr-1"
+                class="mt-3 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1"
                 data-tags-popover-list
+                data-lenis-prevent
               >
                 {popularTags.length > 0 && (
                   <div data-tags-group="popular">
@@ -599,7 +600,7 @@ const copy =
               </div>
 
               <!-- Popover Footer -->
-              <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5">
+              <div class="mt-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5">
                 <p
                   data-tags-popover-match-count
                   class="font-mono text-xs text-[var(--text-muted)]"
@@ -1101,6 +1102,7 @@ const copy =
     const tagsPopoverCloseBtn = document.querySelector<HTMLButtonElement>('[data-tags-popover-close]');
     const tagsPopoverDoneBtn = document.querySelector<HTMLButtonElement>('[data-tags-popover-done]');
     const tagsPopoverSearchInput = document.querySelector<HTMLInputElement>('[data-tags-popover-search]');
+    const tagsPopoverList = document.querySelector<HTMLElement>('[data-tags-popover-list]');
     const tagsPopoverSelectedEl = document.querySelector<HTMLElement>('[data-tags-popover-selected]');
     const tagsPopoverMatchCountEl = document.querySelector<HTMLElement>('[data-tags-popover-match-count]');
     const tagsPopoverEmptyEl = document.querySelector<HTMLElement>('[data-tags-popover-empty]');
@@ -1116,12 +1118,22 @@ const copy =
         .trim();
 
     if (filterContainer && track) {
+      // Portal the floating popover to document.body so it paints above the z-20 3D foreground canvas
+      if (tagsPopover && tagsPopover.parentElement !== document.body) {
+        document.body.appendChild(tagsPopover);
+      }
+
       const categoryButtons = Array.from(
         filterContainer.querySelectorAll<HTMLButtonElement>('[data-filter-btn]')
       );
-      const tagButtons = tagFiltersContainer
-        ? Array.from(tagFiltersContainer.querySelectorAll<HTMLButtonElement>('[data-tag-btn]'))
-        : [];
+      const tagButtons = [
+        ...(tagFiltersContainer
+          ? Array.from(tagFiltersContainer.querySelectorAll<HTMLButtonElement>('[data-tag-btn]'))
+          : []),
+        ...(tagsPopover
+          ? Array.from(tagsPopover.querySelectorAll<HTMLButtonElement>('[data-tag-btn]'))
+          : []),
+      ];
       const activeExtraTagButtons = tagFiltersContainer
         ? Array.from(
             tagFiltersContainer.querySelectorAll<HTMLButtonElement>('[data-active-extra-tag]')
@@ -1245,6 +1257,98 @@ const copy =
         }
       };
 
+      let repositionRafId = 0;
+
+      const positionPopover = () => {
+        if (!tagsPopover || !expandTagsBtn || !tagFiltersContainer || !isPopoverOpen) return;
+        const navbar = document.querySelector<HTMLElement>('header.site-header');
+        const navbarBottom = Math.ceil(navbar?.getBoundingClientRect().bottom ?? 72) + 8;
+        const width = Math.min(768, window.innerWidth - 32);
+        const containerLeft = tagFiltersContainer.getBoundingClientRect().left;
+        const maxLeft = Math.max(16, window.innerWidth - width - 16);
+        const left = Math.min(Math.max(16, containerLeft), maxLeft);
+        const triggerRect = expandTagsBtn.getBoundingClientRect();
+
+        if (triggerRect.bottom < navbarBottom - 60 || triggerRect.top > window.innerHeight + 40) {
+          closePopover({ restoreFocus: false });
+          return;
+        }
+
+        const spaceBelow = window.innerHeight - triggerRect.bottom - 20;
+        const spaceAbove = triggerRect.top - navbarBottom - 8;
+        const MIN_USABLE_POPOVER_HEIGHT = 280;
+        const fullViewportHeight = Math.max(160, Math.floor(window.innerHeight - navbarBottom - 16));
+
+        tagsPopover.style.width = `${width}px`;
+        tagsPopover.style.left = `${Math.round(left)}px`;
+
+        if (spaceBelow >= 300 || spaceBelow >= spaceAbove) {
+          const top = Math.max(navbarBottom, Math.round(triggerRect.bottom + 8));
+          const maxFromTop = Math.max(120, Math.floor(window.innerHeight - top - 16));
+          if (maxFromTop < MIN_USABLE_POPOVER_HEIGHT && fullViewportHeight > maxFromTop) {
+            tagsPopover.style.top = `${navbarBottom}px`;
+            tagsPopover.style.bottom = '';
+            tagsPopover.style.maxHeight = `${Math.min(520, fullViewportHeight)}px`;
+          } else {
+            const maxHeight = Math.min(520, maxFromTop);
+            tagsPopover.style.top = `${top}px`;
+            tagsPopover.style.bottom = '';
+            tagsPopover.style.maxHeight = `${maxHeight}px`;
+          }
+        } else {
+          const bottom = Math.max(16, Math.round(window.innerHeight - triggerRect.top + 8));
+          const maxFromBottom = Math.max(120, Math.floor(window.innerHeight - bottom - navbarBottom));
+          if (maxFromBottom < MIN_USABLE_POPOVER_HEIGHT && fullViewportHeight > maxFromBottom) {
+            tagsPopover.style.top = `${navbarBottom}px`;
+            tagsPopover.style.bottom = '';
+            tagsPopover.style.maxHeight = `${Math.min(520, fullViewportHeight)}px`;
+          } else {
+            const maxHeight = Math.min(520, maxFromBottom);
+            tagsPopover.style.top = '';
+            tagsPopover.style.bottom = `${bottom}px`;
+            tagsPopover.style.maxHeight = `${maxHeight}px`;
+          }
+        }
+      };
+
+      const schedulePositionPopover = () => {
+        if (!isPopoverOpen || repositionRafId !== 0) return;
+        repositionRafId = window.requestAnimationFrame(() => {
+          repositionRafId = 0;
+          positionPopover();
+        });
+      };
+
+      const handlePopoverWheel = (event: WheelEvent) => {
+        if (!tagsPopover) return;
+        const target = event.target as Node | null;
+        const inScrollableList =
+          tagsPopoverList &&
+          target &&
+          tagsPopoverList.contains(target) &&
+          tagsPopoverList.scrollHeight > tagsPopoverList.clientHeight;
+        const popoverCanScroll = tagsPopover.scrollHeight > tagsPopover.clientHeight;
+        if (!inScrollableList && !popoverCanScroll) {
+          event.preventDefault();
+        }
+      };
+
+      const bindPopoverPositionListeners = () => {
+        window.addEventListener('scroll', schedulePositionPopover, { passive: true });
+        window.addEventListener('resize', schedulePositionPopover, { passive: true });
+        tagsPopover?.addEventListener('wheel', handlePopoverWheel, { passive: false });
+      };
+
+      const unbindPopoverPositionListeners = () => {
+        window.removeEventListener('scroll', schedulePositionPopover);
+        window.removeEventListener('resize', schedulePositionPopover);
+        tagsPopover?.removeEventListener('wheel', handlePopoverWheel);
+        if (repositionRafId !== 0) {
+          window.cancelAnimationFrame(repositionRafId);
+          repositionRafId = 0;
+        }
+      };
+
       const openPopover = (options: { focusSearch?: boolean } = {}) => {
         if (!tagsPopover || !expandTagsBtn || isPopoverOpen) return;
         isPopoverOpen = true;
@@ -1253,6 +1357,9 @@ const copy =
         expandTagsChevron?.classList.add('rotate-180');
         filterPopoverTags();
         syncTagsUI();
+        positionPopover();
+        if (!isPopoverOpen) return;
+        bindPopoverPositionListeners();
         if (options.focusSearch) {
           tagsPopoverSearchInput?.focus({ preventScroll: true });
         }
@@ -1261,7 +1368,13 @@ const copy =
       const closePopover = (options: { restoreFocus?: boolean } = {}) => {
         if (!tagsPopover || !expandTagsBtn || !isPopoverOpen) return;
         isPopoverOpen = false;
+        unbindPopoverPositionListeners();
         tagsPopover.hidden = true;
+        tagsPopover.style.top = '';
+        tagsPopover.style.bottom = '';
+        tagsPopover.style.left = '';
+        tagsPopover.style.width = '';
+        tagsPopover.style.maxHeight = '';
         expandTagsBtn.setAttribute('aria-expanded', 'false');
         expandTagsChevron?.classList.remove('rotate-180');
         if (tagsPopoverSearchInput && tagsPopoverSearchInput.value !== '') {
@@ -1406,6 +1519,9 @@ const copy =
 
         lastVisibleCount = visibleCount;
         syncTagsUI();
+        if (isPopoverOpen) {
+          positionPopover();
+        }
 
         if (searchClearBtn) {
           searchClearBtn.hidden = rawQuery.length === 0;
@@ -1517,9 +1633,9 @@ const copy =
         });
 
         document.addEventListener('click', (event) => {
-          if (!isPopoverOpen || !tagFiltersContainer) return;
+          if (!isPopoverOpen || !tagFiltersContainer || !tagsPopover) return;
           const target = event.target as Node | null;
-          if (target && !tagFiltersContainer.contains(target)) {
+          if (target && !tagFiltersContainer.contains(target) && !tagsPopover.contains(target)) {
             closePopover({ restoreFocus: false });
           }
         });

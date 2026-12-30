@@ -1700,12 +1700,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       startHeroOpening();
     }
 
-    // 3b. Hero opening and full-height portrait aperture
+    // 3b. Hero opening and center-out portrait aperture
     const heroMedia = document.querySelector<HTMLElement>('[data-hero-media]');
     const heroOpening = document.querySelector<HTMLElement>('[data-hero-opening]');
     const heroContent = document.querySelector<HTMLElement>('[data-hero-content]');
     const heroConsole = document.querySelector<HTMLElement>('[data-hero-console]');
-    const heroPortraitFrame = document.querySelector<HTMLElement>('[data-hero-portrait-frame]');
+    const heroPortraitMedia = document.querySelector<HTMLElement>('[data-hero-portrait-media]');
 
     if (heroOpening) {
       const openingTl = gsap.timeline({
@@ -1745,9 +1745,8 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
     }
 
-    if (heroPortraitFrame && enable3DSpatial) {
-      // Start when the portrait's center aperture reaches the viewport and finish before it fills the screen.
-      const portraitRange = getSafeScrubRange(heroPortraitFrame, 0.65, 0.24);
+    if (heroPortraitMedia && enable3DSpatial) {
+      const portraitRange = getSafeScrubRange(heroPortraitMedia, 0.85, 0.5);
       const portraitTimeline = gsap.timeline({
         scrollTrigger: {
           start: portraitRange.start,
@@ -1756,7 +1755,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           invalidateOnRefresh: true,
         },
       });
-      const clearPortrait = addMaterialization(portraitTimeline, heroPortraitFrame, 'project-iris');
+      const clearPortrait = addMaterialization(portraitTimeline, heroPortraitMedia, 'project-iris');
       cleanups.push(() => {
         portraitTimeline.scrollTrigger?.kill();
         portraitTimeline.kill();

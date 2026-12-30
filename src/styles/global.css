@@ -321,12 +321,7 @@ html[data-contrast="high"] .global-3d-front {
    ========================================================= */
 @media (min-width: 1280px) {
   main[data-has-pipeline-rail] > section {
-    --pipeline-rail-clearance: clamp(0px, calc(128px - (100% - 80rem) * 0.5), 128px);
-    padding-left: var(--pipeline-rail-clearance);
-  }
-
-  main[data-has-pipeline-rail] > #hero {
-    padding-left: 0;
+    padding-left: clamp(0px, calc(128px - (100% - 80rem) * 0.5), 128px);
   }
 }
 

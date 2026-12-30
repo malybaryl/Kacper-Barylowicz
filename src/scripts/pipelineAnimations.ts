@@ -2850,22 +2850,278 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
-    // 11. Recommendations (07 / review): Bidirectional 3D Horizontal Carousel Glide (preserves horizontal scroll & GIF hover)
+    // 11. Recommendations (07 / review): Scroll-Pinned Horizontal Showcase (desktop full motion) + Responsive Carousel/Grid
+    const recSection = document.getElementById('recommendations');
+    const recPinStage = recSection?.querySelector<HTMLElement>('[data-rec-pin-stage]') ?? null;
+    const recCarousel = recSection?.querySelector<HTMLElement>('[data-rec-carousel]') ?? null;
+    const recTrack = document.getElementById('recommendations-track');
+    const recTrackInner = recSection?.querySelector<HTMLElement>('[data-rec-track-inner]') ?? null;
     const recCards = Array.from(
       document.querySelectorAll<HTMLElement>('#recommendations [data-recommendation-card]')
     );
     const isDesktopRec = window.innerWidth >= 1024;
-    revealStagger(recCards, document.getElementById('recommendations-track'), {
-      x: isDesktopRec ? 48 : 22,
-      y: 0,
-      scale: 0.92,
-      rotateY: isDesktopRec ? -12 : -6,
-      perspective: 1200,
-      transformOrigin: 'left center',
-      stagger: 0.06,
-      startRatio: 0.96,
-      endRatio: 0.64,
-    });
+
+    if (enable3DSpatial && isDesktopRec) {
+      // Gentle vertical arrival that settles cleanly before ScrollTrigger pins at top+=72 (never fights trackInner x transform)
+      revealStagger(recCards, recTrack, {
+        x: 0,
+        y: 22,
+        scale: 0.96,
+        stagger: 0.04,
+        startRatio: 0.96,
+        endRatio: 0.78,
+      });
+    } else {
+      revealStagger(recCards, recTrack, {
+        x: isDesktopRec ? 48 : 22,
+        y: 0,
+        scale: 0.92,
+        rotateY: isDesktopRec ? -12 : -6,
+        perspective: 1200,
+        transformOrigin: 'left center',
+        stagger: 0.06,
+        startRatio: 0.96,
+        endRatio: 0.64,
+      });
+    }
+
+    const setupPinnedRecommendations = () => {
+      if (
+        !enable3DSpatial ||
+        !recSection ||
+        !recPinStage ||
+        !recCarousel ||
+        !recTrack ||
+        !recTrackInner ||
+        recCards.length === 0
+      ) {
+        return;
+      }
+
+      const pinProgressEl = recSection.querySelector<HTMLElement>('[data-rec-pin-progress]');
+      const pinCounterEl = recSection.querySelector<HTMLElement>('[data-rec-pin-counter]');
+      const prevBtn = recSection.querySelector<HTMLButtonElement>('[data-rec-prev]');
+      const nextBtn = recSection.querySelector<HTMLButtonElement>('[data-rec-next]');
+      const dotsContainer = recSection.querySelector<HTMLElement>('[data-carousel-dots]');
+      const dots = Array.from(recSection.querySelectorAll<HTMLButtonElement>('[data-rec-dot]'));
+      const dotTemplate =
+        dotsContainer?.dataset.dotTemplate ?? 'Go to page {page} of {total}';
+
+      let pinTween: gsap.core.Tween | null = null;
+      let pinTrigger: ScrollTrigger | null = null;
+      let resizeDebounceId: number | undefined;
+
+      const getMaxTranslateX = (): number =>
+        Math.max(0, recTrackInner.scrollWidth - recTrack.clientWidth);
+
+      const getDesktopPageCount = (): number => Math.max(1, Math.ceil(recCards.length / 3));
+
+      const syncPinUi = (progress: number, isActive: boolean) => {
+        const clamped = Math.min(1, Math.max(0, progress));
+        if (pinProgressEl) {
+          pinProgressEl.style.transform = `scaleX(${clamped.toFixed(4)})`;
+        }
+
+        const activeCardIdx = Math.min(
+          recCards.length - 1,
+          Math.max(0, Math.round(clamped * (recCards.length - 1)))
+        );
+        if (pinCounterEl) {
+          pinCounterEl.textContent = `${activeCardIdx + 1} / ${recCards.length}`;
+        }
+
+        for (let i = 0; i < recCards.length; i += 1) {
+          recCards[i].dataset.recActive = i === activeCardIdx ? 'true' : 'false';
+        }
+
+        const pageCount = getDesktopPageCount();
+        const activePage = Math.min(
+          pageCount - 1,
+          Math.max(0, Math.round(clamped * (pageCount - 1)))
+        );
+        recCarousel.dataset.pinnedPage = String(activePage);
+
+        if (prevBtn) {
+          prevBtn.disabled = clamped <= 0.02;
+        }
+        if (nextBtn) {
+          nextBtn.disabled = clamped >= 0.98;
+        }
+
+        dots.forEach((dot, idx) => {
+          const visible = idx < pageCount;
+          dot.hidden = !visible;
+          if (!visible) {
+            dot.removeAttribute('aria-current');
+            return;
+          }
+          dot.setAttribute(
+            'aria-label',
+            dotTemplate
+              .replace('{page}', String(idx + 1))
+              .replace('{total}', String(pageCount))
+          );
+          if (idx === activePage) {
+            dot.setAttribute('aria-current', 'true');
+          } else {
+            dot.removeAttribute('aria-current');
+          }
+        });
+
+        morphStage?.setPinnedShowcaseProgress(clamped, isActive);
+      };
+
+      const clearPinVisualState = () => {
+        const wasPinned = recCarousel.dataset.pinned === 'true';
+        delete recCarousel.dataset.pinned;
+        delete recCarousel.dataset.pinnedPage;
+        delete recSection.dataset.recPinned;
+        recTrackInner.style.transform = '';
+        recTrackInner.style.willChange = '';
+        for (let i = 0; i < recCards.length; i += 1) {
+          delete recCards[i].dataset.recActive;
+        }
+        if (pinProgressEl) {
+          pinProgressEl.style.transform = 'scaleX(0)';
+        }
+        if (pinCounterEl) {
+          pinCounterEl.textContent = `1 / ${recCards.length}`;
+        }
+        morphStage?.setPinnedShowcaseProgress(0, false);
+        if (wasPinned) {
+          window.dispatchEvent(
+            new CustomEvent('kb:rec-pin-change', { detail: { pinned: false } })
+          );
+        }
+      };
+
+      const destroyPin = (shouldRefresh: boolean) => {
+        if (pinTween) {
+          pinTween.scrollTrigger?.kill();
+          pinTween.kill();
+          pinTween = null;
+        } else if (pinTrigger) {
+          pinTrigger.kill();
+        }
+        pinTrigger = null;
+        clearPinVisualState();
+        if (shouldRefresh) {
+          ScrollTrigger.refresh();
+          morphStage?.refreshTargets();
+        }
+      };
+
+      const mountPin = (): boolean => {
+        if (pinTrigger) return true;
+        if (window.innerWidth < 1024 || recCarousel.dataset.view !== 'carousel') {
+          return false;
+        }
+
+        // Apply compact pinned layout before measuring stage height & horizontal overflow
+        recCarousel.dataset.pinned = 'true';
+        recSection.dataset.recPinned = 'true';
+        recTrack.scrollLeft = 0;
+
+        const maxX = getMaxTranslateX();
+        const fitsViewport = recPinStage.offsetHeight <= window.innerHeight - 64;
+        if (maxX <= 40 || !fitsViewport) {
+          clearPinVisualState();
+          return false;
+        }
+
+        pinTween = gsap.to(recTrackInner, {
+          x: () => -getMaxTranslateX(),
+          ease: 'none',
+          scrollTrigger: {
+            trigger: recSection,
+            pin: true,
+            pinSpacing: true,
+            start: 'top top+=72',
+            end: () => `+=${Math.round(Math.max(720, getMaxTranslateX() * 1.25))}`,
+            scrub: 0.6,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              syncPinUi(self.progress, self.isActive);
+            },
+            onRefresh: (self) => {
+              syncPinUi(self.progress, self.isActive);
+            },
+          },
+        });
+        pinTrigger = pinTween.scrollTrigger ?? null;
+        syncPinUi(pinTrigger?.progress ?? 0, pinTrigger?.isActive ?? false);
+        return true;
+      };
+
+      const onPinSeek = (ev: Event) => {
+        if (!pinTrigger) return;
+        const detail = (ev as CustomEvent<{ pageIndex: number; pageCount: number }>).detail;
+        if (!detail) return;
+        const denom = Math.max(1, detail.pageCount - 1);
+        const ratio = Math.min(1, Math.max(0, detail.pageIndex / denom));
+        const targetY = pinTrigger.start + (pinTrigger.end - pinTrigger.start) * ratio;
+        if (lenisInstance) {
+          lenisInstance.scrollTo(targetY);
+        } else {
+          window.scrollTo({ top: targetY, behavior: 'smooth' });
+        }
+      };
+
+      const onRecViewChange = (ev: Event) => {
+        const detail = (ev as CustomEvent<{ view: string }>).detail;
+        if (detail?.view === 'grid') {
+          destroyPin(true);
+        } else if (detail?.view === 'carousel') {
+          window.requestAnimationFrame(() => {
+            if (myGen !== generation) return;
+            mountPin();
+            ScrollTrigger.refresh();
+            morphStage?.refreshTargets();
+          });
+        }
+      };
+
+      const onPinResize = () => {
+        if (resizeDebounceId !== undefined) window.clearTimeout(resizeDebounceId);
+        resizeDebounceId = window.setTimeout(() => {
+          resizeDebounceId = undefined;
+          if (myGen !== generation) return;
+
+          if (pinTrigger) {
+            const stillEligible =
+              window.innerWidth >= 1024 &&
+              recCarousel.dataset.view === 'carousel' &&
+              getMaxTranslateX() > 40 &&
+              recPinStage.offsetHeight <= window.innerHeight - 64;
+            if (!stillEligible) {
+              destroyPin(true);
+            }
+          } else if (window.innerWidth >= 1024 && recCarousel.dataset.view === 'carousel') {
+            if (mountPin()) {
+              ScrollTrigger.refresh();
+              morphStage?.refreshTargets();
+            }
+          }
+        }, 140);
+      };
+
+      window.addEventListener('kb:rec-pin-seek', onPinSeek);
+      window.addEventListener('kb:rec-view-change', onRecViewChange);
+      window.addEventListener('resize', onPinResize, { passive: true });
+
+      cleanups.push(() => {
+        if (resizeDebounceId !== undefined) window.clearTimeout(resizeDebounceId);
+        window.removeEventListener('kb:rec-pin-seek', onPinSeek);
+        window.removeEventListener('kb:rec-view-change', onRecViewChange);
+        window.removeEventListener('resize', onPinResize);
+        destroyPin(false);
+      });
+
+      mountPin();
+    };
+
+    setupPinnedRecommendations();
 
     // 12. Contact (08 / deploy): Reachable Bidirectional Astrolabe Convergence Iris Finale + 'finale' Burst
     if (deployFinale) {
@@ -2952,7 +3208,15 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     }
   });
 
+  // Keep 3D stage targets & pipeline geometry synced on every ScrollTrigger refresh (including pinSpacing updates!)
+  const onScrollTriggerRefresh = () => {
+    morphStage?.refreshTargets();
+  };
+  ScrollTrigger.addEventListener('refresh', onScrollTriggerRefresh);
+  ScrollTrigger.refresh();
+
   cleanups.push(() => {
+    ScrollTrigger.removeEventListener('refresh', onScrollTriggerRefresh);
     ctx.revert();
   });
 
@@ -2993,7 +3257,9 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
   window.addEventListener('kb:a11y-change', onA11yChange);
   const recToggle = document.querySelector<HTMLButtonElement>('[data-rec-toggle]');
-  recToggle?.addEventListener('click', onRecToggle);
+  if (isHighContrast()) {
+    recToggle?.addEventListener('click', onRecToggle);
+  }
 
   const onWindowLoad = () => {
     ScrollTrigger.refresh();

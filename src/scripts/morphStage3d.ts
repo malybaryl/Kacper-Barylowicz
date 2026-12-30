@@ -5,12 +5,17 @@
  * Batched wireframe + traveling volumetric 3D faceted artifact + div-wrapping ribbons (< 0.8 ms/frame):
  * - 80 architectural backdrop vertices (10 x 8 unified topology across 5 forms)
  * - Heroic Traveling Volumetric 3D Faceted Artifact (18 unified vertices, 32 triangular facets,
- *   40 structural edges, twin tilted gyroscopic rings, luminous core) morphing across 5 bold shapes:
- *     0. Hero:             Faceted Octahedron / Diamond Crystal
- *     1. About:            Sculpted 3D Gyroscope / Twisted Toroid Ring
- *     2. Skills & Exp:     3D Interlocking Hyper-Prism / DNA Crystal
- *     3. Projects & Evo:   Rotating 3D Nested Hypercube / Tesseract
- *     4. Recs & Contact:   Precision 3D Astrolabe Core (+ 8/8 pulse)
+ *   40 structural edges, twin tilted gyroscopic rings, luminous core) morphing smoothly via
+ *   continuous C¹ weighted blending across 8 section-specific silhouettes & 3 spatial depth modes
+ *   (`front-weave`, `behind-flight`, `screen-under`):
+ *     0. Hero:                Faceted Diamond Crystal (front-weave)
+ *     1. About Console:       Luminous Architectural Screen Plate (screen-under)
+ *     2. Skills 2×2:          Tall Sculpted Twin-Ribbon DNA Helix (front-weave cross-gutter)
+ *     3. Experience Timeline: Grand Hollow Sculpted Torus / Orbital Ring (behind-flight)
+ *     4. Projects Grid:       Nested Tesseract / Hypercube (front-weave serpentine)
+ *     5. Edu/Art/Cert/Evo:    Sweeping 3D Geometric Ribbon Wave / Wing (behind-flight)
+ *     6. Recommendations:     Cinema Spotlight Aperture & Horizontal Stage Screen (screen-under)
+ *     7. Contact Deploy:      Precision Docking Pad & Holographic Astrolabe Screen (screen-under)
  * - True "Passes Through Divs" 3D depth split (avgZ > 0 -> backCtx z-0 behind <main>,
  *   avgZ <= 0 -> frontCtx z-20 in front of <main>, strictly clipped by evenodd video cutout)
  * - Volumetric Lambertian shading batched into 2 solid hex fill tiers per layer + 1 wireframe
@@ -21,9 +26,11 @@
 
 export type PortalMode = 'prism' | 'split' | 'scan' | 'ripple' | 'finale';
 export type StageFrameKind = 'default' | 'projects-grid' | 'grid-2x2' | 'timeline' | 'video';
+export type StageDepthMode = 'front-weave' | 'behind-flight' | 'screen-under';
 
 export interface MorphStageController {
   setScrollState: (progress: number, velocity: number, allPassed: boolean) => void;
+  setPinnedShowcaseProgress: (progress: number, active: boolean) => void;
   refreshTargets: () => void;
   getArtifactOrigin: () => { x: number; y: number };
   triggerSectionPortal: (targetEl: HTMLElement, mode?: PortalMode, reverse?: boolean) => void;
@@ -97,12 +104,22 @@ interface PortalSlot {
 interface StageFrameEntry {
   el: HTMLElement;
   kind: StageFrameKind;
+  sectionId: string;
+  depthMode: StageDepthMode;
+  shapeIndex: number;
+  targetScale: number;
+  frontWeight: number;
+  screenWeight: number;
   docLeft: number;
   docTop: number;
   width: number;
   height: number;
   radius: number;
   isVideoExclude: boolean;
+  pinSpacerTop: number;
+  pinRelTop: number;
+  pinDistance: number;
+  pinStartOffset: number;
 }
 
 interface ActiveLifecycleSlot {
@@ -180,10 +197,11 @@ const MAX_TEXT_SAFE_BOXES = 96;
 const MAX_PROJ_GUTTERS = 4;
 const MAX_PROJ_ROW_GAPS = 16;
 
-// Traveling Volumetric 3D Faceted Artifact topology (18 unified vertices, 32 facets, 40 edges)
+// Traveling Volumetric 3D Faceted Artifact topology (18 unified vertices, 32 facets, 40 edges, 8 forms)
 const ARTIFACT_RING_SEGS = 8;
 const ARTIFACT_VERTEX_COUNT = 2 + ARTIFACT_RING_SEGS * 2; // 18
 const ARTIFACT_FACET_COUNT = ARTIFACT_RING_SEGS * 4; // 32
+const ARTIFACT_SHAPE_COUNT = 8;
 const GYRO_SAMPLES_DESKTOP = 36;
 const GYRO_SAMPLES_MOBILE = 20;
 const PORTAL_DURATION_SEC = 0.85;
@@ -770,74 +788,28 @@ function sampleCatmullRom(pts: Float32Array, tRaw: number): number {
 }
 
 /**
- * Traveling Volumetric 3D Artifact — 5 Unified Low-Poly Forms (18 vertices each).
+ * Traveling Volumetric 3D Artifact — 8 Dramatically Distinct Unified Low-Poly Forms (18 vertices each).
  * Topology: 0 = top apex, 1..8 = upper ring, 9..16 = lower ring, 17 = bottom apex.
  */
+
+// Shape 0 (Hero): Faceted Diamond Crystal
 function buildArtifactDiamondForm(): Vec3[] {
   const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
-  verts[0] = { x: 0, y: -1.26, z: 0 };
+  verts[0] = { x: 0, y: -1.34, z: 0 };
   for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
     const aUpper = (k / ARTIFACT_RING_SEGS) * TAU;
-    const rUpper = k % 2 === 0 ? 0.96 : 0.68;
+    const rUpper = k % 2 === 0 ? 0.98 : 0.64;
     verts[1 + k] = {
       x: Math.cos(aUpper) * rUpper,
-      y: -0.32,
+      y: -0.34,
       z: Math.sin(aUpper) * rUpper,
     };
 
     const aLower = aUpper + Math.PI / ARTIFACT_RING_SEGS;
-    const rLower = k % 2 === 0 ? 0.68 : 0.96;
+    const rLower = k % 2 === 0 ? 0.64 : 0.98;
     verts[9 + k] = {
       x: Math.cos(aLower) * rLower,
-      y: 0.32,
-      z: Math.sin(aLower) * rLower,
-    };
-  }
-  verts[17] = { x: 0, y: 1.26, z: 0 };
-  return verts;
-}
-
-function buildArtifactToroidGyroForm(): Vec3[] {
-  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
-  verts[0] = { x: 0, y: -0.44, z: 0 };
-  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
-    const a = (k / ARTIFACT_RING_SEGS) * TAU;
-    const wave = Math.sin(a * 2) * 0.24;
-    verts[1 + k] = {
-      x: Math.cos(a) * 1.08,
-      y: wave - 0.14,
-      z: Math.sin(a) * 1.08,
-    };
-
-    const aInner = a + Math.PI / ARTIFACT_RING_SEGS;
-    verts[9 + k] = {
-      x: Math.cos(aInner) * 0.56,
-      y: -wave + 0.18,
-      z: Math.sin(aInner) * 0.56,
-    };
-  }
-  verts[17] = { x: 0, y: 0.44, z: 0 };
-  return verts;
-}
-
-function buildArtifactDnaPrismForm(): Vec3[] {
-  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
-  verts[0] = { x: 0, y: -1.34, z: 0 };
-  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
-    const baseA = (k / ARTIFACT_RING_SEGS) * TAU;
-    const rUpper = k % 2 === 0 ? 0.92 : 0.42;
-    const aUpper = baseA + 0.42;
-    verts[1 + k] = {
-      x: Math.cos(aUpper) * rUpper,
-      y: -0.46 + (k % 2 === 0 ? -0.1 : 0.1),
-      z: Math.sin(aUpper) * rUpper,
-    };
-
-    const rLower = k % 2 === 0 ? 0.42 : 0.92;
-    const aLower = baseA - 0.42;
-    verts[9 + k] = {
-      x: Math.cos(aLower) * rLower,
-      y: 0.46 + (k % 2 === 0 ? 0.1 : -0.1),
+      y: 0.34,
       z: Math.sin(aLower) * rLower,
     };
   }
@@ -845,14 +817,92 @@ function buildArtifactDnaPrismForm(): Vec3[] {
   return verts;
 }
 
+// Shape 1 (About Console): Luminous Architectural Screen Plate (ultra-flattened wide slab)
+function buildArtifactScreenPlateForm(): Vec3[] {
+  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
+  verts[0] = { x: 0, y: -0.92, z: -0.05 };
+  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
+    const a = (k / ARTIFACT_RING_SEGS) * TAU + Math.PI * 0.125;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const inf = Math.max(Math.abs(ca), Math.abs(sa)) || 1;
+    // Outer rectangular screen frame in XY plane, razor-thin in Z (~0.06)
+    verts[1 + k] = {
+      x: (ca / inf) * 1.62,
+      y: (sa / inf) * 0.88,
+      z: (k % 2 === 0 ? -0.055 : 0.055),
+    };
+    // Inner recessed screen grid frame
+    verts[9 + k] = {
+      x: (ca / inf) * 1.04,
+      y: (sa / inf) * 0.54,
+      z: (k % 2 === 0 ? 0.06 : -0.06),
+    };
+  }
+  verts[17] = { x: 0, y: 0.92, z: 0.05 };
+  return verts;
+}
+
+// Shape 2 (Skills 2x2): Tall Sculpted Twin-Ribbon DNA Helix (narrow vertical double-strand spiral)
+function buildArtifactHelixRibbonForm(): Vec3[] {
+  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
+  verts[0] = { x: 0, y: -1.66, z: 0 };
+  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
+    const baseA = (k / ARTIFACT_RING_SEGS) * TAU;
+    const isStrandA = k % 2 === 0;
+    const rUpper = isStrandA ? 0.56 : 0.16;
+    const aUpper = baseA + 0.92;
+    verts[1 + k] = {
+      x: Math.cos(aUpper) * rUpper,
+      y: -0.68 + (isStrandA ? -0.22 : 0.18),
+      z: Math.sin(aUpper) * rUpper,
+    };
+
+    const rLower = isStrandA ? 0.16 : 0.56;
+    const aLower = baseA - 0.92;
+    verts[9 + k] = {
+      x: Math.cos(aLower) * rLower,
+      y: 0.68 + (isStrandA ? 0.22 : -0.18),
+      z: Math.sin(aLower) * rLower,
+    };
+  }
+  verts[17] = { x: 0, y: 1.66, z: 0 };
+  return verts;
+}
+
+// Shape 3 (Experience Timeline): Grand Hollow Sculpted Torus / Orbital Ring (wide open ring)
+function buildArtifactTorusRingForm(): Vec3[] {
+  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
+  verts[0] = { x: 0, y: -0.18, z: 0 };
+  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
+    const a = (k / ARTIFACT_RING_SEGS) * TAU;
+    const wave = Math.sin(a * 2) * 0.28;
+    verts[1 + k] = {
+      x: Math.cos(a) * 1.4,
+      y: wave - 0.16,
+      z: Math.sin(a) * 1.4,
+    };
+
+    const aInner = a + Math.PI / ARTIFACT_RING_SEGS;
+    verts[9 + k] = {
+      x: Math.cos(aInner) * 0.88,
+      y: -wave + 0.2,
+      z: Math.sin(aInner) * 0.88,
+    };
+  }
+  verts[17] = { x: 0, y: 0.18, z: 0 };
+  return verts;
+}
+
+// Shape 4 (Projects Grid): Nested Tesseract / Hypercube (sharp nested cubic wireframe)
 function buildArtifactHypercubeForm(): Vec3[] {
   const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
   verts[0] = { x: 0, y: -0.98, z: 0 };
   for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
     const a = (k / ARTIFACT_RING_SEGS) * TAU + Math.PI * 0.25;
     const isOuter = k % 2 === 0;
-    const r = isOuter ? 1.06 : 0.54;
-    const yOff = isOuter ? 0.72 : 0.42;
+    const r = isOuter ? 1.08 : 0.5;
+    const yOff = isOuter ? 0.76 : 0.38;
     verts[1 + k] = {
       x: Math.cos(a) * r,
       y: -yOff,
@@ -868,25 +918,75 @@ function buildArtifactHypercubeForm(): Vec3[] {
   return verts;
 }
 
-function buildArtifactAstrolabeForm(): Vec3[] {
+// Shape 5 (Education / Articles / Certificates / Evolution): Sweeping 3D Geometric Ribbon Wave / Wing
+function buildArtifactRibbonWaveForm(): Vec3[] {
   const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
-  verts[0] = { x: 0, y: -1.12, z: 0 };
+  verts[0] = { x: 0, y: -0.52, z: -0.34 };
   for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
     const a = (k / ARTIFACT_RING_SEGS) * TAU;
-    const rUpper = k % 2 === 0 ? 1.04 : 0.7;
-    const rLower = k % 2 === 0 ? 0.7 : 1.04;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    // Wide swept aerodynamic wingtips in X with undulating Z camber
     verts[1 + k] = {
-      x: Math.cos(a) * rUpper,
-      y: -0.44,
-      z: Math.sin(a) * rUpper,
+      x: ca * 1.74,
+      y: -0.26 + Math.abs(ca) * 0.44 - sa * 0.2,
+      z: sa * 0.52 + Math.cos(a * 2) * 0.24,
     };
     verts[9 + k] = {
-      x: Math.cos(a) * rLower,
-      y: 0.44,
-      z: Math.sin(a) * rLower,
+      x: ca * 1.28,
+      y: 0.28 - Math.abs(ca) * 0.32 + sa * 0.22,
+      z: sa * 0.38 - Math.cos(a * 2) * 0.26,
     };
   }
-  verts[17] = { x: 0, y: 1.12, z: 0 };
+  verts[17] = { x: 0, y: 0.52, z: 0.34 };
+  return verts;
+}
+
+// Shape 6 (Recommendations): Cinema Spotlight Aperture & Horizontal Stage Screen (panoramic 3.2:1)
+function buildArtifactCinemaApertureForm(): Vec3[] {
+  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
+  verts[0] = { x: 0, y: -0.58, z: -0.05 };
+  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
+    const a = (k / ARTIFACT_RING_SEGS) * TAU + Math.PI * 0.125;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const inf = Math.max(Math.abs(ca), Math.abs(sa)) || 1;
+    verts[1 + k] = {
+      x: (ca / inf) * 1.88,
+      y: (sa / inf) * 0.56,
+      z: k % 2 === 0 ? -0.065 : 0.065,
+    };
+    verts[9 + k] = {
+      x: ca * 1.18,
+      y: sa * 0.34,
+      z: k % 2 === 0 ? 0.07 : -0.07,
+    };
+  }
+  verts[17] = { x: 0, y: 0.58, z: 0.05 };
+  return verts;
+}
+
+// Shape 7 (Contact): Precision Docking Pad & Holographic Astrolabe Screen
+function buildArtifactAstrolabePadForm(): Vec3[] {
+  const verts: Vec3[] = new Array(ARTIFACT_VERTEX_COUNT);
+  verts[0] = { x: 0, y: -0.14, z: -0.08 };
+  for (let k = 0; k < ARTIFACT_RING_SEGS; k += 1) {
+    const a = (k / ARTIFACT_RING_SEGS) * TAU;
+    const rOuter = k % 2 === 0 ? 1.44 : 1.18;
+    const rInner = k % 2 === 0 ? 0.72 : 0.94;
+    verts[1 + k] = {
+      x: Math.cos(a) * rOuter,
+      y: Math.sin(a) * rOuter * 0.86,
+      z: k % 2 === 0 ? -0.07 : 0.07,
+    };
+    const aIn = a + Math.PI / ARTIFACT_RING_SEGS;
+    verts[9 + k] = {
+      x: Math.cos(aIn) * rInner,
+      y: Math.sin(aIn) * rInner * 0.86,
+      z: k % 2 === 0 ? 0.08 : -0.08,
+    };
+  }
+  verts[17] = { x: 0, y: 0.14, z: 0.08 };
   return verts;
 }
 
@@ -961,6 +1061,7 @@ export function initMorphStage3D(
   if (!ctx) {
     return {
       setScrollState: () => {},
+      setPinnedShowcaseProgress: () => {},
       refreshTargets: () => {},
       getArtifactOrigin: () => ({ x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 }),
       triggerSectionPortal: () => {},
@@ -980,10 +1081,13 @@ export function initMorphStage3D(
 
   const artifactForms: Vec3[][] = [
     buildArtifactDiamondForm(),
-    buildArtifactToroidGyroForm(),
-    buildArtifactDnaPrismForm(),
+    buildArtifactScreenPlateForm(),
+    buildArtifactHelixRibbonForm(),
+    buildArtifactTorusRingForm(),
     buildArtifactHypercubeForm(),
-    buildArtifactAstrolabeForm(),
+    buildArtifactRibbonWaveForm(),
+    buildArtifactCinemaApertureForm(),
+    buildArtifactAstrolabePadForm(),
   ];
   const artifactTopo = buildArtifactTopology();
 
@@ -1169,12 +1273,45 @@ export function initMorphStage3D(
   let lastArtRadius = 90;
   let hasArtifactFrame = false;
 
-  // 3-Act lifecycle & text-safe avoidance smoothed state (zero per-frame allocations)
-  let lifecycleTargetX = 0;
-  let lifecycleTargetY = 0;
-  let lifecyclePosBlend = 0;
-  let targetLifecycleScale = 1;
-  let smoothLifecycleScale = 1;
+  // Continuous C¹ weighted staging & critically-damped state (zero per-frame allocations)
+  const targetShapeWeights = new Float32Array(ARTIFACT_SHAPE_COUNT);
+  const smoothShapeWeights = new Float32Array(ARTIFACT_SHAPE_COUNT);
+  smoothShapeWeights[0] = 1;
+
+  let targetArtX = 0;
+  let targetArtY = 0;
+  let targetArtScale = 1;
+  let targetFrontWeight = 0.92;
+  let targetScreenWeight = 0;
+
+  let smoothArtX = 0;
+  let smoothArtY = 0;
+  let smoothArtScale = 1;
+  let smoothFrontWeight = 0.92;
+  let smoothScreenWeight = 0;
+
+  let targetScrX = 0;
+  let targetScrY = 0;
+  let targetScrW = 0;
+  let targetScrH = 0;
+  let targetScrR = 18;
+  let targetScrKindRec = 0;
+  let targetScrKindContact = 0;
+
+  let smoothScrX = 0;
+  let smoothScrY = 0;
+  let smoothScrW = 0;
+  let smoothScrH = 0;
+  let smoothScrR = 18;
+  let smoothScrKindRec = 0;
+  let smoothScrKindContact = 0;
+
+  let hasSmoothInit = false;
+  let needsSmoothSnap = true;
+  let activeShapeIdx = 0;
+  let pinnedShowcaseProgress = 0;
+  let pinnedShowcaseActive = false;
+
   let inSafeGutter = false;
   let smoothRepelX = 0;
   let smoothTextOverlap = 0;
@@ -1190,10 +1327,15 @@ export function initMorphStage3D(
     artX: 0,
     artY: 0,
     artRadius: 0,
-    lifecycleScale: 1,
-    frontReadabilityAlpha: 1,
-    textOverlap: 0,
+    artScale: 1,
+    frontWeight: 0.92,
+    screenWeight: 0,
+    frontAlpha: 1,
+    activeShape: 0,
     inSafeGutter: false,
+    pinnedProgress: 0,
+    pinnedActive: false,
+    textOverlap: 0,
     activeFrameKind: 'none' as StageFrameKind | 'none',
     entryPhase: 0,
     dwellWeight: 0,
@@ -1236,6 +1378,57 @@ export function initMorphStage3D(
     return 'default';
   }
 
+  function resolveSectionStageProfile(sectionId: string): {
+    depthMode: StageDepthMode;
+    shapeIndex: number;
+    targetScale: number;
+    frontWeight: number;
+    screenWeight: number;
+  } {
+    switch (sectionId) {
+      case 'hero':
+        return { depthMode: 'front-weave', shapeIndex: 0, targetScale: 1.0, frontWeight: 0.92, screenWeight: 0 };
+      case 'about':
+        return { depthMode: 'screen-under', shapeIndex: 1, targetScale: 1.18, frontWeight: 0, screenWeight: 1.0 };
+      case 'skills':
+        return { depthMode: 'front-weave', shapeIndex: 2, targetScale: 0.62, frontWeight: 0.88, screenWeight: 0 };
+      case 'experience':
+        return { depthMode: 'behind-flight', shapeIndex: 3, targetScale: 1.38, frontWeight: 0, screenWeight: 0 };
+      case 'projects':
+        return { depthMode: 'front-weave', shapeIndex: 4, targetScale: 0.58, frontWeight: 0.88, screenWeight: 0 };
+      case 'education':
+      case 'articles':
+      case 'certificates':
+      case 'evolution':
+        return { depthMode: 'behind-flight', shapeIndex: 5, targetScale: 1.32, frontWeight: 0.06, screenWeight: 0 };
+      case 'recommendations':
+        return { depthMode: 'screen-under', shapeIndex: 6, targetScale: 1.24, frontWeight: 0.12, screenWeight: 1.0 };
+      case 'contact':
+        return { depthMode: 'screen-under', shapeIndex: 7, targetScale: 1.22, frontWeight: 0.25, screenWeight: 1.0 };
+      default:
+        return { depthMode: 'behind-flight', shapeIndex: 0, targetScale: 1.0, frontWeight: 0.45, screenWeight: 0 };
+    }
+  }
+
+  /**
+   * Computes an element's offset relative to an ancestor container (immune to fixed/transform pin on ancestor).
+   */
+  function getRelativeOffset(el: HTMLElement, ancestor: HTMLElement): { top: number; left: number } {
+    let top = 0;
+    let left = 0;
+    let curr: HTMLElement | null = el;
+    while (curr && curr !== ancestor) {
+      top += curr.offsetTop;
+      left += curr.offsetLeft;
+      if (curr !== el) {
+        top += curr.clientTop;
+        left += curr.clientLeft;
+      }
+      curr = curr.offsetParent as HTMLElement | null;
+    }
+    return { top, left };
+  }
+
   function refreshTargets(): void {
     if (destroyed) return;
     const nodes = document.querySelectorAll<HTMLElement>('[data-wrap-target], [data-video-exclude]');
@@ -1270,7 +1463,7 @@ export function initMorphStage3D(
     wrapTargets = nextWrap;
     videoExcludeTargets = nextVideo;
 
-    // 1. Measure semantic [data-stage-frame] containers for the 3-Act Section Lifecycle
+    // 1. Measure semantic [data-stage-frame] containers with explicit section ID, depth mode & pin spacer bounds
     const frameNodes = document.querySelectorAll<HTMLElement>('[data-stage-frame]');
     const nextFrames: StageFrameEntry[] = [];
     for (let i = 0; i < frameNodes.length; i += 1) {
@@ -1278,17 +1471,55 @@ export function initMorphStage3D(
       if (el.offsetParent === null || el.offsetWidth <= 0 || el.offsetHeight <= 0) {
         continue;
       }
-      const rect = getLayoutDocumentRect(el);
+      const sectionEl = el.closest<HTMLElement>('section[id]');
+      const sectionId = sectionEl?.id ?? '';
+      const profile = resolveSectionStageProfile(sectionId);
       const radius = parseFloat(window.getComputedStyle(el).borderTopLeftRadius) || 18;
+
+      // Detect GSAP ScrollTrigger .pin-spacer wrapper so pinned sections stay pixel-locked without getBoundingClientRect in render()
+      const pinSpacer = sectionEl?.parentElement?.classList.contains('pin-spacer')
+        ? sectionEl.parentElement
+        : null;
+      let docLeft: number;
+      let docTop: number;
+      let pinSpacerTop = 0;
+      let pinRelTop = 0;
+      let pinDistance = 0;
+      const pinStartOffset = 72;
+
+      if (pinSpacer && sectionEl) {
+        const spacerRect = getLayoutDocumentRect(pinSpacer);
+        const rel = getRelativeOffset(el, sectionEl);
+        pinSpacerTop = spacerRect.top;
+        pinRelTop = rel.top;
+        pinDistance = Math.max(0, spacerRect.height - sectionEl.offsetHeight);
+        docLeft = spacerRect.left + rel.left;
+        docTop = spacerRect.top + rel.top;
+      } else {
+        const rect = getLayoutDocumentRect(el);
+        docLeft = rect.left;
+        docTop = rect.top;
+      }
+
       nextFrames.push({
         el,
         kind: parseStageFrameKind(el.dataset.stageFrame),
-        docLeft: rect.left,
-        docTop: rect.top,
-        width: rect.width,
-        height: rect.height,
+        sectionId,
+        depthMode: profile.depthMode,
+        shapeIndex: profile.shapeIndex,
+        targetScale: profile.targetScale,
+        frontWeight: profile.frontWeight,
+        screenWeight: profile.screenWeight,
+        docLeft,
+        docTop,
+        width: el.offsetWidth,
+        height: el.offsetHeight,
         radius,
         isVideoExclude: el.hasAttribute('data-video-exclude'),
+        pinSpacerTop,
+        pinRelTop,
+        pinDistance,
+        pinStartOffset,
       });
     }
     stageFrames = nextFrames;
@@ -1480,6 +1711,7 @@ export function initMorphStage3D(
       frontCtx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
     }
 
+    needsSmoothSnap = true;
     refreshTargets();
   }
 
@@ -1904,9 +2136,10 @@ export function initMorphStage3D(
   }
 
   /**
-   * Pure deterministic bidirectional 3-Act Section Lifecycle evaluator (zero GC).
-   * Scrolling DOWN advances entryPhase (0->1) -> dwell -> exitPhase (0->1).
-   * Scrolling UP smoothly rewinds exitPhase (1->0) -> dwell -> entryPhase (1->0).
+   * Computes continuous C¹ weighted targets across ALL visible section frames (zero GC).
+   * Eliminates winner-takes-all position teleports between adjacent sections by blending
+   * position, scale, depth mode (`front-weave`, `behind-flight`, `screen-under`), active
+   * screen-plate geometry, and all 8 shape weights smoothly via smoothstep visibility windows.
    */
   function evaluateStageLifecycle(scrollX: number, scrollY: number, isDesktop: boolean): void {
     lifecycleSlots[0].frame = null;
@@ -1914,151 +2147,456 @@ export function initMorphStage3D(
     lifecycleSlots[1].frame = null;
     lifecycleSlots[1].priority = 0;
 
+    // Smooth margin-first corridor fallback (contributes continuous baseW = 0.08)
+    const rawX = sampleCatmullRom(FLIGHT_WAYPOINTS_X, smoothProgress);
+    const rawY = sampleCatmullRom(FLIGHT_WAYPOINTS_Y, smoothProgress);
+    const mobileHeroBlend = 1 - smoothstep(smoothProgress / 0.1);
+    const normX = isDesktop
+      ? rawX
+      : 0.885 + Math.sin(smoothProgress * Math.PI * 6) * 0.02;
+    const normY = isDesktop
+      ? rawY
+      : (0.32 + (rawY - 0.32) * 0.65) * (1 - mobileHeroBlend) + 0.16 * mobileHeroBlend;
+    const baseFlightX = width * normX;
+    const baseFlightY = height * normY;
+
+    const baseW = 0.08;
+    let totalW = baseW;
+    let accX = baseFlightX * baseW;
+    let accY = baseFlightY * baseW;
+    let accScale = 1.0 * baseW;
+    let accFrontW = 0.45 * baseW;
+    let accScreenW = 0;
+    let gutterWeightAcc = 0;
+
+    let screenRectTotalW = 0;
+    let accScrL = 0;
+    let accScrT = 0;
+    let accScrW = 0;
+    let accScrH = 0;
+    let accScrR = 0;
+    let accScrKindRec = 0;
+    let accScrKindContact = 0;
+
+    targetShapeWeights.fill(0);
+    const fallbackShape = clamp(
+      Math.floor(smoothProgress * ARTIFACT_SHAPE_COUNT),
+      0,
+      ARTIFACT_SHAPE_COUNT - 1
+    );
+    targetShapeWeights[fallbackShape] += baseW;
+    activeProjRowGapIdx = -1;
+
     for (let i = 0; i < stageFrames.length; i += 1) {
       const f = stageFrames[i];
       const vx = f.docLeft - scrollX;
-      const vy = f.docTop - scrollY;
+      // Pin-aware effective document top (exact before pin, locked during pin, offset after pin)
+      const effectiveDocTop =
+        f.pinDistance > 0
+          ? f.pinSpacerTop +
+            clamp(scrollY - (f.pinSpacerTop - f.pinStartOffset), 0, f.pinDistance) +
+            f.pinRelTop
+          : f.docTop;
+      const vy = effectiveDocTop - scrollY;
       const vBottom = vy + f.height;
-      if (vBottom < -height * 0.14 || vy > height * 1.14) continue;
+      if (vBottom < -height * 0.18 || vy > height * 1.18) continue;
 
-      const entryPhase = smoothstep((height * 1.04 - vy) / (height * 0.62));
-      const exitPhase = smoothstep((height * 0.56 - vBottom) / (height * 0.6));
-      const dwellWeight = entryPhase * (1 - exitPhase);
+      const entryPhase = smoothstep((height * 1.06 - vy) / (height * 0.64));
+      const exitPhase = smoothstep((height * 0.52 - vBottom) / (height * 0.62));
+      const w = entryPhase * (1 - exitPhase);
       const dwellProgress = clamp(
         (height * 0.45 - vy) / Math.max(1, f.height - height * 0.15),
         0,
         1
       );
 
+      // Keep top-2 slots strictly for subtle Act I/II/III registration marks & gutter filaments
       const entryAct = entryPhase > 0.01 && entryPhase < 0.99 ? Math.sin(entryPhase * Math.PI) : 0;
       const exitAct = exitPhase > 0.01 && exitPhase < 0.99 ? Math.sin(exitPhase * Math.PI) : 0;
-      const priority = dwellWeight * 1.2 + Math.max(entryAct, exitAct) * 0.75;
-      if (priority <= 0.02) continue;
+      const priority = w * 1.2 + Math.max(entryAct, exitAct) * 0.75;
+      if (priority > 0.02) {
+        if (priority > lifecycleSlots[0].priority) {
+          lifecycleSlots[1].frame = lifecycleSlots[0].frame;
+          lifecycleSlots[1].vx = lifecycleSlots[0].vx;
+          lifecycleSlots[1].vy = lifecycleSlots[0].vy;
+          lifecycleSlots[1].entryPhase = lifecycleSlots[0].entryPhase;
+          lifecycleSlots[1].dwellWeight = lifecycleSlots[0].dwellWeight;
+          lifecycleSlots[1].dwellProgress = lifecycleSlots[0].dwellProgress;
+          lifecycleSlots[1].exitPhase = lifecycleSlots[0].exitPhase;
+          lifecycleSlots[1].priority = lifecycleSlots[0].priority;
 
-      if (priority > lifecycleSlots[0].priority) {
-        lifecycleSlots[1].frame = lifecycleSlots[0].frame;
-        lifecycleSlots[1].vx = lifecycleSlots[0].vx;
-        lifecycleSlots[1].vy = lifecycleSlots[0].vy;
-        lifecycleSlots[1].entryPhase = lifecycleSlots[0].entryPhase;
-        lifecycleSlots[1].dwellWeight = lifecycleSlots[0].dwellWeight;
-        lifecycleSlots[1].dwellProgress = lifecycleSlots[0].dwellProgress;
-        lifecycleSlots[1].exitPhase = lifecycleSlots[0].exitPhase;
-        lifecycleSlots[1].priority = lifecycleSlots[0].priority;
+          lifecycleSlots[0].frame = f;
+          lifecycleSlots[0].vx = vx;
+          lifecycleSlots[0].vy = vy;
+          lifecycleSlots[0].entryPhase = entryPhase;
+          lifecycleSlots[0].dwellWeight = w;
+          lifecycleSlots[0].dwellProgress = dwellProgress;
+          lifecycleSlots[0].exitPhase = exitPhase;
+          lifecycleSlots[0].priority = priority;
+        } else if (priority > lifecycleSlots[1].priority) {
+          lifecycleSlots[1].frame = f;
+          lifecycleSlots[1].vx = vx;
+          lifecycleSlots[1].vy = vy;
+          lifecycleSlots[1].entryPhase = entryPhase;
+          lifecycleSlots[1].dwellWeight = w;
+          lifecycleSlots[1].dwellProgress = dwellProgress;
+          lifecycleSlots[1].exitPhase = exitPhase;
+          lifecycleSlots[1].priority = priority;
+        }
+      }
 
-        lifecycleSlots[0].frame = f;
-        lifecycleSlots[0].vx = vx;
-        lifecycleSlots[0].vy = vy;
-        lifecycleSlots[0].entryPhase = entryPhase;
-        lifecycleSlots[0].dwellWeight = dwellWeight;
-        lifecycleSlots[0].dwellProgress = dwellProgress;
-        lifecycleSlots[0].exitPhase = exitPhase;
-        lifecycleSlots[0].priority = priority;
-      } else if (priority > lifecycleSlots[1].priority) {
-        lifecycleSlots[1].frame = f;
-        lifecycleSlots[1].vx = vx;
-        lifecycleSlots[1].vy = vy;
-        lifecycleSlots[1].entryPhase = entryPhase;
-        lifecycleSlots[1].dwellWeight = dwellWeight;
-        lifecycleSlots[1].dwellProgress = dwellProgress;
-        lifecycleSlots[1].exitPhase = exitPhase;
-        lifecycleSlots[1].priority = priority;
+      if (w <= 0.001) continue;
+
+      let fx = isDesktop ? width * 0.91 : width * 0.89;
+      let fy = height * (0.44 + dwellProgress * 0.1);
+      let fScale = f.targetScale;
+      let fFrontW = f.frontWeight;
+      const fScreenW = f.screenWeight;
+      let fInGutter = false;
+
+      if (f.sectionId === 'hero') {
+        fx = isDesktop ? width * 0.9 : width * 0.885;
+        fy = isDesktop ? height * (0.37 + dwellProgress * 0.11) : height * 0.21;
+      } else if (f.sectionId === 'about') {
+        fx = vx + f.width * 0.5;
+        fy = clamp(vy + f.height * 0.5, height * 0.22, height * 0.78);
+        fScale = isDesktop ? 1.18 : 0.94;
+      } else if (f.sectionId === 'skills') {
+        if (skillsHasCrossGutter && width >= 768) {
+          const crossPulse = Math.sin(clamp((dwellProgress - 0.34) / 0.32, 0, 1) * Math.PI);
+          const swayX =
+            Math.sin(dwellProgress * TAU) *
+            Math.min(24, skillsGridWidth * 0.032) *
+            crossPulse;
+          fx = skillsCrossX - scrollX + swayX;
+          fy = clamp(
+            height * 0.48,
+            skillsGridTop - scrollY + 32,
+            skillsGridTop + skillsGridHeight - scrollY - 32
+          );
+          fInGutter = true;
+        } else {
+          fx = width * 0.89;
+          fy = height * (0.42 + dwellProgress * 0.14);
+          fScale = 0.68;
+          fFrontW = 0.78;
+        }
+      } else if (f.sectionId === 'experience') {
+        fx = isDesktop
+          ? vx + f.width * (0.56 + Math.sin(dwellProgress * Math.PI * 1.5) * 0.18)
+          : width * 0.54;
+        fy = height * (0.45 + Math.cos(dwellProgress * Math.PI) * 0.07);
+        fScale = isDesktop ? 1.38 : 1.15;
+      } else if (f.sectionId === 'projects') {
+        if (isDesktop && projGutterCount >= 1 && projRowGapCount >= 1) {
+          // Smooth C¹ continuous serpentine path inside measured column gutters & row gaps
+          const docCenterY = scrollY + height * 0.48;
+          const rightMarginDocX =
+            scrollX +
+            clamp(
+              Math.max(width * 0.91, projGridLeft + projGridWidth - scrollX + 26),
+              width * 0.86,
+              width - 48
+            );
+
+          let minGapStep = 120;
+          for (let r = 1; r < projRowGapCount; r += 1) {
+            const diff = projRowGapY[r] - projRowGapY[r - 1];
+            if (diff > 10 && diff < minGapStep) minGapStep = diff;
+          }
+          const band = Math.min(44, minGapStep * 0.42);
+
+          let rowIdx = 0;
+          let gapIdx = -1;
+          for (let r = 0; r < projRowGapCount; r += 1) {
+            if (Math.abs(docCenterY - projRowGapY[r]) <= band) {
+              gapIdx = r;
+            }
+            if (projRowGapY[r] <= docCenterY) {
+              rowIdx = r + 1;
+            }
+          }
+
+          let targetDocX = getProjRowGutterDocX(rowIdx, rightMarginDocX);
+          let targetDocY = clamp(docCenterY, projGridTop + 34, projGridTop + projGridHeight - 34);
+
+          if (gapIdx >= 0) {
+            const gapY = projRowGapY[gapIdx];
+            const u = clamp((docCenterY - (gapY - band)) / (band * 2), 0, 1);
+            const xBlend = smoothstep(u);
+            const fromX = getProjRowGutterDocX(gapIdx, rightMarginDocX);
+            const toX = getProjRowGutterDocX(gapIdx + 1, rightMarginDocX);
+            targetDocX = fromX + (toX - fromX) * xBlend;
+            const yLock = Math.sin(u * Math.PI);
+            targetDocY = docCenterY + (gapY - docCenterY) * yLock;
+            activeProjRowGapIdx = gapIdx;
+          }
+
+          fx = targetDocX - scrollX;
+          fy = targetDocY - scrollY;
+          fInGutter = !(projHasFullWidthFirstRow && rowIdx === 0 && gapIdx !== 0);
+        } else {
+          fx = isDesktop
+            ? clamp(Math.max(width * 0.91, vx + f.width + 24), width * 0.87, width - 48)
+            : width * 0.89;
+          fy = height * (0.44 + dwellProgress * 0.12);
+          fScale = 0.64;
+          fFrontW = 0.82;
+        }
+      } else if (f.sectionId === 'recommendations') {
+        const spotNorm = pinnedShowcaseActive
+          ? 0.14 + pinnedShowcaseProgress * 0.72
+          : 0.5 + Math.sin(dwellProgress * Math.PI) * 0.14;
+        fx = vx + f.width * spotNorm;
+        fy = clamp(vy + f.height * 0.46, height * 0.22, height * 0.78);
+        fScale = isDesktop ? 1.24 : 0.94;
+      } else if (f.sectionId === 'contact') {
+        fx = vx + f.width * 0.5;
+        fy = clamp(vy + f.height * 0.5, height * 0.22, height * 0.78);
+        fScale = isDesktop ? 1.22 : 0.94;
+      } else if (f.depthMode === 'behind-flight') {
+        // Education, Articles, Certificates, Evolution: wide sweeping wave behind cards on backCtx
+        const phaseOff = i * 0.42;
+        fx = isDesktop
+          ? vx + f.width * (0.48 + Math.sin(dwellProgress * Math.PI * 1.25 + phaseOff) * 0.22)
+          : width * 0.5;
+        fy = height * (0.46 + Math.sin(dwellProgress * Math.PI) * 0.06);
+        fScale = isDesktop ? 1.32 : 1.12;
+      }
+
+      totalW += w;
+      accX += fx * w;
+      accY += fy * w;
+      accScale += fScale * w;
+      accFrontW += fFrontW * w;
+      accScreenW += fScreenW * w;
+      targetShapeWeights[f.shapeIndex] += w;
+      if (fInGutter) {
+        gutterWeightAcc += w;
+      }
+
+      if (fScreenW > 0.1) {
+        const scrW = w * fScreenW;
+        const scrH = Math.min(f.height, height * 0.86);
+        screenRectTotalW += scrW;
+        accScrL += vx * scrW;
+        accScrT += vy * scrW;
+        accScrW += f.width * scrW;
+        accScrH += scrH * scrW;
+        accScrR += f.radius * scrW;
+        if (f.sectionId === 'recommendations') {
+          accScrKindRec += scrW;
+        } else if (f.sectionId === 'contact') {
+          accScrKindContact += scrW;
+        }
       }
     }
 
-    // Reset steering defaults (traveling full scale along margin corridor)
-    const defaultCorridorX = isDesktop ? width * 0.91 : width * 0.89;
-    lifecycleTargetX = defaultCorridorX;
-    lifecycleTargetY = height * 0.48;
-    lifecyclePosBlend = 0;
-    targetLifecycleScale = 1;
-    inSafeGutter = false;
-    activeProjRowGapIdx = -1;
+    const invTotal = 1 / totalW;
+    targetArtX = accX * invTotal;
+    targetArtY = accY * invTotal;
+    targetArtScale = accScale * invTotal;
+    targetFrontWeight = clamp(accFrontW * invTotal, 0, 1);
+    targetScreenWeight = clamp(accScreenW * invTotal, 0, 1);
+    inSafeGutter = gutterWeightAcc * invTotal > 0.45;
+
+    for (let k = 0; k < ARTIFACT_SHAPE_COUNT; k += 1) {
+      targetShapeWeights[k] *= invTotal;
+    }
+
+    if (screenRectTotalW > 0.001) {
+      const invScr = 1 / screenRectTotalW;
+      targetScrX = accScrL * invScr;
+      targetScrY = accScrT * invScr;
+      targetScrW = accScrW * invScr;
+      targetScrH = accScrH * invScr;
+      targetScrR = accScrR * invScr;
+      targetScrKindRec = accScrKindRec * invScr;
+      targetScrKindContact = accScrKindContact * invScr;
+    }
+
+    // Apply deterministic video detour on targetArtX BEFORE exponential damping so video avoidance is C¹ smooth
+    const estRadius =
+      (isDesktop ? Math.min(width, height) * 0.125 : Math.min(34, width * 0.085)) *
+      targetArtScale;
+    const safeMargin = estRadius * 1.6 + 20;
+    for (let i = 0; i < videoExcludeTargets.length; i += 1) {
+      const vt = videoExcludeTargets[i];
+      const vx = vt.left - scrollX;
+      const vy = vt.top - scrollY;
+      if (vy + vt.height < -safeMargin || vy > height + safeMargin) continue;
+
+      const vCenterY = vy + vt.height * 0.5;
+      const yDist = Math.abs(targetArtY - vCenterY);
+      const yReach = vt.height * 0.5 + safeMargin;
+      if (yDist < yReach) {
+        const proximity = smoothstep(1 - yDist / yReach);
+        const rightClearX = Math.min(width - estRadius * 0.85, vx + vt.width + estRadius * 1.25);
+        const targetAvoidX =
+          rightClearX > vx + vt.width * 0.78
+            ? rightClearX
+            : Math.max(estRadius * 0.85, vx - estRadius * 1.15);
+        const isRightDetour = targetAvoidX > vx + vt.width * 0.5;
+        if (
+          isRightDetour
+            ? targetArtX > vx - safeMargin && targetArtX < targetAvoidX
+            : targetArtX > targetAvoidX && targetArtX < vx + vt.width + safeMargin
+        ) {
+          targetArtX += (targetAvoidX - targetArtX) * proximity;
+        }
+      }
+    }
 
     const primary = lifecycleSlots[0];
-    if (!primary.frame) {
+    if (primary.frame) {
+      lastLifecycleKind = primary.frame.kind;
+      lastEntryPhase = primary.entryPhase;
+      lastDwellWeight = primary.dwellWeight;
+      lastExitPhase = primary.exitPhase;
+    } else {
       lastLifecycleKind = 'none';
       lastEntryPhase = 0;
       lastDwellWeight = 0;
       lastExitPhase = 0;
-      return;
     }
+  }
 
-    const f = primary.frame;
-    const dw = primary.dwellWeight;
-    lastLifecycleKind = f.kind;
-    lastEntryPhase = primary.entryPhase;
-    lastDwellWeight = dw;
-    lastExitPhase = primary.exitPhase;
+  /**
+   * Renders the Luminous Architectural Screen-Under Mode directly on `backCtx` (z-0,
+   * strictly underneath `<main>`!). Strictly <= 2 batched draw calls, hex palette +
+   * `globalAlpha` only (zero `shadowBlur`, zero gradients, zero `rgba()` strings, zero GC).
+   */
+  function drawScreenPlateMode(isDesktop: boolean): void {
+    if (smoothScreenWeight <= 0.02 || smoothScrW <= 24 || smoothScrH <= 24) return;
 
-    if (dw <= 0.01) return;
+    const sw = smoothScreenWeight;
+    const pad = isDesktop ? 16 : 9;
+    const sx = smoothScrX - pad;
+    const sy = smoothScrY - pad;
+    const bw = smoothScrW + pad * 2;
+    const bh = smoothScrH + pad * 2;
+    const br = smoothScrR + pad * 0.45;
+    const cornerArm = Math.min(isDesktop ? 28 : 16, bw * 0.09, bh * 0.14);
 
-    if (f.kind === 'projects-grid' && isDesktop && projGutterCount >= 1 && projRowGapCount >= 1) {
-      // Continuous serpentine flight strictly inside real measured column gutters & horizontal row gaps
-      const docCenterY = scrollY + height * 0.48;
-      const rightMarginDocX =
-        scrollX +
-        clamp(Math.max(width * 0.91, projGridLeft + projGridWidth - scrollX + 26), width * 0.86, width - 48);
-      const band = 40;
-
-      let rowIdx = 0;
-      let gapIdx = -1;
-      for (let r = 0; r < projRowGapCount; r += 1) {
-        if (Math.abs(docCenterY - projRowGapY[r]) <= band) {
-          gapIdx = r;
-        }
-        if (projRowGapY[r] <= docCenterY) {
-          rowIdx = r + 1;
-        }
-      }
-
-      let targetDocX = getProjRowGutterDocX(rowIdx, rightMarginDocX);
-      let targetDocY = clamp(docCenterY, projGridTop + 34, projGridTop + projGridHeight - 34);
-
-      if (gapIdx >= 0) {
-        const gapY = projRowGapY[gapIdx];
-        const u = clamp((docCenterY - (gapY - band)) / (band * 2), 0, 1);
-        const xBlend = smoothstep(clamp((u - 0.12) / 0.76, 0, 1));
-        const fromX = getProjRowGutterDocX(gapIdx, rightMarginDocX);
-        const toX = getProjRowGutterDocX(gapIdx + 1, rightMarginDocX);
-        targetDocX = fromX + (toX - fromX) * xBlend;
-        const yLock = Math.sin(u * Math.PI);
-        targetDocY = docCenterY + (gapY - docCenterY) * yLock;
-        activeProjRowGapIdx = gapIdx;
-      }
-
-      lifecycleTargetX = targetDocX - scrollX;
-      lifecycleTargetY = targetDocY - scrollY;
-      lifecyclePosBlend = dw;
-      targetLifecycleScale = 1 - 0.41 * dw; // condenses to ~0.59x inside inter-card gutters
-      inSafeGutter = !(projHasFullWidthFirstRow && rowIdx === 0 && gapIdx !== 0);
-      return;
-    }
-
-    if (f.kind === 'grid-2x2' && skillsHasCrossGutter && width >= 768) {
-      // Glide strictly along the central cross-gutter between the 4 Skills cards
-      const crossPulse = Math.sin(clamp((primary.dwellProgress - 0.34) / 0.32, 0, 1) * Math.PI);
-      const swayX = Math.sin(primary.dwellProgress * TAU) * Math.min(26, skillsGridWidth * 0.036) * crossPulse;
-      lifecycleTargetX = skillsCrossX - scrollX + swayX;
-      lifecycleTargetY = clamp(
-        height * 0.48,
-        skillsGridTop - scrollY + 32,
-        skillsGridTop + skillsGridHeight - scrollY - 32
+    // Draw Call 1 (backCtx z-0): Luminous screen bezel + inner frame + corner L-brackets + perspective grid
+    ctx!.beginPath();
+    roundedRectPath(ctx!, sx, sy, bw, bh, br);
+    const innerPad = isDesktop ? 6 : 4;
+    if (bw > innerPad * 4 && bh > innerPad * 4) {
+      roundedRectPath(
+        ctx!,
+        sx + innerPad,
+        sy + innerPad,
+        bw - innerPad * 2,
+        bh - innerPad * 2,
+        Math.max(4, br - innerPad * 0.6)
       );
-      lifecyclePosBlend = dw;
-      targetLifecycleScale = 1 - 0.4 * dw; // condenses to ~0.60x inside cross-gutter
-      inSafeGutter = true;
-      return;
+    }
+    traceCornerRegistrationMarks(ctx!, sx - 5, sy - 5, bw + 10, bh + 10, cornerArm);
+
+    // Subtle flattened architectural perspective grid lines extending cleanly across plate
+    const vCols = isDesktop ? 6 : 4;
+    for (let c = 1; c < vCols; c += 1) {
+      const gx = sx + (bw * c) / vCols;
+      ctx!.moveTo(gx, sy + 2);
+      ctx!.lineTo(gx, sy + bh - 2);
+    }
+    const hRows = isDesktop ? 4 : 3;
+    for (let r = 1; r < hRows; r += 1) {
+      const gy = sy + (bh * r) / hRows;
+      ctx!.moveTo(sx + 2, gy);
+      ctx!.lineTo(sx + bw - 2, gy);
     }
 
-    // Default / timeline / 1-column mobile: calm glide along outer whitespace margin corridor
-    const corridorX = isDesktop
-      ? clamp(Math.max(width * 0.915, primary.vx + f.width + 24), width * 0.87, width - 48)
-      : width * 0.89;
-    lifecycleTargetX = corridorX;
-    lifecycleTargetY = height * (0.43 + primary.dwellProgress * 0.12);
-    lifecyclePosBlend = dw * 0.85;
-    targetLifecycleScale = 1 - 0.34 * dw; // condenses softly to ~0.66x while section dwells
-    inSafeGutter = false;
+    ctx!.globalAlpha = sw * (isLightTheme ? 0.34 : 0.46);
+    ctx!.strokeStyle = colors.ribbonPrimary;
+    ctx!.lineWidth = isDesktop ? 1.35 : 1.05;
+    ctx!.stroke();
+
+    // Draw Call 2 (backCtx z-0): Section-specific luminous stage accent
+    ctx!.beginPath();
+    let hasAccent = false;
+
+    // Recommendations: sweeping vertical Cinema Spotlight Aperture beam + glowing rail synced 1:1 to pinnedShowcaseProgress
+    if (smoothScrKindRec > 0.05) {
+      const beamNorm = pinnedShowcaseActive
+        ? 0.08 + pinnedShowcaseProgress * 0.84
+        : 0.5 + Math.sin(idleTime * 0.65) * 0.24;
+      const beamX = sx + bw * beamNorm;
+      const beamHalf = isDesktop ? Math.min(86, bw * 0.075) : Math.min(44, bw * 0.08);
+      const railY = sy + bh + (isDesktop ? 8 : 5);
+      const topRailY = sy - (isDesktop ? 8 : 5);
+
+      // Sweeping vertical aperture flanks + center focal reticle
+      ctx!.moveTo(beamX, topRailY);
+      ctx!.lineTo(beamX, railY);
+      ctx!.moveTo(beamX - beamHalf, sy - 2);
+      ctx!.lineTo(beamX - beamHalf, sy + bh + 2);
+      ctx!.moveTo(beamX + beamHalf, sy - 2);
+      ctx!.lineTo(beamX + beamHalf, sy + bh + 2);
+
+      // Horizontal stage rail track + glowing active travel span
+      ctx!.moveTo(sx + cornerArm, topRailY);
+      ctx!.lineTo(beamX, topRailY);
+      ctx!.moveTo(sx + cornerArm, railY);
+      ctx!.lineTo(beamX, railY);
+
+      // Caliper ticks framing the active spotlight aperture
+      const cal = isDesktop ? 9 : 6;
+      ctx!.moveTo(beamX - cal, topRailY - 3);
+      ctx!.lineTo(beamX + cal, topRailY - 3);
+      ctx!.moveTo(beamX - cal, railY + 3);
+      ctx!.lineTo(beamX + cal, railY + 3);
+      hasAccent = true;
+    }
+
+    // Contact: counter-rotating precision astrolabe docking rings + cardinal docking ticks
+    if (smoothScrKindContact > 0.05) {
+      const cx = sx + bw * 0.5;
+      const cy = sy + bh * 0.5;
+      const padR = Math.min(bw, bh) * 0.56;
+      const sides = isDesktop ? 16 : 10;
+
+      traceFacetedPortalRing(ctx!, cx, cy, padR, sides, idleTime * 0.28, 0.34, 0.16);
+      traceFacetedPortalRing(ctx!, cx, cy, padR * 0.74, sides, -idleTime * 0.36, 0.48, -0.22);
+
+      // 4 cardinal docking crosshairs protruding beyond the Contact bezel
+      const tickOut = isDesktop ? 18 : 11;
+      ctx!.moveTo(cx, sy - tickOut);
+      ctx!.lineTo(cx, sy + 6);
+      ctx!.moveTo(cx, sy + bh - 6);
+      ctx!.lineTo(cx, sy + bh + tickOut);
+      ctx!.moveTo(sx - tickOut, cy);
+      ctx!.lineTo(sx + 6, cy);
+      ctx!.moveTo(sx + bw - 6, cy);
+      ctx!.lineTo(sx + bw + tickOut, cy);
+      hasAccent = true;
+    }
+
+    // About Console (default screen-under): subtle architectural side calibration ticks
+    const aboutShare = Math.max(0, 1 - smoothScrKindRec - smoothScrKindContact);
+    if (aboutShare > 0.15) {
+      const tickCount = isDesktop ? 6 : 4;
+      const tickLen = isDesktop ? 11 : 7;
+      for (let t = 1; t < tickCount; t += 1) {
+        const tx = sx + (bw * t) / tickCount;
+        ctx!.moveTo(tx, sy - tickLen);
+        ctx!.lineTo(tx, sy - 2);
+        ctx!.moveTo(tx, sy + bh + 2);
+        ctx!.lineTo(tx, sy + bh + tickLen);
+      }
+      hasAccent = true;
+    }
+
+    if (hasAccent) {
+      ctx!.globalAlpha = sw * (isLightTheme ? 0.46 : 0.62);
+      ctx!.strokeStyle =
+        smoothScrKindContact > 0.5 ? colors.pulseColor : colors.artifactGyroFront;
+      ctx!.lineWidth = isDesktop ? 1.85 : 1.35;
+      ctx!.stroke();
+    }
+
+    ctx!.globalAlpha = 1;
   }
 
   /**
@@ -2263,20 +2801,21 @@ export function initMorphStage3D(
       }
     }
 
+    const screenMod = 1 - smoothScreenWeight * 0.62;
     if (hasBack && maxBackAlpha > 0.006) {
-      ctx!.globalAlpha = maxBackAlpha;
+      ctx!.globalAlpha = maxBackAlpha * screenMod;
       ctx!.strokeStyle = colors.ribbonPrimary;
-      ctx!.lineWidth = isDesktop ? 1.25 : 1.0;
+      ctx!.lineWidth = isDesktop ? 1.2 : 0.95;
       ctx!.stroke();
       ctx!.globalAlpha = 1;
     }
 
     if (frontCtx && hasFront && maxFrontAlpha > 0.006) {
-      // Attenuate foreground lifecycle marks slightly when crystal is ghosting near text
-      const frontMod = 0.4 + 0.6 * frontReadabilityAlpha;
+      // Attenuate foreground lifecycle marks slightly when crystal is ghosting near text or under screen plate
+      const frontMod = (0.35 + 0.65 * frontReadabilityAlpha) * (0.4 + 0.6 * screenMod);
       frontCtx.globalAlpha = maxFrontAlpha * frontMod;
       frontCtx.strokeStyle = colors.artifactGyroFront;
-      frontCtx.lineWidth = isDesktop ? 1.45 : 1.15;
+      frontCtx.lineWidth = isDesktop ? 1.35 : 1.1;
       frontCtx.stroke();
       frontCtx.globalAlpha = 1;
     }
@@ -2284,67 +2823,117 @@ export function initMorphStage3D(
 
   /**
    * Projects and renders the Heroic Traveling Volumetric 3D Faceted Artifact.
-   * Splits every facet, wireframe edge, and twin gyro-ring segment by 3D Z-depth:
-   * - avgZ > 0  -> backCtx (z-0, behind <main> divs)
-   * - avgZ <= 0 -> frontCtx (z-20, in front of <main> divs, clipped by evenodd video cutout)
+   * Uses frame-rate-independent exponential damping across C¹ continuous weighted targets
+   * and blends all 18 vertices smoothly across 8 section-specific silhouettes & 3 depth modes:
+   * - `behind-flight`: smoothFrontWeight ~ 0 -> flies grandly behind cards on backCtx (z-0)
+   * - `screen-under`:  smoothScreenWeight -> 1 -> flattens face-on into glowing screen plate on backCtx
+   * - `front-weave`:   smoothFrontWeight ~ 0.88-0.92 -> true Z-depth split across backCtx & frontCtx
    * Strictly batched: 2 facet fill buckets + 1 wireframe stroke + 1 gyro stroke per layer.
    */
   function drawTravelingArtifact(
-    idxA: number,
-    idxB: number,
-    localT: number,
     dt: number,
     scrollX: number,
     scrollY: number,
     isDesktop: boolean
   ): void {
-    const formA = artifactForms[idxA];
-    const formB = artifactForms[idxB];
+    const damp = 1 - Math.exp(-8.5 * dt);
+    if (!hasSmoothInit || needsSmoothSnap) {
+      smoothArtX = targetArtX;
+      smoothArtY = targetArtY;
+      smoothArtScale = targetArtScale;
+      smoothFrontWeight = targetFrontWeight;
+      smoothScreenWeight = targetScreenWeight;
+      smoothScrX = targetScrX;
+      smoothScrY = targetScrY;
+      smoothScrW = targetScrW;
+      smoothScrH = targetScrH;
+      smoothScrR = targetScrR;
+      smoothScrKindRec = targetScrKindRec;
+      smoothScrKindContact = targetScrKindContact;
+      for (let k = 0; k < ARTIFACT_SHAPE_COUNT; k += 1) {
+        smoothShapeWeights[k] = targetShapeWeights[k];
+      }
+      hasSmoothInit = true;
+      needsSmoothSnap = false;
+    } else {
+      const posDamp = 1 - Math.exp(-6.8 * dt);
+      let stepX = (targetArtX - smoothArtX) * posDamp;
+      let stepY = (targetArtY - smoothArtY) * posDamp;
+      const stepDist = Math.hypot(stepX, stepY);
+      const maxPosStep = (isDesktop ? 1350 : 900) * dt;
+      if (stepDist > maxPosStep && stepDist > 0.001) {
+        const ratio = maxPosStep / stepDist;
+        stepX *= ratio;
+        stepY *= ratio;
+      }
+      smoothArtX += stepX;
+      smoothArtY += stepY;
+      smoothArtScale += (targetArtScale - smoothArtScale) * damp;
+      smoothFrontWeight += (targetFrontWeight - smoothFrontWeight) * damp;
+      smoothScreenWeight += (targetScreenWeight - smoothScreenWeight) * damp;
+      if (targetScrW > 20 && targetScrH > 20) {
+        if (smoothScrW <= 20 || smoothScreenWeight <= 0.02) {
+          smoothScrX = targetScrX;
+          smoothScrY = targetScrY;
+          smoothScrW = targetScrW;
+          smoothScrH = targetScrH;
+          smoothScrR = targetScrR;
+          smoothScrKindRec = targetScrKindRec;
+          smoothScrKindContact = targetScrKindContact;
+        } else {
+          smoothScrX += (targetScrX - smoothScrX) * damp;
+          smoothScrY += (targetScrY - smoothScrY) * damp;
+          smoothScrW += (targetScrW - smoothScrW) * damp;
+          smoothScrH += (targetScrH - smoothScrH) * damp;
+          smoothScrR += (targetScrR - smoothScrR) * damp;
+          smoothScrKindRec += (targetScrKindRec - smoothScrKindRec) * damp;
+          smoothScrKindContact += (targetScrKindContact - smoothScrKindContact) * damp;
+        }
+      } else {
+        smoothScrKindRec += (targetScrKindRec - smoothScrKindRec) * damp;
+        smoothScrKindContact += (targetScrKindContact - smoothScrKindContact) * damp;
+      }
+      for (let k = 0; k < ARTIFACT_SHAPE_COUNT; k += 1) {
+        smoothShapeWeights[k] += (targetShapeWeights[k] - smoothShapeWeights[k]) * damp;
+      }
+    }
 
-    // Margin-first default flight path (desktop favors right whitespace corridor;
-    // mobile glides compactly along the right edge away from left-aligned copy)
-    const rawX = sampleCatmullRom(FLIGHT_WAYPOINTS_X, smoothProgress);
-    const rawY = sampleCatmullRom(FLIGHT_WAYPOINTS_Y, smoothProgress);
-    const mobileHeroBlend = 1 - smoothstep(smoothProgress / 0.1);
-    const normX = isDesktop
-      ? rawX
-      : 0.885 + Math.sin(smoothProgress * Math.PI * 6) * 0.02;
-    const normY = isDesktop
-      ? rawY
-      : (0.32 + (rawY - 0.32) * 0.65) * (1 - mobileHeroBlend) + 0.16 * mobileHeroBlend;
+    // Track dominant shape index for telemetry (zero allocations)
+    let bestShape = 0;
+    let bestWeight = -1;
+    for (let k = 0; k < ARTIFACT_SHAPE_COUNT; k += 1) {
+      if (smoothShapeWeights[k] > bestWeight) {
+        bestWeight = smoothShapeWeights[k];
+        bestShape = k;
+      }
+    }
+    activeShapeIdx = bestShape;
 
-    const parallaxX = isDesktop ? smoothPointerX * 18 * (1 - lifecyclePosBlend * 0.6) : 0;
-    const parallaxY = isDesktop ? smoothPointerY * 14 * (1 - lifecyclePosBlend * 0.6) : 0;
-    // Continuous living breathing hover bob so the 3D centerpiece visibly breathes at idle
-    const hoverBobY = Math.sin(idleTime * 1.55) * (isDesktop ? 7.0 : 4.0) * (1 - (inSafeGutter ? 0.55 : 0));
+    const parallaxMod = 1 - smoothScreenWeight * 0.65;
+    const parallaxX = isDesktop ? smoothPointerX * 16 * parallaxMod : 0;
+    const parallaxY = isDesktop ? smoothPointerY * 12 * parallaxMod : 0;
+    const hoverBobY =
+      Math.sin(idleTime * 1.55) *
+      (isDesktop ? 6.5 : 3.5) *
+      (1 - (inSafeGutter ? 0.55 : 0)) *
+      (1 - smoothScreenWeight * 0.72);
     const breathScale = 1 + Math.sin(idleTime * 1.55) * 0.022;
 
-    const baseFlightX = width * normX + parallaxX;
-    const baseFlightY = height * normY + parallaxY;
-
-    // Blend smoothly into Act II inter-card gutter / cross-gutter / margin corridor
-    let artCenterX = baseFlightX + (lifecycleTargetX - baseFlightX) * lifecyclePosBlend;
-    let artCenterY = baseFlightY + (lifecycleTargetY - baseFlightY) * lifecyclePosBlend + hoverBobY;
-
-    // Smoothly condense scale during Act II levitation (0.58x-0.66x) & re-expand to 1.0x between acts
-    smoothLifecycleScale += (targetLifecycleScale - smoothLifecycleScale) * (1 - Math.exp(-7.5 * dt));
+    let artCenterX = smoothArtX + parallaxX;
+    const artCenterY = smoothArtY + parallaxY + hoverBobY;
 
     const pulseScale = pulsePhase > 0 ? 1 + Math.sin(pulsePhase * Math.PI) * 0.16 : 1;
     const surgeEnvelope = portalSurge > 0 ? Math.sin(Math.pow(portalSurge, 0.55) * Math.PI) : 0;
     const surgeScale = 1 + surgeEnvelope * 0.2;
     const baseArtSize = isDesktop ? Math.min(width, height) * 0.125 : Math.min(34, width * 0.085);
-    const artRadius =
-      baseArtSize *
-      smoothLifecycleScale *
-      pulseScale *
-      surgeScale *
-      breathScale;
+    const artRadius = baseArtSize * smoothArtScale * pulseScale * surgeScale * breathScale;
 
     // Text-Safe Proximity Repulsion & Auto-Ghosting (O(N) zero-GC scan over cached [data-text-safe] boxes)
     const textPad = isDesktop ? 18 : 10;
     const probeReach = artRadius * 1.15;
     let maxTextOverlap = 0;
     let targetRepelX = 0;
+    const allowRepel = !inSafeGutter && smoothFrontWeight > 0.25 && smoothScreenWeight < 0.35;
 
     for (let i = 0; i < textSafeCount; i += 1) {
       const off = i * 4;
@@ -2353,7 +2942,6 @@ export function initMorphStage3D(
       const bw = textSafeBoxes[off + 2];
       const bh = textSafeBoxes[off + 3];
 
-      // Fast vertical reject
       if (by + bh + textPad < artCenterY - probeReach || by - textPad > artCenterY + probeReach) {
         continue;
       }
@@ -2371,8 +2959,7 @@ export function initMorphStage3D(
         if (overlap > maxTextOverlap) {
           maxTextOverlap = overlap;
         }
-        // Apply gentle horizontal repulsion away from text centers ONLY outside safe inter-card gutters
-        if (!inSafeGutter) {
+        if (allowRepel) {
           const boxCenterX = bx + bw * 0.5;
           const pushDir = isDesktop
             ? artCenterX >= boxCenterX - 24
@@ -2390,55 +2977,35 @@ export function initMorphStage3D(
     }
 
     const repelLerp = 1 - Math.exp(-8.0 * dt);
-    smoothRepelX += (clamp(targetRepelX, -(isDesktop ? 56 : 24), isDesktop ? 56 : 24) - smoothRepelX) * repelLerp;
-    artCenterX = clamp(artCenterX + smoothRepelX, artRadius * 0.65, width - artRadius * 0.65);
+    smoothRepelX +=
+      (clamp(targetRepelX, -(isDesktop ? 56 : 24), isDesktop ? 56 : 24) - smoothRepelX) *
+      repelLerp;
+    artCenterX = clamp(artCenterX + smoothRepelX, artRadius * 0.55, width - artRadius * 0.55);
 
     const overlapLerp = 1 - Math.exp(-10.0 * dt);
     smoothTextOverlap += (maxTextOverlap - smoothTextOverlap) * overlapLerp;
-    // Attenuate foreground (z-20) alpha smoothly down to subtle ghosting (0.11) near readable text
     frontReadabilityAlpha = 1 - smoothTextOverlap * 0.89;
-    const backReadabilityAlpha = 0.82 + 0.18 * (1 - smoothTextOverlap);
-
-    // Smooth dynamic detour around visible [data-video-exclude] frame so the artifact
-    // glides cleanly beside the YouTube showcase (evenodd clip still guarantees 0px bleed)
-    const safeMargin = artRadius * 1.6 + 20;
-    for (let i = 0; i < videoExcludeTargets.length; i += 1) {
-      const vt = videoExcludeTargets[i];
-      const vx = vt.left - scrollX;
-      const vy = vt.top - scrollY;
-      if (vy + vt.height < -safeMargin || vy > height + safeMargin) continue;
-
-      const vCenterY = vy + vt.height * 0.5;
-      const yDist = Math.abs(artCenterY - vCenterY);
-      const yReach = vt.height * 0.5 + safeMargin;
-      if (yDist < yReach) {
-        const proximity = smoothstep(1 - yDist / yReach);
-        const vCenterX = vx + vt.width * 0.5;
-        const rightClearX = Math.min(width - artRadius * 0.85, vx + vt.width + artRadius * 1.25);
-        const targetAvoidX =
-          rightClearX > vx + vt.width * 0.78
-            ? rightClearX
-            : Math.max(artRadius * 0.85, vx - artRadius * 1.15);
-        const isRightDetour = targetAvoidX > vCenterX;
-        if (
-          isRightDetour
-            ? artCenterX > vx - safeMargin && artCenterX < targetAvoidX
-            : artCenterX > targetAvoidX && artCenterX < vx + vt.width + safeMargin
-        ) {
-          artCenterX += (targetAvoidX - artCenterX) * proximity;
-        }
-      }
-    }
+    const behindBoost = (1 - smoothFrontWeight) * (1 - smoothScreenWeight) * 0.34;
+    const backReadabilityAlpha = (0.82 + 0.18 * (1 - smoothTextOverlap)) * (1 + behindBoost);
 
     lastArtCenterX = artCenterX;
     lastArtCenterY = artCenterY;
     lastArtRadius = artRadius;
     hasArtifactFrame = true;
 
-    // Velocity-reactive 3-axis rotation + subtle pointer tilt
-    const aRotY = artifactSpin + smoothProgress * Math.PI * 4.4 + smoothPointerX * 0.55;
-    const aRotX = 0.36 + Math.sin(smoothProgress * Math.PI * 3.5 + artifactSpin * 0.45) * 0.52 - smoothPointerY * 0.42;
-    const aRotZ = Math.cos(smoothProgress * Math.PI * 2.5 + artifactSpin * 0.25) * 0.32;
+    // Velocity-reactive 3-axis rotation; aligns calmly face-on when flattening into `screen-under` plate
+    const spinFlatten = 1 - smoothScreenWeight * 0.82;
+    const aRotY =
+      (artifactSpin + smoothProgress * Math.PI * 4.4) * spinFlatten +
+      smoothPointerX * 0.42 +
+      Math.sin(idleTime * 0.9) * 0.14 * smoothScreenWeight;
+    const aRotX =
+      (0.36 + Math.sin(smoothProgress * Math.PI * 3.5 + artifactSpin * 0.45) * 0.52) *
+        spinFlatten -
+      smoothPointerY * 0.32 +
+      Math.cos(idleTime * 0.7) * 0.1 * smoothScreenWeight;
+    const aRotZ =
+      Math.cos(smoothProgress * Math.PI * 2.5 + artifactSpin * 0.25) * 0.32 * spinFlatten;
 
     const cY = Math.cos(aRotY);
     const sY = Math.sin(aRotY);
@@ -2448,13 +3015,52 @@ export function initMorphStage3D(
     const sZ = Math.sin(aRotZ);
     const fov = 3.6;
 
-    // 1. Project all 18 unified artifact vertices
+    // 1. Project all 18 unified vertices by directly blending across all 8 shape weights (zero popping!)
+    const w0 = smoothShapeWeights[0];
+    const w1 = smoothShapeWeights[1];
+    const w2 = smoothShapeWeights[2];
+    const w3 = smoothShapeWeights[3];
+    const w4 = smoothShapeWeights[4];
+    const w5 = smoothShapeWeights[5];
+    const w6 = smoothShapeWeights[6];
+    const w7 = smoothShapeWeights[7];
+    const f0 = artifactForms[0];
+    const f1 = artifactForms[1];
+    const f2 = artifactForms[2];
+    const f3 = artifactForms[3];
+    const f4 = artifactForms[4];
+    const f5 = artifactForms[5];
+    const f6 = artifactForms[6];
+    const f7 = artifactForms[7];
+
     for (let i = 0; i < ARTIFACT_VERTEX_COUNT; i += 1) {
-      const a = formA[i];
-      const b = formB[i];
-      const mx = a.x + (b.x - a.x) * localT;
-      const my = a.y + (b.y - a.y) * localT;
-      const mz = a.z + (b.z - a.z) * localT;
+      const mx =
+        f0[i].x * w0 +
+        f1[i].x * w1 +
+        f2[i].x * w2 +
+        f3[i].x * w3 +
+        f4[i].x * w4 +
+        f5[i].x * w5 +
+        f6[i].x * w6 +
+        f7[i].x * w7;
+      const my =
+        f0[i].y * w0 +
+        f1[i].y * w1 +
+        f2[i].y * w2 +
+        f3[i].y * w3 +
+        f4[i].y * w4 +
+        f5[i].y * w5 +
+        f6[i].y * w6 +
+        f7[i].y * w7;
+      const mz =
+        f0[i].z * w0 +
+        f1[i].z * w1 +
+        f2[i].z * w2 +
+        f3[i].z * w3 +
+        f4[i].z * w4 +
+        f5[i].z * w5 +
+        f6[i].z * w6 +
+        f7[i].z * w7;
 
       const x1 = mx * cY + mz * sY;
       const z1 = -mx * sY + mz * cY;
@@ -2472,6 +3078,9 @@ export function initMorphStage3D(
     }
 
     // 2. Classify all 32 facets by Z-depth layer & Lambertian light bucket
+    // In `behind-flight` / `screen-under` (low smoothFrontWeight), route all facets to backCtx so the
+    // full solid 3D silhouette renders completely behind the section without missing front faces!
+    const routeAllBack = smoothFrontWeight < 0.22;
     const { facetA, facetB, facetC } = artifactTopo;
 
     let hasBackShadow = false;
@@ -2495,7 +3104,7 @@ export function initMorphStage3D(
       const cz = artRotZ[ic];
 
       const avgZ = (az + bz + cz) / 3;
-      const isFront = avgZ <= 0 ? 1 : 0;
+      const isFront = !routeAllBack && avgZ <= 0 ? 1 : 0;
 
       // Outward-oriented facet normal
       const e1x = bx - ax;
@@ -2570,58 +3179,103 @@ export function initMorphStage3D(
       artRadius
     );
 
-    // 4. BACK LAYER (`backCtx`, z-0, BEHIND <main> divs — stays softly visible even when front ghosts)
+    // 4. BACK LAYER (`backCtx`, z-0, BEHIND <main> divs)
     drawArtifactLayer(
       ctx!,
       0,
       gyroSamples,
       hasBackShadow,
       hasBackLit,
-      (isLightTheme ? 0.075 : 0.095) * backReadabilityAlpha,
-      (isLightTheme ? 0.115 : 0.14) * backReadabilityAlpha,
+      clamp((isLightTheme ? 0.08 : 0.1) * backReadabilityAlpha, 0, 0.22),
+      clamp((isLightTheme ? 0.12 : 0.15) * backReadabilityAlpha, 0, 0.28),
       colors.artifactWireBack,
-      (isLightTheme ? 0.55 : 0.6) * backReadabilityAlpha,
-      isDesktop ? 1.15 : 0.95,
+      clamp((isLightTheme ? 0.56 : 0.62) * backReadabilityAlpha, 0, 0.85),
+      isDesktop ? 1.2 : 0.95,
       colors.artifactGyroBack,
-      (isLightTheme ? 0.52 : 0.58) * backReadabilityAlpha,
+      clamp((isLightTheme ? 0.52 : 0.58) * backReadabilityAlpha, 0, 0.82),
       isDesktop ? 1.25 : 1.0
     );
+
+    // When routing full silhouette behind cards (`behind-flight` / `screen-under`), draw front-facing
+    // edges & gyro halves on `backCtx` as well so the behind-section sculpture is 100% complete!
+    if (routeAllBack) {
+      const { edgeA: aEdgeA, edgeB: aEdgeB, edgeCount: aEdgeCount } = artifactTopo;
+      ctx!.beginPath();
+      let hasFrontOnBackEdges = false;
+      for (let e = 0; e < aEdgeCount; e += 1) {
+        const a = aEdgeA[e];
+        const b = aEdgeB[e];
+        if ((artRotZ[a] + artRotZ[b]) * 0.5 <= 0) {
+          ctx!.moveTo(artProjX[a], artProjY[a]);
+          ctx!.lineTo(artProjX[b], artProjY[b]);
+          hasFrontOnBackEdges = true;
+        }
+      }
+      if (hasFrontOnBackEdges) {
+        ctx!.globalAlpha = clamp((isLightTheme ? 0.58 : 0.66) * backReadabilityAlpha, 0, 0.88);
+        ctx!.strokeStyle = colors.artifactWireFront;
+        ctx!.lineWidth = isDesktop ? 1.45 : 1.15;
+        ctx!.stroke();
+      }
+
+      ctx!.beginPath();
+      let hasFrontOnBackGyro = false;
+      for (let s = 0; s < gyroSamples; s += 1) {
+        if ((gyro1Z[s] + gyro1Z[s + 1]) * 0.5 <= 0) {
+          ctx!.moveTo(gyro1X[s], gyro1Y[s]);
+          ctx!.lineTo(gyro1X[s + 1], gyro1Y[s + 1]);
+          hasFrontOnBackGyro = true;
+        }
+        if ((gyro2Z[s] + gyro2Z[s + 1]) * 0.5 <= 0) {
+          ctx!.moveTo(gyro2X[s], gyro2Y[s]);
+          ctx!.lineTo(gyro2X[s + 1], gyro2Y[s + 1]);
+          hasFrontOnBackGyro = true;
+        }
+      }
+      if (hasFrontOnBackGyro) {
+        ctx!.globalAlpha = clamp((isLightTheme ? 0.54 : 0.62) * backReadabilityAlpha, 0, 0.82);
+        ctx!.strokeStyle = colors.artifactGyroFront;
+        ctx!.lineWidth = isDesktop ? 1.55 : 1.15;
+        ctx!.stroke();
+      }
+    }
 
     // Orbiting gyroscopic satellite nodes behind the artifact (zero extra trig)
     const halfGyro = gyroSamples >> 1;
     const satBackR = isDesktop ? 2.6 : 2.0;
     let hasBackSats = false;
     ctx!.beginPath();
-    if (gyro1Z[0] > 0) {
+    if (gyro1Z[0] > 0 || routeAllBack) {
       ctx!.moveTo(gyro1X[0] + satBackR, gyro1Y[0]);
       ctx!.arc(gyro1X[0], gyro1Y[0], satBackR, 0, TAU);
       hasBackSats = true;
     }
-    if (gyro1Z[halfGyro] > 0) {
+    if (gyro1Z[halfGyro] > 0 || routeAllBack) {
       ctx!.moveTo(gyro1X[halfGyro] + satBackR, gyro1Y[halfGyro]);
       ctx!.arc(gyro1X[halfGyro], gyro1Y[halfGyro], satBackR, 0, TAU);
       hasBackSats = true;
     }
-    if (gyro2Z[0] > 0) {
+    if (gyro2Z[0] > 0 || routeAllBack) {
       ctx!.moveTo(gyro2X[0] + satBackR, gyro2Y[0]);
       ctx!.arc(gyro2X[0], gyro2Y[0], satBackR, 0, TAU);
       hasBackSats = true;
     }
-    if (gyro2Z[halfGyro] > 0) {
+    if (gyro2Z[halfGyro] > 0 || routeAllBack) {
       ctx!.moveTo(gyro2X[halfGyro] + satBackR, gyro2Y[halfGyro]);
       ctx!.arc(gyro2X[halfGyro], gyro2Y[halfGyro], satBackR, 0, TAU);
       hasBackSats = true;
     }
     if (hasBackSats) {
-      ctx!.globalAlpha = isLightTheme ? 0.5 : 0.6;
+      ctx!.globalAlpha = isLightTheme ? 0.52 : 0.62;
       ctx!.fillStyle = colors.artifactGyroBack;
       ctx!.fill();
     }
     ctx!.globalAlpha = 1;
 
-    // 5. FRONT LAYER (`frontCtx`, z-20, IN FRONT OF <main> divs, strictly video-clipped & text-ghosted!)
+    // 5. FRONT LAYER (`frontCtx`, z-20, IN FRONT OF <main> divs, modulated by smoothFrontWeight & text-safe ghosting!)
     if (!frontCtx) return;
-    const fAlpha = frontReadabilityAlpha;
+    const fAlpha = frontReadabilityAlpha * smoothFrontWeight;
+    if (fAlpha <= 0.015) return;
 
     drawArtifactLayer(
       frontCtx,
@@ -3898,16 +4552,19 @@ export function initMorphStage3D(
       );
     }
 
-    // Evaluate deterministic bidirectional 3-Act Section Lifecycle (computes gutter steering & scale)
+    // Evaluate continuous C¹ weighted section staging across all visible frames (zero teleports!)
     evaluateStageLifecycle(scrollX, scrollY, isDesktop);
 
     // Continuous Living Ambient 3D Constellation (backCtx + frontCtx inside evenodd cutout!)
     drawAmbientConstellation(dt, isDesktop);
 
-    // Heroic Traveling Volumetric 3D Faceted Artifact (backCtx z-0 + frontCtx z-20, video-clipped & text-ghosted)
-    drawTravelingArtifact(idxA, idxB, localT, dt, scrollX, scrollY, isDesktop);
+    // Heroic Traveling Volumetric 3D Faceted Artifact (8 shapes, 3 spatial depth modes, damped C¹ tracking)
+    drawTravelingArtifact(dt, scrollX, scrollY, isDesktop);
 
-    // Draw batched 3-Act wireframe screen frames, gutter filaments & converging collector lines (inside video cutout!)
+    // Luminous Architectural Screen-Under Mode on backCtx (z-0, About / Recommendations / Contact)
+    drawScreenPlateMode(isDesktop);
+
+    // Draw subtle batched 3-Act wireframe registration frames & inter-card gutter filaments
     drawStageLifecycle(scrollX, scrollY, isDesktop);
 
     // Active 3D Morph-to-Div Portals & Corner Burst Sparks (strictly inside evenodd video cutout!)
@@ -3929,10 +4586,15 @@ export function initMorphStage3D(
       debugSnapshot.artX = lastArtCenterX;
       debugSnapshot.artY = lastArtCenterY;
       debugSnapshot.artRadius = lastArtRadius;
-      debugSnapshot.lifecycleScale = smoothLifecycleScale;
-      debugSnapshot.frontReadabilityAlpha = frontReadabilityAlpha;
-      debugSnapshot.textOverlap = smoothTextOverlap;
+      debugSnapshot.artScale = smoothArtScale;
+      debugSnapshot.frontWeight = smoothFrontWeight;
+      debugSnapshot.screenWeight = smoothScreenWeight;
+      debugSnapshot.frontAlpha = frontReadabilityAlpha * smoothFrontWeight;
+      debugSnapshot.activeShape = activeShapeIdx;
       debugSnapshot.inSafeGutter = inSafeGutter;
+      debugSnapshot.pinnedProgress = pinnedShowcaseProgress;
+      debugSnapshot.pinnedActive = pinnedShowcaseActive;
+      debugSnapshot.textOverlap = smoothTextOverlap;
       debugSnapshot.activeFrameKind = lastLifecycleKind;
       debugSnapshot.entryPhase = lastEntryPhase;
       debugSnapshot.dwellWeight = lastDwellWeight;
@@ -3992,6 +4654,10 @@ export function initMorphStage3D(
       } else if (!allPassed && progress < 0.85) {
         hasPulsed = false;
       }
+    },
+    setPinnedShowcaseProgress(progress: number, active: boolean): void {
+      pinnedShowcaseProgress = clamp(progress, 0, 1);
+      pinnedShowcaseActive = active;
     },
     refreshTargets,
     getArtifactOrigin(): { x: number; y: number } {
@@ -4224,6 +4890,10 @@ export function initMorphStage3D(
       sparkLife.fill(0);
       portalSurge = 0;
       hasArtifactFrame = false;
+      hasSmoothInit = false;
+      needsSmoothSnap = true;
+      pinnedShowcaseProgress = 0;
+      pinnedShowcaseActive = false;
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;

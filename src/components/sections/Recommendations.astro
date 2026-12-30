@@ -24,38 +24,282 @@ const dotTemplate =
   id="recommendations"
   data-pipeline-stage="review"
   aria-labelledby="recommendations-heading"
-  class="relative border-t border-[var(--border)] bg-[var(--bg)] py-16 sm:py-24"
+  class="rec-section relative border-t border-[var(--border)] bg-[var(--bg)] py-16 sm:py-24"
 >
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <!-- Stage Header -->
-    <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-      <div data-text-safe class="max-w-[65ch] space-y-3">
-        <span
-          class="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-1 font-mono text-xs font-semibold text-[var(--accent)]"
+    <div data-rec-pin-stage class="rec-pin-stage">
+      <!-- Stage Header -->
+      <div class="rec-header flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <div data-text-safe class="rec-header-copy max-w-[65ch] space-y-2.5">
+          <span
+            class="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-1 font-mono text-xs font-semibold text-[var(--accent)]"
+          >
+            <span class="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
+            {copy.stageBadge}
+          </span>
+
+          <h2 id="recommendations-heading" class="rec-heading text-[var(--text)]">
+            {copy.heading}
+          </h2>
+
+          <span
+            data-section-rule
+            aria-hidden="true"
+            class="section-accent-rule block h-[2px] w-16 origin-left rounded-full"
+          ></span>
+
+          <p class="rec-subtitle text-sm leading-[1.65] text-[var(--text-muted)] sm:text-base">
+            {copy.subtitle}
+          </p>
+
+          {
+            copy.translationNote && (
+              <p class="rec-translation-note flex items-start gap-2 rounded-xl border border-[var(--border)]/80 bg-[var(--bg-elevated)]/70 px-3.5 py-2 text-xs leading-relaxed text-[var(--text-muted)]">
+                <svg
+                  class="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 16v-4"></path>
+                  <path d="M12 8h.01"></path>
+                </svg>
+                <span>{copy.translationNote}</span>
+              </p>
+            )
+          }
+        </div>
+
+        <!-- Summary & View Toggle -->
+        <div class="flex flex-wrap items-center gap-3">
+          <span
+            class="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5 font-mono text-xs font-medium text-[var(--text-muted)]"
+          >
+            <svg
+              class="h-3.5 w-3.5 text-[var(--accent)]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 6 9 17l-5-5"></path>
+            </svg>
+            {copy.countSummary}
+          </span>
+
+          <button
+            type="button"
+            data-rec-toggle
+            data-carousel-toggle
+            data-show-all={copy.showAllLabel}
+            data-show-carousel={copy.showCarouselLabel}
+            aria-expanded="false"
+            aria-controls="recommendations-track"
+            class="touch-target inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            <svg
+              class="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect width="7" height="7" x="3" y="3" rx="1"></rect>
+              <rect width="7" height="7" x="14" y="3" rx="1"></rect>
+              <rect width="7" height="7" x="14" y="14" rx="1"></rect>
+              <rect width="7" height="7" x="3" y="14" rx="1"></rect>
+            </svg>
+            <span data-rec-toggle-label>{copy.showAllLabel}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Carousel / Grid Wrapper -->
+      <div
+        class="rec-carousel mt-8 lg:mt-6"
+        data-rec-carousel
+        data-stage-frame="default"
+        data-view="carousel"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={copy.carouselAriaLabel}
+      >
+        <div
+          id="recommendations-track"
+          data-recommendations-track
+          tabindex="0"
+          class="rec-track overflow-x-auto pt-1 pb-2 focus-visible:outline-2"
         >
-          <span class="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true"></span>
-          {copy.stageBadge}
-        </span>
+          <div data-rec-track-inner class="rec-track-inner flex items-stretch gap-6">
+            {
+              RECOMMENDATIONS.map((item) => (
+                <article
+                  data-recommendation-card
+                  data-text-safe
+                  class="rec-card group flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 shadow-sm transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)]/70 sm:p-7"
+                >
+                  <!-- Top Editorial Quote Section -->
+                  <div>
+                    <div class="flex items-center justify-between gap-3">
+                      <svg
+                        class="rec-quote-icon h-7 w-7 shrink-0 text-[var(--accent)]/75"
+                        viewBox="0 0 32 32"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d="M12.6 6.4C7.3 9.2 4 13.7 4 19.3c0 3.7 2.4 6.3 5.7 6.3 3.1 0 5.4-2.3 5.4-5.4 0-3-2.1-5.1-5-5.2.5-2.8 2.4-5.1 5.3-6.6l-2.8-2Zm14 0C21.3 9.2 18 13.7 18 19.3c0 3.7 2.4 6.3 5.7 6.3 3.1 0 5.4-2.3 5.4-5.4 0-3-2.1-5.1-5-5.2.5-2.8 2.4-5.1 5.3-6.6l-2.8-2Z" />
+                      </svg>
 
-        <h2 id="recommendations-heading" class="text-[var(--text)]">
-          {copy.heading}
-        </h2>
+                      <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--text-muted)]">
+                        <svg
+                          class="h-3.5 w-3.5 text-[var(--accent)]"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"></path>
+                        </svg>
+                        <span>LinkedIn</span>
+                      </span>
+                    </div>
 
-        <span
-          data-section-rule
-          aria-hidden="true"
-          class="section-accent-rule block h-[2px] w-16 origin-left rounded-full"
-        ></span>
+                    <blockquote class="rec-quote-block mt-4">
+                      <p class="rec-quote-text max-w-[65ch] text-[0.95rem] leading-[1.68] text-[var(--text)]">
+                        {item.quote[locale]}
+                      </p>
+                    </blockquote>
+                  </div>
 
-        <p class="text-sm leading-[1.7] text-[var(--text-muted)] sm:text-base">
-          {copy.subtitle}
-        </p>
+                  <!-- Horizontal Divider & Prominent Author Block -->
+                  <footer class="rec-card-footer mt-6 border-t border-[var(--border)]/75 pt-5">
+                    <div class="flex items-center gap-4">
+                      <!-- Enlarged Circular Avatar (72px -> 80px) with Crisp Ring & Subtle Play Badge -->
+                      <button
+                        type="button"
+                        data-rec-avatar-trigger
+                        aria-label={copy.avatarPlayLabel(item.firstName)}
+                        class="rec-avatar-btn relative h-[72px] w-[72px] shrink-0 cursor-pointer rounded-full bg-[var(--bg-subtle)] p-0 sm:h-20 sm:w-20"
+                      >
+                        <span class="rec-avatar-frame block h-full w-full overflow-hidden rounded-full ring-2 ring-[var(--border)] transition-transform duration-200">
+                          <img
+                            src={avatarStaticSrc}
+                            data-static-src={avatarStaticSrc}
+                            data-gif-src={avatarGifSrc}
+                            width="80"
+                            height="80"
+                            loading="lazy"
+                            decoding="async"
+                            alt=""
+                            class="h-full w-full rounded-full object-cover"
+                          />
+                        </span>
 
-        {
-          copy.translationNote && (
-            <p class="flex items-start gap-2 rounded-xl border border-[var(--border)]/80 bg-[var(--bg-elevated)]/70 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                        <!-- Unobtrusive play-state indicator dot/pill (hidden when motion is off) -->
+                        <span
+                          class="rec-play-badge pointer-events-none absolute -right-0.5 -bottom-0.5 inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-[var(--bg-elevated)] bg-[var(--bg)] text-[var(--accent)] shadow-xs transition-colors duration-200"
+                          aria-hidden="true"
+                        >
+                          <svg class="ml-0.5 h-2.5 w-2.5" viewBox="0 0 12 12" fill="currentColor">
+                            <path d="M3 2.2v7.6L9.8 6 3 2.2Z" />
+                          </svg>
+                        </span>
+                      </button>
+
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <h3 class="text-base font-bold text-[var(--text)]">
+                            {item.firstName}
+                          </h3>
+                          <span class="inline-flex items-center gap-1 rounded-md border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--accent)]">
+                            <span aria-hidden="true">✓</span>
+                            <span>{copy.verifiedLabel}</span>
+                          </span>
+                        </div>
+
+                        <p class="mt-1 text-xs font-medium leading-snug text-[var(--text-muted)]">
+                          {item.role[locale]}
+                        </p>
+
+                        <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                          <span class="text-[var(--accent)]">{item.relation[locale]}</span>
+                          <span aria-hidden="true">·</span>
+                          <time datetime={item.isoDate}>{item.displayDate[locale]}</time>
+                        </div>
+                      </div>
+                    </div>
+                  </footer>
+                </article>
+              ))
+            }
+          </div>
+        </div>
+
+        <!-- Pinned Horizontal Showcase Progress Rail (visible only when scroll-pinned on desktop) -->
+        <div
+          data-rec-pin-bar
+          role="group"
+          class="rec-pin-bar mt-3.5 hidden items-center gap-4"
+          aria-label={copy.pinProgressAriaLabel}
+        >
+          <span
+            data-rec-pin-counter
+            class="shrink-0 rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--accent)] tabular-nums"
+          >
+            1 / {RECOMMENDATIONS.length}
+          </span>
+
+          <div class="relative h-[3px] flex-1 overflow-hidden rounded-full bg-[var(--border)]/80">
+            <span
+              data-rec-pin-progress
+              class="block h-full w-full origin-left rounded-full bg-[var(--accent)]"
+              style="transform: scaleX(0);"
+            ></span>
+          </div>
+
+          <span class="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)]">
+            <svg
+              class="h-3.5 w-3.5 text-[var(--accent)]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14"></path>
+              <path d="m19 12-7 7-7-7"></path>
+            </svg>
+            <span>{copy.pinScrollHint}</span>
+          </span>
+        </div>
+
+        <!-- Carousel Navigation Controls -->
+        <div
+          data-carousel-controls
+          class="rec-controls-row mt-5 flex flex-wrap items-center justify-center gap-4 sm:justify-between"
+        >
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              data-rec-prev
+              aria-label={copy.prevLabel}
+              disabled
+              class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40"
+            >
               <svg
-                class="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]"
+                class="h-5 w-5"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -64,46 +308,72 @@ const dotTemplate =
                 stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <circle cx="12" cy="12" r="10"></circle>
-                <path d="M12 16v-4"></path>
-                <path d="M12 8h.01"></path>
+                <path d="m15 18-6-6 6-6"></path>
               </svg>
-              <span>{copy.translationNote}</span>
-            </p>
-          )
-        }
+            </button>
+
+            <button
+              type="button"
+              data-rec-next
+              aria-label={copy.nextLabel}
+              class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <svg
+                class="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Pagination Dots (44x44 touch targets) -->
+          <div
+            data-carousel-dots
+            data-dot-template={dotTemplate}
+            class="flex items-center justify-center"
+          >
+            {
+              RECOMMENDATIONS.map((_, idx) => (
+                <button
+                  type="button"
+                  data-rec-dot
+                  data-page-index={idx}
+                  aria-label={copy.pageDotLabel(idx + 1, RECOMMENDATIONS.length)}
+                  aria-current={idx === 0 ? 'true' : undefined}
+                  class="rec-dot touch-target inline-flex cursor-pointer items-center justify-center p-0"
+                >
+                  <span class="rec-dot-pill block h-2.5 w-2.5 rounded-full bg-[var(--border)] transition-transform duration-200" />
+                </button>
+              ))
+            }
+          </div>
+        </div>
       </div>
 
-      <!-- Summary & View Toggle -->
-      <div class="flex flex-wrap items-center gap-3">
-        <span
-          class="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5 font-mono text-xs font-medium text-[var(--text-muted)]"
+      <!-- Prominent LinkedIn CTA -->
+      <div class="rec-linkedin-cta mt-8 flex justify-center lg:mt-5">
+        <a
+          href={copy.linkedinHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="touch-target inline-flex items-center justify-center gap-2.5 rounded-xl border border-[var(--accent)]/50 bg-[var(--bg-elevated)] px-6 py-3 text-sm font-bold text-[var(--text)] shadow-sm transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)]"
         >
           <svg
-            class="h-3.5 w-3.5 text-[var(--accent)]"
+            class="h-4 w-4 shrink-0"
             viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+            fill="currentColor"
             aria-hidden="true"
           >
-            <path d="M20 6 9 17l-5-5"></path>
+            <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"></path>
           </svg>
-          {copy.countSummary}
-        </span>
-
-        <button
-          type="button"
-          data-rec-toggle
-          data-carousel-toggle
-          data-show-all={copy.showAllLabel}
-          data-show-carousel={copy.showCarouselLabel}
-          aria-expanded="false"
-          aria-controls="recommendations-track"
-          class="touch-target inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
-        >
+          <span>{copy.linkedinCta}</span>
           <svg
             class="h-4 w-4 shrink-0"
             viewBox="0 0 24 24"
@@ -114,238 +384,12 @@ const dotTemplate =
             stroke-linejoin="round"
             aria-hidden="true"
           >
-            <rect width="7" height="7" x="3" y="3" rx="1"></rect>
-            <rect width="7" height="7" x="14" y="3" rx="1"></rect>
-            <rect width="7" height="7" x="14" y="14" rx="1"></rect>
-            <rect width="7" height="7" x="3" y="14" rx="1"></rect>
+            <path d="M15 3h6v6"></path>
+            <path d="M10 14 21 3"></path>
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
           </svg>
-          <span data-rec-toggle-label>{copy.showAllLabel}</span>
-        </button>
+        </a>
       </div>
-    </div>
-
-    <!-- Carousel / Grid Wrapper -->
-    <div
-      class="rec-carousel mt-10"
-      data-rec-carousel
-      data-stage-frame="default"
-      data-view="carousel"
-      role="region"
-      aria-roledescription="carousel"
-      aria-label={copy.carouselAriaLabel}
-    >
-      <div
-        id="recommendations-track"
-        data-recommendations-track
-        tabindex="0"
-        class="rec-track flex items-stretch gap-6 overflow-x-auto pt-1 pb-2 focus-visible:outline-2"
-      >
-        {
-          RECOMMENDATIONS.map((item) => (
-            <article
-              data-recommendation-card
-              data-text-safe
-              class="rec-card group flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 shadow-sm transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)]/70 sm:p-7"
-            >
-              <!-- Top Editorial Quote Section -->
-              <div>
-                <div class="flex items-center justify-between gap-3">
-                  <svg
-                    class="h-7 w-7 shrink-0 text-[var(--accent)]/75"
-                    viewBox="0 0 32 32"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M12.6 6.4C7.3 9.2 4 13.7 4 19.3c0 3.7 2.4 6.3 5.7 6.3 3.1 0 5.4-2.3 5.4-5.4 0-3-2.1-5.1-5-5.2.5-2.8 2.4-5.1 5.3-6.6l-2.8-2Zm14 0C21.3 9.2 18 13.7 18 19.3c0 3.7 2.4 6.3 5.7 6.3 3.1 0 5.4-2.3 5.4-5.4 0-3-2.1-5.1-5-5.2.5-2.8 2.4-5.1 5.3-6.6l-2.8-2Z" />
-                  </svg>
-
-                  <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--text-muted)]">
-                    <svg
-                      class="h-3.5 w-3.5 text-[var(--accent)]"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"></path>
-                    </svg>
-                    <span>LinkedIn</span>
-                  </span>
-                </div>
-
-                <blockquote class="mt-4">
-                  <p class="max-w-[65ch] text-[0.95rem] leading-[1.68] text-[var(--text)]">
-                    {item.quote[locale]}
-                  </p>
-                </blockquote>
-              </div>
-
-              <!-- Horizontal Divider & Prominent Author Block -->
-              <footer class="mt-6 border-t border-[var(--border)]/75 pt-5">
-                <div class="flex items-center gap-4">
-                  <!-- Enlarged Circular Avatar (72px -> 80px) with Crisp Ring & Subtle Play Badge -->
-                  <button
-                    type="button"
-                    data-rec-avatar-trigger
-                    aria-label={copy.avatarPlayLabel(item.firstName)}
-                    class="rec-avatar-btn relative h-[72px] w-[72px] shrink-0 cursor-pointer rounded-full bg-[var(--bg-subtle)] p-0 sm:h-20 sm:w-20"
-                  >
-                    <span class="rec-avatar-frame block h-full w-full overflow-hidden rounded-full ring-2 ring-[var(--border)] transition-transform duration-200">
-                      <img
-                        src={avatarStaticSrc}
-                        data-static-src={avatarStaticSrc}
-                        data-gif-src={avatarGifSrc}
-                        width="80"
-                        height="80"
-                        loading="lazy"
-                        decoding="async"
-                        alt=""
-                        class="h-full w-full rounded-full object-cover"
-                      />
-                    </span>
-
-                    <!-- Unobtrusive play-state indicator dot/pill (hidden when motion is off) -->
-                    <span
-                      class="rec-play-badge pointer-events-none absolute -right-0.5 -bottom-0.5 inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-[var(--bg-elevated)] bg-[var(--bg)] text-[var(--accent)] shadow-xs transition-colors duration-200"
-                      aria-hidden="true"
-                    >
-                      <svg class="ml-0.5 h-2.5 w-2.5" viewBox="0 0 12 12" fill="currentColor">
-                        <path d="M3 2.2v7.6L9.8 6 3 2.2Z" />
-                      </svg>
-                    </span>
-                  </button>
-
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <h3 class="text-base font-bold text-[var(--text)]">
-                        {item.firstName}
-                      </h3>
-                      <span class="inline-flex items-center gap-1 rounded-md border border-[var(--accent)]/30 bg-[var(--accent)]/10 px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--accent)]">
-                        <span aria-hidden="true">✓</span>
-                        <span>{copy.verifiedLabel}</span>
-                      </span>
-                    </div>
-
-                    <p class="mt-1 text-xs font-medium leading-snug text-[var(--text-muted)]">
-                      {item.role[locale]}
-                    </p>
-
-                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-[var(--text-muted)]">
-                      <span class="text-[var(--accent)]">{item.relation[locale]}</span>
-                      <span aria-hidden="true">·</span>
-                      <time datetime={item.isoDate}>{item.displayDate[locale]}</time>
-                    </div>
-                  </div>
-                </div>
-              </footer>
-            </article>
-          ))
-        }
-      </div>
-
-      <!-- Carousel Navigation Controls -->
-      <div
-        data-carousel-controls
-        class="mt-6 flex flex-wrap items-center justify-center gap-4 sm:justify-between"
-      >
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            data-rec-prev
-            aria-label={copy.prevLabel}
-            disabled
-            class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <svg
-              class="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m15 18-6-6 6-6"></path>
-            </svg>
-          </button>
-
-          <button
-            type="button"
-            data-rec-next
-            aria-label={copy.nextLabel}
-            class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <svg
-              class="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m9 18 6-6-6-6"></path>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Pagination Dots (44x44 touch targets) -->
-        <div
-          data-carousel-dots
-          data-dot-template={dotTemplate}
-          class="flex items-center justify-center"
-        >
-          {
-            RECOMMENDATIONS.map((_, idx) => (
-              <button
-                type="button"
-                data-rec-dot
-                data-page-index={idx}
-                aria-label={copy.pageDotLabel(idx + 1, RECOMMENDATIONS.length)}
-                aria-current={idx === 0 ? 'true' : undefined}
-                class="rec-dot touch-target inline-flex cursor-pointer items-center justify-center p-0"
-              >
-                <span class="rec-dot-pill block h-2.5 w-2.5 rounded-full bg-[var(--border)] transition-transform duration-200" />
-              </button>
-            ))
-          }
-        </div>
-      </div>
-    </div>
-
-    <!-- Prominent LinkedIn CTA -->
-    <div class="mt-10 flex justify-center">
-      <a
-        href={copy.linkedinHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="touch-target inline-flex items-center justify-center gap-2.5 rounded-xl border border-[var(--accent)]/50 bg-[var(--bg-elevated)] px-6 py-3 text-sm font-bold text-[var(--text)] shadow-sm transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)]"
-      >
-        <svg
-          class="h-4 w-4 shrink-0"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"></path>
-        </svg>
-        <span>{copy.linkedinCta}</span>
-        <svg
-          class="h-4 w-4 shrink-0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M15 3h6v6"></path>
-          <path d="M10 14 21 3"></path>
-          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-        </svg>
-      </a>
     </div>
   </div>
 </section>
@@ -360,6 +404,11 @@ const dotTemplate =
 
   .rec-track::-webkit-scrollbar {
     display: none;
+  }
+
+  .rec-track-inner {
+    width: 100%;
+    flex-wrap: nowrap;
   }
 
   .rec-card {
@@ -377,6 +426,114 @@ const dotTemplate =
     .rec-card {
       flex: 0 0 calc((100% - 3rem) / 3);
     }
+
+    /* Compact desktop cinema proportions when pinned so the entire stage fits cleanly on desktop viewports */
+    .rec-section[data-rec-pinned='true'] {
+      padding-top: 0.75rem;
+      padding-bottom: 1rem;
+    }
+
+    .rec-section[data-rec-pinned='true'] .rec-header {
+      gap: 0.75rem;
+    }
+
+    .rec-section[data-rec-pinned='true'] .rec-header-copy {
+      max-width: 82ch;
+    }
+
+    .rec-section[data-rec-pinned='true'] .rec-header-copy > :not([hidden]) ~ :not([hidden]) {
+      margin-top: 0.25rem;
+    }
+
+    .rec-section[data-rec-pinned='true'] .rec-heading {
+      font-size: clamp(1.4rem, 1.9vw, 1.85rem);
+      line-height: 1.12;
+    }
+
+    .rec-section[data-rec-pinned='true'] .rec-subtitle {
+      font-size: 0.8125rem;
+      line-height: 1.4;
+    }
+
+    .rec-section[data-rec-pinned='true'] .rec-translation-note {
+      padding: 0.25rem 0.6rem;
+      font-size: 0.6875rem;
+      line-height: 1.3;
+    }
+
+    .rec-section[data-rec-pinned='true'] .rec-carousel {
+      margin-top: 0.65rem;
+    }
+
+    .rec-carousel[data-pinned='true'] .rec-card {
+      padding: 0.8rem 1.05rem;
+    }
+
+    .rec-carousel[data-pinned='true'] .rec-quote-icon {
+      width: 1.05rem;
+      height: 1.05rem;
+    }
+
+    .rec-carousel[data-pinned='true'] .rec-quote-block {
+      margin-top: 0.35rem;
+    }
+
+    .rec-carousel[data-pinned='true'] .rec-quote-text {
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+
+    .rec-carousel[data-pinned='true'] .rec-card-footer {
+      margin-top: 0.55rem;
+      padding-top: 0.55rem;
+    }
+
+    .rec-carousel[data-pinned='true'] .rec-avatar-btn {
+      width: 3rem;
+      height: 3rem;
+    }
+
+    .rec-carousel[data-pinned='true'] .rec-pin-bar {
+      margin-top: 0.5rem;
+    }
+
+    .rec-carousel[data-pinned='true'] .rec-controls-row {
+      margin-top: 0.35rem;
+    }
+
+    .rec-section[data-rec-pinned='true'] .rec-linkedin-cta {
+      margin-top: 0.35rem;
+    }
+
+    .rec-section[data-rec-pinned='true'] .rec-linkedin-cta a {
+      padding: 0.45rem 1.1rem;
+      font-size: 0.78rem;
+      min-height: 44px;
+    }
+  }
+
+  /* Scroll-pinned horizontal showcase state (desktop full motion, carousel view only) */
+  .rec-carousel[data-pinned='true'] .rec-track {
+    overflow-x: hidden;
+    scroll-snap-type: none;
+  }
+
+  .rec-carousel[data-pinned='true'] .rec-track-inner {
+    flex-wrap: nowrap;
+    will-change: transform;
+  }
+
+  .rec-carousel[data-pinned='true'] .rec-card {
+    scroll-snap-align: none;
+  }
+
+  .rec-carousel[data-pinned='true'] .rec-card[data-rec-active='true'] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent);
+  }
+
+  .rec-carousel[data-pinned='true'] .rec-pin-bar {
+    display: flex;
   }
 
   /* Avatar ring highlight & tasteful transform-only scale on card hover, focus, or active GIF playback */
@@ -407,21 +564,25 @@ const dotTemplate =
 
   /* Grid view when "Show all (6)" is toggled */
   .rec-carousel[data-view='grid'] .rec-track {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
     overflow-x: visible;
     scroll-snap-type: none;
     padding-bottom: 0;
   }
 
+  .rec-carousel[data-view='grid'] .rec-track-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    transform: none !important;
+  }
+
   @media (min-width: 768px) {
-    .rec-carousel[data-view='grid'] .rec-track {
+    .rec-carousel[data-view='grid'] .rec-track-inner {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (min-width: 1024px) {
-    .rec-carousel[data-view='grid'] .rec-track {
+    .rec-carousel[data-view='grid'] .rec-track-inner {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
@@ -431,7 +592,8 @@ const dotTemplate =
     scroll-snap-align: none;
   }
 
-  .rec-carousel[data-view='grid'] [data-carousel-controls] {
+  .rec-carousel[data-view='grid'] [data-carousel-controls],
+  .rec-carousel[data-view='grid'] [data-rec-pin-bar] {
     display: none;
   }
 
@@ -573,8 +735,17 @@ const dotTemplate =
       return motion === 'reduced' || motion === 'off';
     }
 
+    function getActivePage(): number {
+      if (carousel?.dataset.pinned === 'true') {
+        const pinnedPage = Number(carousel.dataset.pinnedPage ?? '0');
+        return Number.isFinite(pinnedPage) ? pinnedPage : 0;
+      }
+      return currentPage;
+    }
+
     function syncControls(): void {
-      if (!track) return;
+      if (!track || !carousel) return;
+      if (carousel.dataset.pinned === 'true') return;
       const pageCount = getPageCount();
       const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
 
@@ -617,10 +788,20 @@ const dotTemplate =
     }
 
     function goToPage(pageIdx: number): void {
-      if (!track) return;
-      const visibleCount = getVisibleCount();
+      if (!track || !carousel) return;
       const pageCount = getPageCount();
       const clampedPage = Math.min(pageCount - 1, Math.max(0, pageIdx));
+
+      if (carousel.dataset.pinned === 'true') {
+        window.dispatchEvent(
+          new CustomEvent('kb:rec-pin-seek', {
+            detail: { pageIndex: clampedPage, pageCount },
+          })
+        );
+        return;
+      }
+
+      const visibleCount = getVisibleCount();
       const targetCardIdx = Math.min(
         clampedPage * visibleCount,
         Math.max(0, cards.length - visibleCount)
@@ -636,11 +817,11 @@ const dotTemplate =
     }
 
     prevBtn?.addEventListener('click', () => {
-      goToPage(currentPage - 1);
+      goToPage(getActivePage() - 1);
     });
 
     nextBtn?.addEventListener('click', () => {
-      goToPage(currentPage + 1);
+      goToPage(getActivePage() + 1);
     });
 
     dots.forEach((dot) => {
@@ -653,6 +834,7 @@ const dotTemplate =
     track.addEventListener(
       'scroll',
       () => {
+        if (carousel.dataset.pinned === 'true') return;
         if (rafId !== null) return;
         rafId = window.requestAnimationFrame(() => {
           rafId = null;
@@ -666,10 +848,10 @@ const dotTemplate =
       if (carousel.dataset.view === 'grid') return;
       if (event.key === 'ArrowRight') {
         event.preventDefault();
-        goToPage(currentPage + 1);
+        goToPage(getActivePage() + 1);
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        goToPage(currentPage - 1);
+        goToPage(getActivePage() - 1);
       } else if (event.key === 'Home') {
         event.preventDefault();
         goToPage(0);
@@ -697,13 +879,26 @@ const dotTemplate =
             : (toggleBtn.dataset.showAll ?? '');
       }
 
+      window.dispatchEvent(
+        new CustomEvent('kb:rec-view-change', {
+          detail: { view: nextView },
+        })
+      );
+
       if (nextView === 'carousel') {
         window.requestAnimationFrame(() => syncControls());
       }
     });
 
+    window.addEventListener('kb:rec-pin-change', (event: Event) => {
+      const detail = (event as CustomEvent<{ pinned?: boolean }>).detail;
+      if (!detail?.pinned && carousel.dataset.view === 'carousel') {
+        syncControls();
+      }
+    });
+
     window.addEventListener('resize', () => {
-      if (carousel.dataset.view === 'carousel') {
+      if (carousel.dataset.view === 'carousel' && carousel.dataset.pinned !== 'true') {
         syncControls();
       }
     });

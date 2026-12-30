@@ -1555,8 +1555,9 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       const isWideViewport = window.matchMedia('(min-width: 640px)').matches;
       const bracketSpread = isWideViewport ? 20 : 10;
       // Keep the transformed video strictly inside its untransformed [data-video-exclude]
-      // box on mobile/tablet so the frontCtx evenodd cutout protects 100% of the iframe mid-scrub
-      const videoFromY = Math.min(52, Math.floor(videoCard.offsetHeight * 0.105));
+      // box throughout the full rotateX(11deg) + scale(0.87) scrub so the frontCtx evenodd
+      // cutout guarantees 0px bleed over the iframe at every scroll position (desktop & mobile)
+      const videoFromY = Math.min(20, Math.floor(videoCard.offsetHeight * 0.032));
 
       // Keep SVG perimeter viewBox & corner radius pixel-matched to the video frame on all viewports
       const syncPerimeterGeometry = (): number => {
@@ -2003,17 +2004,32 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           start: 'top 90%',
           once: true,
           onEnter: (batch) => {
-            gsap.to(batch, {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              ...(enable3DSpatial ? { rotateX: 0 } : {}),
-              duration: 0.56,
-              stagger: 0.075,
-              ease: 'power3.out',
-              overwrite: 'auto',
-              clearProps: 'transform,opacity,willChange',
-            });
+            const visibleBatch: Element[] = [];
+            const skippedBatch: Element[] = [];
+            for (let i = 0; i < batch.length; i += 1) {
+              const el = batch[i];
+              if (el.getBoundingClientRect().bottom < 0) {
+                skippedBatch.push(el);
+              } else {
+                visibleBatch.push(el);
+              }
+            }
+            if (skippedBatch.length > 0) {
+              gsap.set(skippedBatch, { clearProps: 'transform,opacity,willChange' });
+            }
+            if (visibleBatch.length > 0) {
+              gsap.to(visibleBatch, {
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                ...(enable3DSpatial ? { rotateX: 0 } : {}),
+                duration: 0.56,
+                stagger: Math.min(0.075, 0.35 / Math.max(1, visibleBatch.length)),
+                ease: 'power3.out',
+                overwrite: 'auto',
+                clearProps: 'transform,opacity,willChange',
+              });
+            }
           },
         });
       }

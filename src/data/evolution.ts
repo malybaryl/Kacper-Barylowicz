@@ -42,9 +42,9 @@ export const EVOLUTION_DATA: Record<Locale, EvolutionContent> = {
     branchLabel: 'Gałąź',
     openExternalSrOnly: '(otwiera się w nowej karcie)',
     caseStudyCta: 'Zobacz pełny opis projektu Portfolio v3.0',
-    v3PreviewLabel: 'Podgląd dwóch motywów Portfolio v3.0: Dark SDET oraz Light Enterprise',
-    v3DarkLabel: 'Dark SDET',
-    v3LightLabel: 'Light Enterprise',
+    v3PreviewLabel: 'Podgląd dwóch motywów Portfolio v3.0: Ciemny oraz Jasny',
+    v3DarkLabel: 'Ciemny',
+    v3LightLabel: 'Jasny',
     v3Caption: 'Dwa motywy · PL/EN · WCAG 2.2 AA',
     versions: [
       {
@@ -98,9 +98,9 @@ export const EVOLUTION_DATA: Record<Locale, EvolutionContent> = {
     branchLabel: 'Branch',
     openExternalSrOnly: '(opens in a new tab)',
     caseStudyCta: 'Read the full Portfolio v3.0 case study',
-    v3PreviewLabel: 'Preview of Portfolio v3.0 dual themes: Dark SDET and Light Enterprise',
-    v3DarkLabel: 'Dark SDET',
-    v3LightLabel: 'Light Enterprise',
+    v3PreviewLabel: 'Preview of Portfolio v3.0 dual themes: Dark and Light',
+    v3DarkLabel: 'Dark',
+    v3LightLabel: 'Light',
     v3Caption: 'Dual theme · PL/EN · WCAG 2.2 AA',
     versions: [
       {

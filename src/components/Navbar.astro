@@ -10,9 +10,9 @@ interface Props {
 
 const { locale, currentPath = '/', showPipeline = false } = Astro.props;
 const t = getUi(locale);
-const targetLocale: Locale = locale === 'pl' ? 'en' : 'pl';
 const homeHref = getLocalePath('/', locale);
-const switchLangHref = getLocalePath(currentPath, targetLocale);
+const plHref = getLocalePath(currentPath, 'pl');
+const enHref = getLocalePath(currentPath, 'en');
 
 const navItems = [
   { key: 'about', href: getLocalePath('/#about', locale), label: t.nav.links.about },
@@ -23,200 +23,395 @@ const navItems = [
   { key: 'recommendations', href: getLocalePath('/#recommendations', locale), label: t.nav.links.recommendations },
   { key: 'contact', href: getLocalePath('/#contact', locale), label: t.nav.links.contact },
 ];
+
+const motionLevels = ['full', 'reduced', 'off'] as const;
 ---
 
 <header
-  class="sticky top-0 z-40 w-full border-b border-[var(--border)] bg-[var(--surface-glass)] backdrop-blur-md"
+  data-site-header
+  data-scrolled="false"
+  class="site-header sticky top-0 z-40 w-full transition-[padding] duration-300 xl:px-4 xl:pt-2.5"
 >
-  <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
-    <!-- Brand -->
-    <a
-      href={homeHref}
-      class="touch-target inline-flex items-center gap-2.5 rounded-lg pr-2 text-sm font-bold tracking-tight text-[var(--text)] transition-colors hover:text-[var(--accent)]"
-    >
-      <img
-        src={withBase('/img/light_logo.svg')}
-        alt=""
-        width="28"
-        height="28"
-        class="logo-dark h-7 w-7 shrink-0"
-        aria-hidden="true"
-      />
-      <img
-        src={withBase('/img/black_logo.svg')}
-        alt=""
-        width="28"
-        height="28"
-        class="logo-light hidden h-7 w-7 shrink-0"
-        aria-hidden="true"
-      />
-      <span class="font-mono text-sm font-semibold tracking-tight">
-        KB<span class="text-[var(--accent)]">.v3</span>
-      </span>
-      <span class="sr-only">{t.nav.brandSrOnly}</span>
-    </a>
-
-    <!-- Desktop Navigation -->
-    <nav aria-label={t.nav.ariaLabel} class="hidden xl:flex xl:items-center xl:gap-1">
-      {
-        navItems.map((item) => (
-          <a
-            href={item.href}
-            class="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text)]"
-          >
-            {item.label}
-          </a>
-        ))
-      }
-    </nav>
-
-    <!-- Action Controls -->
-    <div class="flex items-center gap-1 sm:gap-1.5">
-      <!-- Theme Switcher (Dark SDET / Light Enterprise) -->
-      <button
-        type="button"
-        data-theme-toggle
-        aria-label={t.nav.themeToggleLabel}
-        title={t.nav.themeToggleLabel}
-        class="touch-target inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
-      >
-        <svg
-          data-theme-icon="dark"
-          class="h-4 w-4 shrink-0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-        </svg>
-        <svg
-          data-theme-icon="light"
-          class="hidden h-4 w-4 shrink-0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2"></path>
-          <path d="M12 20v2"></path>
-          <path d="m4.93 4.93 1.41 1.41"></path>
-          <path d="m17.66 17.66 1.41 1.41"></path>
-          <path d="M2 12h2"></path>
-          <path d="M20 12h2"></path>
-          <path d="m6.34 17.66-1.41 1.41"></path>
-          <path d="m19.07 4.93-1.41 1.41"></path>
-        </svg>
-        <span data-theme-label class="hidden font-mono sm:inline">{t.nav.themeShort.dark}</span>
-      </button>
-
-      <!-- Motion Level Toggle (desktop/tablet; also available in drawer & a11y panel) -->
-      <button
-        type="button"
-        data-motion-toggle
-        aria-label={t.nav.motionToggleLabel}
-        title={t.nav.motionNames.full}
-        class="touch-target hidden sm:inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
-      >
-        <svg
-          class="h-4 w-4 shrink-0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M2 12h4l3-7 4 14 3-7h6"></path>
-        </svg>
-        <span data-motion-badge class="ml-1 font-mono text-[11px] uppercase">{t.a11y.motionOptions.full}</span>
-      </button>
-
-      <!-- Accessibility Panel Trigger (F1) -->
-      <button
-        type="button"
-        data-a11y-open
-        aria-label={t.nav.a11yButtonLabel}
-        title={t.nav.a11yButtonLabel}
-        aria-haspopup="dialog"
-        aria-controls="a11y-panel"
-        class="touch-target inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
-      >
-        <svg
-          class="h-5 w-5 shrink-0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="4.5" r="1.5"></circle>
-          <path d="m5 8.5 7 1.5 7-1.5"></path>
-          <path d="M12 10v5"></path>
-          <path d="m9 21 3-6 3 6"></path>
-        </svg>
-      </button>
-
-      <!-- Language Switch -->
+  <div
+    data-nav-shell
+    class="nav-shell relative mx-auto max-w-[82rem] border-b border-[var(--border)]/80 bg-[var(--surface-glass)] backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300 xl:rounded-2xl xl:border xl:shadow-sm"
+  >
+    <div class="flex h-16 items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
+      <!-- Brand -->
       <a
-        href={switchLangHref}
-        data-lang-switch={targetLocale}
-        aria-label={t.nav.langSwitchLabel}
-        title={t.nav.langSwitchLabel}
-        hreflang={targetLocale}
-        class="touch-target inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 font-mono text-xs font-bold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+        href={homeHref}
+        class="touch-target inline-flex shrink-0 items-center gap-2 rounded-xl pr-1.5 text-sm font-bold tracking-tight text-[var(--text)] transition-colors hover:text-[var(--accent)]"
       >
-        {t.nav.langSwitchShort}
+        <img
+          src={withBase('/img/light_logo.svg')}
+          alt=""
+          width="28"
+          height="28"
+          class="logo-dark h-7 w-7 shrink-0"
+          aria-hidden="true"
+        />
+        <img
+          src={withBase('/img/black_logo.svg')}
+          alt=""
+          width="28"
+          height="28"
+          class="logo-light hidden h-7 w-7 shrink-0"
+          aria-hidden="true"
+        />
+        <span class="font-mono text-sm font-semibold tracking-tight">
+          KB<span class="text-[var(--accent)]">.v3</span>
+        </span>
+        <span class="sr-only">{t.nav.brandSrOnly}</span>
       </a>
 
-      <!-- Mobile Menu Button -->
-      <button
-        type="button"
-        id="mobile-menu-open"
-        aria-label={t.nav.menuOpen}
-        aria-expanded="false"
-        aria-controls="mobile-nav-drawer"
-        class="touch-target inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] xl:hidden cursor-pointer"
+      <!-- Desktop Navigation with Sliding Active-Section Pill -->
+      <nav
+        aria-label={t.nav.ariaLabel}
+        data-desktop-nav
+        class="relative hidden xl:flex xl:items-center xl:gap-0.5 xl:rounded-xl xl:border xl:border-[var(--border)]/65 xl:bg-[var(--bg)]/55 xl:p-1"
       >
-        <svg
-          class="h-5 w-5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+        <span
+          data-nav-active-pill
           aria-hidden="true"
-        >
-          <line x1="4" x2="20" y1="6" y2="6"></line>
-          <line x1="4" x2="20" y1="12" y2="12"></line>
-          <line x1="4" x2="20" y1="18" y2="18"></line>
-        </svg>
-      </button>
-    </div>
-  </div>
+          class="nav-active-pill pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-[var(--accent)]/14 ring-1 ring-[var(--accent)]/35 opacity-0"
+        ></span>
+        {
+          navItems.map((item) => (
+            <a
+              href={item.href}
+              data-nav-section={item.key}
+              class="nav-desktop-link relative z-10 inline-flex min-h-[38px] items-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+            >
+              {item.label}
+            </a>
+          ))
+        }
+      </nav>
 
-  <!-- Compact Pipeline Scroll Progress Bar -->
-  <div
-    class="relative h-0.5 w-full bg-[var(--bg-subtle)]"
-    aria-hidden="true"
-    id="pipeline-progress-track"
-  >
+      <!-- Action Controls -->
+      <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        <!-- Theme Switcher (Plain Dark / Light with Animated Sun <-> Moon Swap) -->
+        <button
+          type="button"
+          data-theme-toggle
+          aria-label={t.nav.themeToggleLabel}
+          title={t.nav.themeToggleLabel}
+          class="touch-target inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)]/90 px-2.5 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+        >
+          <span class="relative h-4 w-4 shrink-0" aria-hidden="true">
+            <svg
+              data-theme-icon="dark"
+              class="theme-icon theme-icon-moon absolute inset-0 h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <svg
+              data-theme-icon="light"
+              class="theme-icon theme-icon-sun absolute inset-0 h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+          </span>
+          <span data-theme-label class="hidden sm:inline">{t.nav.themeShort.dark}</span>
+        </button>
+
+        <!-- Animated Motion Level Dropdown (desktop/tablet; also available in mobile drawer & a11y panel) -->
+        <div class="relative hidden sm:block" data-dropdown="motion">
+          <button
+            type="button"
+            data-dropdown-trigger="motion"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="nav-motion-menu"
+            aria-label={t.nav.motionToggleLabel}
+            title={t.nav.motionNames.full}
+            class="touch-target inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)]/90 px-2.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            <svg
+              class="h-4 w-4 shrink-0 text-[var(--accent)]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 12h4l3-7 4 14 3-7h6"></path>
+            </svg>
+            <span data-motion-badge class="font-medium">{t.a11y.motionOptions.full}</span>
+            <svg
+              class="dropdown-chevron h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-200"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </button>
+
+          <div
+            id="nav-motion-menu"
+            role="menu"
+            aria-label={t.nav.motionMenuLabel}
+            data-dropdown-menu="motion"
+            hidden
+            class="nav-dropdown-menu absolute right-0 z-50 mt-2 w-48 origin-top-right rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-1.5 shadow-xl"
+          >
+            {
+              motionLevels.map((level) => (
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={level === 'full' ? 'true' : 'false'}
+                  data-motion-option={level}
+                  class="nav-dropdown-item flex min-h-[40px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:bg-[var(--bg-subtle)]"
+                >
+                  <span class="inline-flex items-center gap-2">
+                    {level === 'full' && (
+                      <svg
+                        class="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3Z" />
+                      </svg>
+                    )}
+                    {level === 'reduced' && (
+                      <svg
+                        class="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0" />
+                      </svg>
+                    )}
+                    {level === 'off' && (
+                      <svg
+                        class="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="m4.93 4.93 14.14 14.14" />
+                      </svg>
+                    )}
+                    <span>{t.a11y.motionOptions[level]}</span>
+                  </span>
+                  <svg
+                    data-check-icon
+                    class="h-3.5 w-3.5 shrink-0 text-[var(--accent)] opacity-0 transition-opacity"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </button>
+              ))
+            }
+          </div>
+        </div>
+
+        <!-- Accessibility Panel Trigger -->
+        <button
+          type="button"
+          data-a11y-open
+          aria-label={t.nav.a11yButtonLabel}
+          title={t.nav.a11yButtonLabel}
+          aria-haspopup="dialog"
+          aria-controls="a11y-panel"
+          class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)]/90 px-2.5 text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+        >
+          <svg
+            class="h-5 w-5 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="4.5" r="1.5"></circle>
+            <path d="m5 8.5 7 1.5 7-1.5"></path>
+            <path d="M12 10v5"></path>
+            <path d="m9 21 3-6 3 6"></path>
+          </svg>
+        </button>
+
+        <!-- Animated Language Dropdown (PL / EN) -->
+        <div class="relative" data-dropdown="lang">
+          <button
+            type="button"
+            data-dropdown-trigger="lang"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="nav-lang-menu"
+            aria-label={t.nav.langSwitchLabel}
+            title={t.nav.langMenuLabel}
+            class="touch-target inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)]/90 px-2.5 font-mono text-xs font-bold text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            <span>{locale.toUpperCase()}</span>
+            <svg
+              class="dropdown-chevron h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-200"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </button>
+
+          <div
+            id="nav-lang-menu"
+            role="menu"
+            aria-label={t.nav.langMenuLabel}
+            data-dropdown-menu="lang"
+            hidden
+            class="nav-dropdown-menu absolute right-0 z-50 mt-2 w-44 origin-top-right rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-1.5 shadow-xl"
+          >
+            <a
+              href={plHref}
+              role="menuitemradio"
+              aria-checked={locale === 'pl' ? 'true' : 'false'}
+              hreflang="pl"
+              data-lang-switch="pl"
+              class="nav-dropdown-item flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:bg-[var(--bg-subtle)]"
+            >
+              <span>{t.nav.langOptions.pl}</span>
+              <svg
+                data-check-icon
+                class:list={[
+                  'h-3.5 w-3.5 shrink-0 text-[var(--accent)] transition-opacity',
+                  locale === 'pl' ? 'opacity-100' : 'opacity-0',
+                ]}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </a>
+            <a
+              href={enHref}
+              role="menuitemradio"
+              aria-checked={locale === 'en' ? 'true' : 'false'}
+              hreflang="en"
+              data-lang-switch="en"
+              class="nav-dropdown-item flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:bg-[var(--bg-subtle)]"
+            >
+              <span>{t.nav.langOptions.en}</span>
+              <svg
+                data-check-icon
+                class:list={[
+                  'h-3.5 w-3.5 shrink-0 text-[var(--accent)] transition-opacity',
+                  locale === 'en' ? 'opacity-100' : 'opacity-0',
+                ]}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Mobile Menu Button -->
+        <button
+          type="button"
+          id="mobile-menu-open"
+          aria-label={t.nav.menuOpen}
+          aria-expanded="false"
+          aria-controls="mobile-nav-drawer"
+          class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)]/90 text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] xl:hidden"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="4" x2="20" y1="6" y2="6"></line>
+            <line x1="4" x2="20" y1="12" y2="12"></line>
+            <line x1="4" x2="20" y1="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Compact Pipeline Scroll Progress Bar (kept in its own overflow-hidden strip so dropdowns never clip) -->
     <div
-      id="pipeline-progress-bar"
-      class="h-full w-full origin-left bg-[var(--accent)]"
-      style="transform: scaleX(0);"
+      class="relative h-0.5 w-full overflow-hidden bg-[var(--bg-subtle)]/80 xl:rounded-b-2xl"
+      aria-hidden="true"
+      id="pipeline-progress-track"
     >
+      <div
+        id="pipeline-progress-bar"
+        class="h-full w-full origin-left bg-[var(--accent)]"
+        style="transform: scaleX(0);"
+      >
+      </div>
     </div>
 
     {
@@ -224,9 +419,10 @@ const navItems = [
         <div
           data-mobile-suite-status
           data-suite-word={t.pipeline.mobileSuiteWord}
+          data-all-passed="false"
           class="no-print pointer-events-none absolute top-full right-3 inline-flex items-center gap-1.5 rounded-b-lg border border-t-0 border-[var(--border)] bg-[var(--surface-glass)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-muted)] shadow-xs backdrop-blur-md xl:hidden"
         >
-          <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
+          <span class="mobile-suite-dot h-1.5 w-1.5 shrink-0 rounded-full"></span>
           <span data-mobile-suite-text>0/8 {t.pipeline.mobileSuiteWord} · 0%</span>
         </div>
       )
@@ -261,7 +457,7 @@ const navItems = [
         type="button"
         id="mobile-menu-close"
         aria-label={t.nav.menuClose}
-        class="touch-target inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+        class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
       >
         <svg
           class="h-5 w-5"
@@ -287,7 +483,7 @@ const navItems = [
               <a
                 href={item.href}
                 data-drawer-link
-                class="flex min-h-[44px] items-center rounded-lg px-3 text-base font-medium text-[var(--text)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)]"
+                class="flex min-h-[44px] items-center rounded-xl px-3 text-base font-medium text-[var(--text)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)]"
               >
                 {item.label}
               </a>
@@ -297,34 +493,192 @@ const navItems = [
       </ul>
     </nav>
 
-    <div class="border-t border-[var(--border)] bg-[var(--bg-subtle)]/50 p-4">
-      <div class="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          data-theme-toggle
-          class="touch-target inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
-        >
-          <span data-theme-label>{t.nav.themeShort.dark}</span>
-        </button>
+    <div class="space-y-3 border-t border-[var(--border)] bg-[var(--bg-subtle)]/40 p-4">
+      <!-- Plain Theme Selector -->
+      <div>
+        <p class="mb-1.5 font-mono text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+          {t.nav.drawerThemeLabel}
+        </p>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            data-theme-set="dark"
+            aria-pressed="true"
+            class="drawer-seg-btn touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)]"
+          >
+            {t.nav.themeShort.dark}
+          </button>
+          <button
+            type="button"
+            data-theme-set="light"
+            aria-pressed="false"
+            class="drawer-seg-btn touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)]"
+          >
+            {t.nav.themeShort.light}
+          </button>
+        </div>
+      </div>
 
-        <button
-          type="button"
-          data-motion-toggle
-          class="touch-target inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
-        >
-          <span data-motion-badge class="font-mono uppercase">{t.a11y.motionOptions.full}</span>
-        </button>
+      <!-- Motion Selector -->
+      <div>
+        <p class="mb-1.5 font-mono text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+          {t.nav.drawerMotionLabel}
+        </p>
+        <div class="grid grid-cols-3 gap-1.5">
+          {
+            motionLevels.map((level) => (
+              <button
+                type="button"
+                data-drawer-motion={level}
+                aria-pressed={level === 'full' ? 'true' : 'false'}
+                class="drawer-seg-btn touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-2 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)]"
+              >
+                {t.a11y.motionOptions[level]}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <!-- Language Selector -->
+      <div>
+        <p class="mb-1.5 font-mono text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+          {t.nav.drawerLanguageLabel}
+        </p>
+        <div class="grid grid-cols-2 gap-1.5">
+          <a
+            href={plHref}
+            hreflang="pl"
+            data-lang-switch="pl"
+            aria-current={locale === 'pl' ? 'page' : undefined}
+            class:list={[
+              'touch-target inline-flex items-center justify-center rounded-xl border px-3 text-xs font-semibold transition-colors',
+              locale === 'pl'
+                ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
+                : 'border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] hover:border-[var(--accent)]',
+            ]}
+          >
+            {t.nav.langOptions.pl}
+          </a>
+          <a
+            href={enHref}
+            hreflang="en"
+            data-lang-switch="en"
+            aria-current={locale === 'en' ? 'page' : undefined}
+            class:list={[
+              'touch-target inline-flex items-center justify-center rounded-xl border px-3 text-xs font-semibold transition-colors',
+              locale === 'en'
+                ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
+                : 'border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text)] hover:border-[var(--accent)]',
+            ]}
+          >
+            {t.nav.langOptions.en}
+          </a>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
 <style>
-  :global([data-theme="light"]) .logo-dark {
+  :global([data-theme='light']) .logo-dark {
     display: none;
   }
-  :global([data-theme="light"]) .logo-light {
+  :global([data-theme='light']) .logo-light {
     display: block;
+  }
+
+  /* Scrolled elevation for floating glass pill */
+  .site-header[data-scrolled='true'] .nav-shell {
+    border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+    box-shadow: 0 10px 30px -12px rgba(2, 6, 23, 0.38);
+  }
+
+  :global(html[data-theme='light']) .site-header[data-scrolled='true'] .nav-shell {
+    box-shadow: 0 10px 28px -14px rgba(15, 23, 42, 0.16);
+  }
+
+  /* Sliding active-section indicator pill */
+  .nav-active-pill {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms ease;
+    will-change: transform, width;
+  }
+
+  .nav-desktop-link[data-active='true'] {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Animated Sun <-> Moon icon swap (pure GPU transform + opacity) */
+  .theme-icon {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+    will-change: transform, opacity;
+  }
+
+  .theme-icon-moon {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  .theme-icon-sun {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+
+  :global(html[data-theme='light']) .theme-icon-moon {
+    opacity: 0;
+    transform: rotate(90deg) scale(0.5);
+  }
+
+  :global(html[data-theme='light']) .theme-icon-sun {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  /* Animated Dropdown Panels */
+  .nav-dropdown-menu {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+
+  .nav-dropdown-menu[data-open='true'] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  [data-dropdown-trigger][aria-expanded='true'] .dropdown-chevron {
+    transform: rotate(180deg);
+  }
+
+  .nav-dropdown-item[aria-checked='true'] {
+    color: var(--accent);
+    font-weight: 600;
+    background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+
+  .nav-dropdown-item[aria-checked='true'] [data-check-icon] {
+    opacity: 1;
+  }
+
+  .drawer-seg-btn[aria-pressed='true'] {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  /* Mobile suite dot: neutral gray while running, green at 8/8 */
+  .mobile-suite-dot {
+    background-color: var(--pipeline-running);
+    transition: background-color 200ms ease;
+  }
+
+  [data-mobile-suite-status][data-all-passed='true'] .mobile-suite-dot {
+    background-color: var(--pipeline-passed);
   }
 </style>
 
@@ -375,7 +729,7 @@ const navItems = [
   }
 
   const navI18n: NavI18n = (window as unknown as { __KB_NAV_I18N__?: NavI18n }).__KB_NAV_I18N__ ?? {
-    themeShort: { dark: 'SDET', light: 'Enterprise' },
+    themeShort: { dark: 'Dark', light: 'Light' },
     motionLabels: { full: 'Motion: full', reduced: 'Motion: reduced', off: 'Motion: off' },
     motionShort: { full: 'Full', reduced: 'Reduced', off: 'Off' },
   };
@@ -384,11 +738,8 @@ const navItems = [
     document.querySelectorAll<HTMLElement>('[data-theme-label]').forEach((el) => {
       el.textContent = navI18n.themeShort[theme];
     });
-    document.querySelectorAll<HTMLElement>('[data-theme-icon="dark"]').forEach((el) => {
-      el.classList.toggle('hidden', theme !== 'dark');
-    });
-    document.querySelectorAll<HTMLElement>('[data-theme-icon="light"]').forEach((el) => {
-      el.classList.toggle('hidden', theme !== 'light');
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-set]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.dataset.themeSet === theme ? 'true' : 'false');
     });
     const metaTheme = document.getElementById('meta-theme-color');
     if (metaTheme) {
@@ -400,70 +751,217 @@ const navItems = [
     document.querySelectorAll<HTMLElement>('[data-motion-badge]').forEach((el) => {
       el.textContent = navI18n.motionShort[motion];
     });
-    document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]').forEach((btn) => {
+    document.querySelectorAll<HTMLButtonElement>('[data-dropdown-trigger="motion"]').forEach((btn) => {
       btn.setAttribute('title', navI18n.motionLabels[motion]);
       btn.setAttribute('aria-label', navI18n.motionLabels[motion]);
     });
+    document.querySelectorAll<HTMLButtonElement>('[data-motion-option]').forEach((item) => {
+      item.setAttribute('aria-checked', item.dataset.motionOption === motion ? 'true' : 'false');
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-drawer-motion]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.dataset.drawerMotion === motion ? 'true' : 'false');
+    });
   }
 
-  function toggleThemeWithTransition(event: MouseEvent): void {
-    const nextTheme: ThemeMode = readCurrentThemeFromDom() === 'dark' ? 'light' : 'dark';
+  let themeTransitionTimer: number | undefined;
+
+  function switchThemeSmoothly(nextTheme: ThemeMode): void {
+    if (readCurrentThemeFromDom() === nextTheme) return;
+
     const currentMotion = readCurrentMotionFromDom();
+    const systemReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const allowMotion = currentMotion !== 'off' && !(currentMotion === 'reduced' && systemReduced);
+
     const doc = document as Document & {
-      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
     };
 
-    if (!doc.startViewTransition || currentMotion !== 'full') {
-      applyTheme(nextTheme);
-      return;
+    // Silky View Transition opacity crossfade (when supported and motion allowed)
+    if (allowMotion && currentMotion === 'full' && typeof doc.startViewTransition === 'function') {
+      try {
+        doc.startViewTransition(() => {
+          applyTheme(nextTheme);
+        });
+        return;
+      } catch {
+        // Fall through to CSS crossfade
+      }
     }
 
-    const x = event.clientX || window.innerWidth / 2;
-    const y = event.clientY || 0;
-    const endRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
+    // Smooth CSS color crossfade fallback (instant when motion is off)
+    if (allowMotion) {
+      document.documentElement.classList.add('kb-theme-transitioning');
+      if (themeTransitionTimer !== undefined) window.clearTimeout(themeTransitionTimer);
+      themeTransitionTimer = window.setTimeout(() => {
+        document.documentElement.classList.remove('kb-theme-transitioning');
+        themeTransitionTimer = undefined;
+      }, 280);
+    }
 
-    const transition = doc.startViewTransition(() => {
-      applyTheme(nextTheme);
-    });
-
-    transition.ready.then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${endRadius}px at ${x}px ${y}px)`,
-          ],
-        },
-        {
-          duration: 420,
-          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-          pseudoElement: '::view-transition-new(root)',
-        }
-      );
-    }).catch(() => {
-      // Fallback already applied
-    });
+    applyTheme(nextTheme);
   }
 
-  const MOTION_ORDER: MotionMode[] = ['full', 'reduced', 'off'];
-
-  function cycleMotion(): void {
-    const current = readCurrentMotionFromDom();
-    const next = MOTION_ORDER[(MOTION_ORDER.indexOf(current) + 1) % MOTION_ORDER.length];
-    applyMotion(next);
-  }
-
-  // Bind theme toggles
+  // Bind topbar theme toggle & mobile drawer theme selector buttons
   document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
-    btn.addEventListener('click', toggleThemeWithTransition);
+    btn.addEventListener('click', () => {
+      const nextTheme: ThemeMode = readCurrentThemeFromDom() === 'dark' ? 'light' : 'dark';
+      switchThemeSmoothly(nextTheme);
+    });
   });
 
-  // Bind motion toggles
-  document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]').forEach((btn) => {
-    btn.addEventListener('click', cycleMotion);
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-set]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target: ThemeMode = btn.dataset.themeSet === 'light' ? 'light' : 'dark';
+      switchThemeSmoothly(target);
+    });
+  });
+
+  // Accessible Dropdown Controller (Language + Motion menus)
+  interface DropdownState {
+    key: string;
+    wrapper: HTMLElement;
+    trigger: HTMLButtonElement;
+    menu: HTMLElement;
+    closeTimer?: number;
+  }
+
+  const dropdowns = new Map<string, DropdownState>();
+
+  function getMenuItems(menu: HTMLElement): HTMLElement[] {
+    return Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="menuitem"]'));
+  }
+
+  function closeDropdown(state: DropdownState, restoreFocus = false): void {
+    if (state.menu.hidden) return;
+    if (state.closeTimer !== undefined) {
+      window.clearTimeout(state.closeTimer);
+      state.closeTimer = undefined;
+    }
+    state.trigger.setAttribute('aria-expanded', 'false');
+    state.menu.dataset.open = 'false';
+
+    const motion = readCurrentMotionFromDom();
+    if (motion === 'off') {
+      state.menu.hidden = true;
+    } else {
+      state.closeTimer = window.setTimeout(() => {
+        state.menu.hidden = true;
+        state.closeTimer = undefined;
+      }, 170);
+    }
+
+    if (restoreFocus) {
+      state.trigger.focus();
+    }
+  }
+
+  function closeAllDropdowns(exceptKey?: string): void {
+    dropdowns.forEach((state, key) => {
+      if (key !== exceptKey) closeDropdown(state, false);
+    });
+  }
+
+  function openDropdown(state: DropdownState, focusFirst = false): void {
+    closeAllDropdowns(state.key);
+    if (state.closeTimer !== undefined) {
+      window.clearTimeout(state.closeTimer);
+      state.closeTimer = undefined;
+    }
+
+    state.menu.hidden = false;
+    state.trigger.setAttribute('aria-expanded', 'true');
+
+    window.requestAnimationFrame(() => {
+      state.menu.dataset.open = 'true';
+    });
+
+    if (focusFirst) {
+      const items = getMenuItems(state.menu);
+      const checked = items.find((item) => item.getAttribute('aria-checked') === 'true');
+      (checked ?? items[0])?.focus();
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-dropdown]').forEach((wrapper) => {
+    const key = wrapper.dataset.dropdown ?? '';
+    const trigger = wrapper.querySelector<HTMLButtonElement>('[data-dropdown-trigger]');
+    const menu = wrapper.querySelector<HTMLElement>('[data-dropdown-menu]');
+    if (!key || !trigger || !menu) return;
+
+    const state: DropdownState = { key, wrapper, trigger, menu };
+    dropdowns.set(key, state);
+
+    trigger.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const isOpen = trigger.getAttribute('aria-expanded') === 'true';
+      if (isOpen) {
+        closeDropdown(state, false);
+      } else {
+        openDropdown(state, false);
+      }
+    });
+
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+        if (trigger.getAttribute('aria-expanded') !== 'true') {
+          event.preventDefault();
+          openDropdown(state, true);
+        }
+      } else if (event.key === 'Escape') {
+        closeDropdown(state, true);
+      }
+    });
+
+    menu.addEventListener('keydown', (event) => {
+      const items = getMenuItems(menu);
+      if (items.length === 0) return;
+      const currentIdx = items.indexOf(document.activeElement as HTMLElement);
+
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        items[(currentIdx + 1) % items.length]?.focus();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        items[(currentIdx - 1 + items.length) % items.length]?.focus();
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        items[0]?.focus();
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        items[items.length - 1]?.focus();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closeDropdown(state, true);
+      } else if (event.key === 'Tab') {
+        closeDropdown(state, false);
+      }
+    });
+  });
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as Node | null;
+    dropdowns.forEach((state) => {
+      if (!state.menu.hidden && target && !state.wrapper.contains(target)) {
+        closeDropdown(state, false);
+      }
+    });
+  });
+
+  // Motion dropdown option clicks + mobile drawer motion buttons
+  document.querySelectorAll<HTMLButtonElement>('[data-motion-option]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const level = (btn.dataset.motionOption ?? 'full') as MotionMode;
+      applyMotion(level);
+      const motionState = dropdowns.get('motion');
+      if (motionState) closeDropdown(motionState, true);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-drawer-motion]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const level = (btn.dataset.drawerMotion ?? 'full') as MotionMode;
+      applyMotion(level);
+    });
   });
 
   // Persist language choice on click (respects consent)
@@ -497,6 +995,7 @@ const navItems = [
 
   function openDrawer(): void {
     if (!drawer || !openBtn) return;
+    closeAllDropdowns();
     drawer.hidden = false;
     openBtn.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
@@ -528,19 +1027,88 @@ const navItems = [
     }
   });
 
-  // Pipeline scroll progress indicator (transform-only, passive rAF)
-  // Lightweight baseline updater before/without pipelineAnimations.ts
+  // Floating Header Elevation + Sliding Active-Section Nav Pill + Baseline Progress Bar
+  const siteHeader = document.querySelector<HTMLElement>('[data-site-header]');
+  const desktopNav = document.querySelector<HTMLElement>('[data-desktop-nav]');
+  const activePill = document.querySelector<HTMLElement>('[data-nav-active-pill]');
+  const navLinks = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>('[data-nav-section]')
+  );
+  const trackedSections = navLinks
+    .map((link) => {
+      const id = link.dataset.navSection ?? '';
+      const section = id ? document.getElementById(id) : null;
+      return section ? { id, link, section } : null;
+    })
+    .filter((item): item is { id: string; link: HTMLAnchorElement; section: HTMLElement } =>
+      Boolean(item)
+    );
+
   const progressBar = document.getElementById('pipeline-progress-bar');
   const mobileSuiteText = document.querySelector<HTMLElement>('[data-mobile-suite-text]');
   const mobileSuiteEl = document.querySelector<HTMLElement>('[data-mobile-suite-status]');
   let rafId = 0;
 
-  function updateProgress(): void {
+  function moveActivePill(activeLink: HTMLAnchorElement | null): void {
+    if (!activePill || !desktopNav) return;
+    if (!activeLink || desktopNav.offsetParent === null) {
+      activePill.style.opacity = '0';
+      return;
+    }
+
+    const left = activeLink.offsetLeft;
+    const width = activeLink.offsetWidth;
+    activePill.style.width = `${width}px`;
+    activePill.style.transform = `translate3d(${left}px, 0, 0)`;
+    activePill.style.opacity = '1';
+  }
+
+  function updateHeaderAndNav(): void {
     rafId = 0;
+
+    // 1. Subtle glass elevation on scroll
+    if (siteHeader) {
+      const scrolled = window.scrollY > 18 ? 'true' : 'false';
+      if (siteHeader.dataset.scrolled !== scrolled) {
+        siteHeader.dataset.scrolled = scrolled;
+      }
+    }
+
+    // 2. Sliding active-section indicator pill
+    if (trackedSections.length > 0) {
+      const triggerY = window.innerHeight * 0.36;
+      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const atBottom = scrollHeight > 0 && window.scrollY >= scrollHeight - 24;
+
+      let activeItem: { id: string; link: HTMLAnchorElement; section: HTMLElement } | null = null;
+      if (atBottom) {
+        activeItem = trackedSections[trackedSections.length - 1];
+      } else {
+        for (let i = 0; i < trackedSections.length; i += 1) {
+          if (trackedSections[i].section.getBoundingClientRect().top <= triggerY) {
+            activeItem = trackedSections[i];
+          }
+        }
+      }
+
+      navLinks.forEach((link) => {
+        const isActive = Boolean(activeItem && link === activeItem.link);
+        if (isActive) {
+          link.dataset.active = 'true';
+        } else {
+          delete link.dataset.active;
+        }
+      });
+
+      moveActivePill(activeItem ? activeItem.link : null);
+    }
+
+    // 3. Lightweight baseline progress updater before/without pipelineAnimations.ts
     if (!progressBar) return;
     if ((window as unknown as { __KB_PIPELINE_ACTIVE__?: boolean }).__KB_PIPELINE_ACTIVE__) {
       return;
     }
+
     const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
     const ratio = scrollHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollHeight)) : 0;
     progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
@@ -562,17 +1130,18 @@ const navItems = [
       }
       const suiteWord = mobileSuiteEl.dataset.suiteWord ?? 'suites';
       mobileSuiteText.textContent = `${passed}/${total} ${suiteWord} · ${Math.round(ratio * 100)}%`;
+      mobileSuiteEl.dataset.allPassed = passed >= total ? 'true' : 'false';
     }
   }
 
-  function scheduleProgressUpdate(): void {
+  function scheduleUpdate(): void {
     if (!rafId) {
-      rafId = window.requestAnimationFrame(updateProgress);
+      rafId = window.requestAnimationFrame(updateHeaderAndNav);
     }
   }
 
-  window.addEventListener('scroll', scheduleProgressUpdate, { passive: true });
-  window.addEventListener('resize', scheduleProgressUpdate, { passive: true });
-  window.addEventListener('kb:a11y-change', scheduleProgressUpdate);
-  updateProgress();
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+  window.addEventListener('resize', scheduleUpdate, { passive: true });
+  window.addEventListener('kb:a11y-change', scheduleUpdate);
+  updateHeaderAndNav();
 </script>

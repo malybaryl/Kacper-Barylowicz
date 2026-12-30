@@ -19,7 +19,7 @@
 }
 
 /* =========================================================
-   Theme Design Tokens — Dark SDET (default) & Light Enterprise
+   Theme Design Tokens — Dark (default) & Light
    ========================================================= */
 :root,
 [data-theme="dark"] {
@@ -32,8 +32,11 @@
   --accent-hover: #34D399;
   --accent-contrast: #052E16;
   --border: #334155;
-  --surface-glass: rgba(15, 23, 42, 0.84);
+  --surface-glass: rgba(15, 23, 42, 0.8);
   --focus-ring: #34D399;
+  --pipeline-passed: #10B981;
+  --pipeline-passed-check: #052E16;
+  --pipeline-running: #94A3B8;
   color-scheme: dark;
 }
 
@@ -47,8 +50,11 @@
   --accent-hover: #1D4ED8;
   --accent-contrast: #FFFFFF;
   --border: #CBD5E1;
-  --surface-glass: rgba(248, 250, 252, 0.88);
+  --surface-glass: rgba(248, 250, 252, 0.84);
   --focus-ring: #2563EB;
+  --pipeline-passed: #059669;
+  --pipeline-passed-check: #FFFFFF;
+  --pipeline-running: #64748B;
   color-scheme: light;
 }
 
@@ -67,6 +73,9 @@
   --border: #FFFFFF;
   --surface-glass: #000000;
   --focus-ring: #FDE047;
+  --pipeline-passed: #34D399;
+  --pipeline-passed-check: #000000;
+  --pipeline-running: #CBD5E1;
 }
 
 [data-theme="light"][data-contrast="high"] {
@@ -81,6 +90,9 @@
   --border: #000000;
   --surface-glass: #FFFFFF;
   --focus-ring: #1D4ED8;
+  --pipeline-passed: #047857;
+  --pipeline-passed-check: #FFFFFF;
+  --pipeline-running: #334155;
 }
 
 html[data-font-scale="100"] {
@@ -218,20 +230,55 @@ section[id] {
 }
 
 /* =========================================================
-   View Transitions API — Circular Theme Reveal
+   Silky Theme Crossfade (View Transitions + CSS Fallback)
    ========================================================= */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
-  z-index: 1;
+html[data-motion="off"]::view-transition-old(root),
+html[data-motion="off"]::view-transition-new(root) {
+  animation-duration: 0.001ms !important;
 }
 
-::view-transition-new(root) {
-  z-index: 9999;
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"])::view-transition-old(root),
+  html:not([data-motion="full"])::view-transition-new(root) {
+    animation-duration: 0.001ms !important;
+  }
+}
+
+html.kb-theme-transitioning,
+html.kb-theme-transitioning body,
+html.kb-theme-transitioning section,
+html.kb-theme-transitioning header,
+html.kb-theme-transitioning footer,
+html.kb-theme-transitioning article {
+  transition: background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* =========================================================
+   Living 3D Stage Translucent Section Surfaces (Full Motion + Normal Contrast)
+   Lets the 3D morphing canvas shine cleanly behind sections while preserving WCAG 2.2 AA contrast.
+   ========================================================= */
+html[data-motion="full"][data-contrast="normal"] main[data-has-pipeline-rail] > section:not(#hero) {
+  background-color: color-mix(in srgb, var(--bg) 76%, transparent);
+}
+
+html[data-motion="full"][data-contrast="normal"]
+  main[data-has-pipeline-rail]
+  > section:is(#skills, #education, #articles, #evolution, #contact) {
+  background-color: color-mix(in srgb, var(--bg-subtle) 58%, transparent);
+}
+
+/* Accent underline rule drawn left -> right on section headers */
+.section-accent-rule {
+  background: linear-gradient(90deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 25%, transparent) 100%);
 }
 
 /* =========================================================

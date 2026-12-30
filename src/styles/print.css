@@ -60,8 +60,10 @@
   #a11y-panel,
   #mobile-drawer,
   [data-pipeline-rail],
+  [data-scroll-backdrop],
+  [data-cursor-ring],
+  [data-evolution-connector],
   [data-mobile-suite-status],
-  [data-projects-hscroll-ui],
   [data-deploy-finale]::after,
   .kb-terminal-caret,
   [data-ambient-video],
@@ -162,28 +164,19 @@
   [data-project-card],
   [data-recommendation-card],
   [data-contact-card],
+  [data-video-materialize],
+  [data-deploy-finale],
+  [data-evolution-card],
+  [data-section-rule],
+  [data-about-handoff],
+  [data-hero-stage],
   .kb-split-word {
     opacity: 1 !important;
     transform: none !important;
+    clip-path: none !important;
   }
 
-  /* Neutralize GSAP pin spacer and horizontal scroll wrapper when printing */
-  .pin-spacer {
-    height: auto !important;
-    padding: 0 !important;
-  }
-
-  [data-projects-wrapper] {
-    overflow: visible !important;
-    transform: none !important;
-    width: auto !important;
-    height: auto !important;
-    max-width: none !important;
-    max-height: none !important;
-    position: static !important;
-  }
-
-  /* Restore projects horizontal track back to standard grid when printing */
+  /* Print projects in a clean 2-column layout */
   [data-projects-track] {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -192,7 +185,9 @@
     gap: 8pt !important;
   }
 
-  [data-project-card] {
+  [data-project-card],
+  [data-flagship='true'] {
+    grid-column: auto !important;
     width: auto !important;
     flex: initial !important;
     transform: none !important;

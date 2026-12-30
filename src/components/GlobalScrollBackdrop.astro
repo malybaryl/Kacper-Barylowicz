@@ -1,0 +1,175 @@
+---
+/**
+ * Global Artistic 3D Scroll Stage + Minimalist Pointer Follower Ring.
+ * - Mounted behind <main> (fixed inset-0 z-0 pointer-events-none).
+ * - Canvas engine (`src/scripts/morphStage3d.ts`) is lazily loaded ONLY in
+ *   `data-motion="full"` + `data-contrast!="high"` (0 KB in reduced/off/high-contrast).
+ * - Preserves strict WCAG 2.2 AA foreground contrast via calibrated opacity & radial mask.
+ */
+---
+
+<div
+  data-scroll-backdrop
+  aria-hidden="true"
+  class="scroll-backdrop no-print pointer-events-none fixed inset-0 z-0 overflow-hidden"
+>
+  <!-- Subtle ambient theme depth washes -->
+  <div class="backdrop-wash backdrop-wash-primary"></div>
+  <div class="backdrop-wash backdrop-wash-secondary"></div>
+
+  <!-- 60 fps 3D Morphing Canvas Centerpiece -->
+  <canvas
+    id="global-3d-stage"
+    data-morph-canvas
+    class="global-3d-canvas h-full w-full"
+  ></canvas>
+</div>
+
+<!-- Minimalist Desktop Fine-Pointer Follower Ring (never hides native OS cursor) -->
+<div
+  data-cursor-ring
+  aria-hidden="true"
+  class="kb-cursor-ring no-print pointer-events-none fixed top-0 left-0 z-50"
+></div>
+
+<style>
+  .scroll-backdrop {
+    opacity: 1;
+    transition: opacity 320ms ease;
+  }
+
+  .global-3d-canvas {
+    display: block;
+    opacity: 0.36;
+    -webkit-mask-image: radial-gradient(
+      ellipse 78% 72% at 50% 50%,
+      rgba(0, 0, 0, 1) 42%,
+      rgba(0, 0, 0, 0.55) 75%,
+      transparent 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 78% 72% at 50% 50%,
+      rgba(0, 0, 0, 1) 42%,
+      rgba(0, 0, 0, 0.55) 75%,
+      transparent 100%
+    );
+  }
+
+  :global(html[data-theme='light']) .global-3d-canvas {
+    opacity: 0.24;
+  }
+
+  .backdrop-wash {
+    position: absolute;
+    border-radius: 9999px;
+    will-change: transform;
+  }
+
+  .backdrop-wash-primary {
+    top: -18%;
+    right: -12%;
+    width: 62vmax;
+    height: 62vmax;
+    background: radial-gradient(
+      circle at center,
+      rgba(16, 185, 129, 0.09) 0%,
+      rgba(34, 211, 238, 0.04) 45%,
+      transparent 72%
+    );
+  }
+
+  .backdrop-wash-secondary {
+    bottom: -20%;
+    left: -14%;
+    width: 58vmax;
+    height: 58vmax;
+    background: radial-gradient(
+      circle at center,
+      rgba(20, 184, 166, 0.08) 0%,
+      rgba(16, 185, 129, 0.03) 45%,
+      transparent 72%
+    );
+  }
+
+  :global(html[data-theme='light']) .backdrop-wash-primary {
+    background: radial-gradient(
+      circle at center,
+      rgba(37, 99, 235, 0.075) 0%,
+      rgba(14, 165, 233, 0.03) 45%,
+      transparent 72%
+    );
+  }
+
+  :global(html[data-theme='light']) .backdrop-wash-secondary {
+    background: radial-gradient(
+      circle at center,
+      rgba(99, 102, 241, 0.065) 0%,
+      rgba(37, 99, 235, 0.025) 45%,
+      transparent 72%
+    );
+  }
+
+  /* Minimalist cursor follower ring (hidden by default; active only on desktop fine-pointer + full motion) */
+  .kb-cursor-ring {
+    display: none;
+    width: 30px;
+    height: 30px;
+    margin-left: -15px;
+    margin-top: -15px;
+    border-radius: 9999px;
+    border: 1.5px solid var(--accent);
+    opacity: 0;
+    will-change: transform, opacity;
+    transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      margin 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 200ms ease,
+      background-color 200ms ease,
+      opacity 220ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+    :global(html[data-motion='full'][data-contrast='normal']) .kb-cursor-ring[data-ready='true'] {
+      display: block;
+    }
+
+    :global(html[data-motion='full'][data-contrast='normal'])
+      .kb-cursor-ring[data-visible='true'] {
+      opacity: 0.55;
+    }
+
+    :global(html[data-motion='full'][data-contrast='normal'])
+      .kb-cursor-ring[data-interactive='true'] {
+      width: 46px;
+      height: 46px;
+      margin-left: -23px;
+      margin-top: -23px;
+      opacity: 0.78;
+      background-color: color-mix(in srgb, var(--accent) 8%, transparent);
+    }
+  }
+
+  /* Disable completely in reduced/off motion, high contrast, prefers-reduced-motion, and print */
+  :global(html[data-motion='reduced']) .scroll-backdrop,
+  :global(html[data-motion='off']) .scroll-backdrop,
+  :global(html[data-contrast='high']) .scroll-backdrop,
+  :global(html[data-motion='reduced']) .kb-cursor-ring,
+  :global(html[data-motion='off']) .kb-cursor-ring,
+  :global(html[data-contrast='high']) .kb-cursor-ring {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:not([data-motion='full'])) .scroll-backdrop,
+    :global(html:not([data-motion='full'])) .kb-cursor-ring {
+      display: none !important;
+    }
+  }
+
+  @media print {
+    .scroll-backdrop,
+    .kb-cursor-ring {
+      display: none !important;
+    }
+  }
+</style>

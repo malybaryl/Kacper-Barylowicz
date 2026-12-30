@@ -1,4 +1,5 @@
 import type Lenis from 'lenis';
+import type { MorphStageController } from './morphStage3d';
 import { getCookie, type MotionMode } from '../utils/cookies';
 
 type CleanupFn = () => void;
@@ -13,9 +14,13 @@ const SPOTLIGHT_SELECTOR = [
   '#education article',
   '#articles article',
   '#certificates article',
+  '#evolution [data-evolution-card]',
   '#recommendations [data-recommendation-card]',
   '#contact [data-contact-card]',
 ].join(', ');
+
+const INTERACTIVE_CURSOR_SELECTOR =
+  'a, button, summary, [role="button"], [role="menuitemradio"], [data-project-card], [data-recommendation-card]';
 
 let initialized = false;
 let generation = 0;
@@ -33,6 +38,10 @@ const DESKTOP_FINE_MEDIA = '(min-width: 1024px) and (hover: hover) and (pointer:
 
 function isFineDesktopPointer(): boolean {
   return window.matchMedia(DESKTOP_FINE_MEDIA).matches;
+}
+
+function isHighContrast(): boolean {
+  return document.documentElement.dataset.contrast === 'high';
 }
 
 function isBelowViewport(el: Element, threshold = 0.94): boolean {
@@ -102,19 +111,35 @@ function splitHeadingWords(el: HTMLElement): { words: HTMLElement[]; revert: Cle
   return { words, revert };
 }
 
+interface PipelineState {
+  ratio: number;
+  passedCount: number;
+  total: number;
+  allPassed: boolean;
+}
+
 /**
- * Updates Desktop Pipeline Rail (`01 checkout` .. `08 deploy`), SVG stroke-dashoffset,
- * and Mobile/Tablet Navbar suite progress (`X/8 suites · XX%`).
+ * Updates Desktop Pipeline Rail (`01 checkout` .. `08 deploy`) with mathematically synced
+ * HTML/CSS passed (green) & running (gray) lines, plus Mobile/Tablet Navbar progress.
  */
-function createPipelineUpdater(): () => void {
+function createPipelineUpdater(): {
+  update: () => PipelineState;
+  remeasure: () => void;
+} {
   const stageSections = Array.from(
     document.querySelectorAll<HTMLElement>('section[data-pipeline-stage]')
   );
-  const railLine = document.querySelector<SVGPathElement>('[data-rail-line]');
+  const railList = document.querySelector<HTMLElement>('[data-rail-list]');
+  const trackWrap = document.querySelector<HTMLElement>('[data-rail-track-wrap]');
+  const passedLine = document.querySelector<HTMLElement>('[data-rail-passed-line]');
+  const runningLine = document.querySelector<HTMLElement>('[data-rail-running-line]');
   const railSummary = document.querySelector<HTMLElement>('[data-rail-summary]');
-  const railLinks = new Map<string, HTMLAnchorElement>();
 
-  document.querySelectorAll<HTMLAnchorElement>('[data-rail-stage]').forEach((link) => {
+  const orderedRailLinks = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>('[data-rail-stage]')
+  );
+  const railLinks = new Map<string, HTMLAnchorElement>();
+  orderedRailLinks.forEach((link) => {
     const slug = link.dataset.railStage;
     if (slug) railLinks.set(slug, link);
   });
@@ -125,17 +150,57 @@ function createPipelineUpdater(): () => void {
   const suiteWord = mobileSuiteEl?.dataset.suiteWord ?? 'suites';
   const total = stageSections.length || 8;
 
-  return () => {
+  // Cached exact vertical centers of each node circle relative to `railList`
+  let nodeCenters: number[] = [];
+  let trackTop = 22;
+  let trackSpan = 0;
+
+  const measureGeometry = () => {
+    if (!railList || !trackWrap || orderedRailLinks.length === 0) return;
+    if (railList.offsetParent === null) return;
+
+    const listRect = railList.getBoundingClientRect();
+    const centers: number[] = [];
+    let firstNodeCenterX: number | null = null;
+
+    orderedRailLinks.forEach((link) => {
+      const node = link.querySelector<HTMLElement>('[data-rail-node]');
+      if (!node) return;
+      const rect = node.getBoundingClientRect();
+      centers.push(rect.top - listRect.top + rect.height * 0.5);
+      if (firstNodeCenterX === null) {
+        firstNodeCenterX = rect.left - listRect.left + rect.width * 0.5;
+      }
+    });
+
+    if (centers.length < 2) return;
+
+    nodeCenters = centers;
+    trackTop = centers[0];
+    trackSpan = Math.max(1, centers[centers.length - 1] - centers[0]);
+
+    trackWrap.style.top = `${trackTop.toFixed(1)}px`;
+    trackWrap.style.bottom = 'auto';
+    trackWrap.style.height = `${trackSpan.toFixed(1)}px`;
+    if (firstNodeCenterX !== null) {
+      // Center the 2px track line directly on the horizontal midpoint of the node circles
+      trackWrap.style.left = `${(firstNodeCenterX - 1).toFixed(1)}px`;
+    }
+  };
+
+  measureGeometry();
+
+  const update = (): PipelineState => {
+    if (nodeCenters.length === 0) {
+      measureGeometry();
+    }
+
     const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
     const ratio = scrollHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollHeight)) : 0;
     const atBottom = scrollHeight > 0 && window.scrollY >= scrollHeight - 24;
 
     if (progressBar) {
       progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
-    }
-
-    if (railLine) {
-      railLine.style.strokeDashoffset = (100 - ratio * 100).toFixed(2);
     }
 
     const triggerY = window.innerHeight * 0.42;
@@ -149,6 +214,8 @@ function createPipelineUpdater(): () => void {
     }
 
     let passedCount = 0;
+    let lastPassedIdx = -1;
+    let runningIdx = -1;
 
     stageSections.forEach((sec, idx) => {
       const slug = sec.dataset.pipelineStage ?? '';
@@ -158,16 +225,20 @@ function createPipelineUpdater(): () => void {
       if (atBottom) {
         state = 'passed';
         passedCount += 1;
+        lastPassedIdx = idx;
       } else if (idx < activeIdx) {
         state = 'passed';
         passedCount += 1;
+        lastPassedIdx = idx;
       } else if (idx === activeIdx) {
         const rect = sec.getBoundingClientRect();
         if (rect.bottom <= triggerY) {
           state = 'passed';
           passedCount += 1;
+          lastPassedIdx = idx;
         } else {
           state = 'running';
+          runningIdx = idx;
         }
       }
 
@@ -183,45 +254,84 @@ function createPipelineUpdater(): () => void {
       }
     });
 
-    if (railSummary) {
-      railSummary.textContent = `${passedCount}/${total}`;
+    const allPassed = passedCount >= total;
+
+    // Sync exact HTML/CSS passed (green) & running (gray) lines to measured node centers
+    if (passedLine && runningLine && nodeCenters.length >= 2 && trackSpan > 0) {
+      if (allPassed) {
+        passedLine.style.transform = 'scaleY(1)';
+        runningLine.style.height = '0px';
+      } else {
+        const safePassedIdx = Math.min(lastPassedIdx, nodeCenters.length - 1);
+        const passedOffset =
+          safePassedIdx > 0 ? Math.max(0, nodeCenters[safePassedIdx] - trackTop) : 0;
+        const passedScale = Math.min(1, Math.max(0, passedOffset / trackSpan));
+        passedLine.style.transform = `scaleY(${passedScale.toFixed(4)})`;
+
+        if (runningIdx > 0 && runningIdx < nodeCenters.length) {
+          const fromIdx = Math.max(0, safePassedIdx);
+          const segStart = Math.max(0, nodeCenters[fromIdx] - trackTop);
+          const segEnd = Math.max(segStart, nodeCenters[runningIdx] - trackTop);
+          runningLine.style.transform = `translateY(${segStart.toFixed(1)}px)`;
+          runningLine.style.height = `${(segEnd - segStart).toFixed(1)}px`;
+        } else {
+          runningLine.style.height = '0px';
+        }
+      }
     }
 
-    if (mobileSuiteText) {
-      mobileSuiteText.textContent = `${passedCount}/${total} ${suiteWord} · ${Math.round(ratio * 100)}%`;
+    if (railSummary) {
+      railSummary.textContent = `${passedCount}/${total}`;
+      railSummary.dataset.allPassed = allPassed ? 'true' : 'false';
     }
+
+    if (mobileSuiteText && mobileSuiteEl) {
+      mobileSuiteText.textContent = `${passedCount}/${total} ${suiteWord} · ${Math.round(ratio * 100)}%`;
+      mobileSuiteEl.dataset.allPassed = allPassed ? 'true' : 'false';
+    }
+
+    return { ratio, passedCount, total, allPassed };
   };
+
+  return { update, remeasure: measureGeometry };
 }
 
 /**
  * Passive scroll listener for Pipeline Rail + Mobile progress (used in reduced & off modes).
  */
 function setupPassivePipelineProgress(cleanups: CleanupFn[]): void {
-  const update = createPipelineUpdater();
+  const pipeline = createPipelineUpdater();
   let rafId = 0;
 
   const schedule = () => {
     if (!rafId) {
       rafId = window.requestAnimationFrame(() => {
         rafId = 0;
-        update();
+        pipeline.update();
       });
     }
   };
 
+  const onLayoutChange = () => {
+    pipeline.remeasure();
+    schedule();
+  };
+
   window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule, { passive: true });
-  update();
+  window.addEventListener('resize', onLayoutChange, { passive: true });
+  window.addEventListener('kb:a11y-change', onLayoutChange);
+  pipeline.update();
 
   cleanups.push(() => {
     if (rafId) window.cancelAnimationFrame(rafId);
     window.removeEventListener('scroll', schedule);
-    window.removeEventListener('resize', schedule);
+    window.removeEventListener('resize', onLayoutChange);
+    window.removeEventListener('kb:a11y-change', onLayoutChange);
   });
 }
 
 /**
- * Gentle opacity-only scroll reveals for `reduced` motion mode (no transform, pin, tilt, or Lenis).
+ * Gentle opacity-only scroll reveals for `reduced` motion mode (no transform, 3D canvas, tilt, or Lenis).
  */
 function setupReducedMode(cleanups: CleanupFn[]): void {
   setupPassivePipelineProgress(cleanups);
@@ -230,7 +340,7 @@ function setupReducedMode(cleanups: CleanupFn[]): void {
 
   const targets = Array.from(
     document.querySelectorAll<HTMLElement>(
-      'section[data-pipeline-stage]:not(#hero), #articles, #certificates'
+      'section[data-pipeline-stage]:not(#hero), #articles, #certificates, #evolution'
     )
   ).filter((el) => isBelowViewport(el, 0.96));
 
@@ -273,8 +383,85 @@ function setupReducedMode(cleanups: CleanupFn[]): void {
 }
 
 /**
- * M6: Spotlight cursor radial glow on dark-mode cards (desktop fine pointer + full motion only).
- * Caches bounding rect on pointerenter & updates CSS vars via rAF to avoid layout thrashing.
+ * Minimalist desktop fine-pointer follower ring (never hides native OS cursor).
+ */
+function setupCursorRing(cleanups: CleanupFn[]): void {
+  if (!isFineDesktopPointer() || isHighContrast()) return;
+
+  const ring = document.querySelector<HTMLElement>('[data-cursor-ring]');
+  if (!ring) return;
+
+  ring.dataset.ready = 'true';
+
+  let targetX = -100;
+  let targetY = -100;
+  let currentX = -100;
+  let currentY = -100;
+  let visible = false;
+  let rafId = 0;
+
+  const tick = () => {
+    if (!visible) {
+      rafId = 0;
+      return;
+    }
+    currentX += (targetX - currentX) * 0.2;
+    currentY += (targetY - currentY) * 0.2;
+    ring.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0)`;
+
+    if (Math.hypot(targetX - currentX, targetY - currentY) > 0.25) {
+      rafId = window.requestAnimationFrame(tick);
+    } else {
+      rafId = 0;
+    }
+  };
+
+  const onMove = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    targetX = event.clientX;
+    targetY = event.clientY;
+
+    if (!visible) {
+      currentX = targetX;
+      currentY = targetY;
+      visible = true;
+      ring.dataset.visible = 'true';
+    }
+
+    const overInteractive = Boolean(
+      (event.target as Element | null)?.closest(INTERACTIVE_CURSOR_SELECTOR)
+    );
+    ring.dataset.interactive = overInteractive ? 'true' : 'false';
+
+    if (!rafId) {
+      rafId = window.requestAnimationFrame(tick);
+    }
+  };
+
+  const onLeave = () => {
+    visible = false;
+    delete ring.dataset.visible;
+    delete ring.dataset.interactive;
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  window.addEventListener('pointermove', onMove, { passive: true });
+  document.addEventListener('pointerleave', onLeave);
+
+  cleanups.push(() => {
+    onLeave();
+    delete ring.dataset.ready;
+    ring.style.transform = '';
+    window.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerleave', onLeave);
+  });
+}
+
+/**
+ * Spotlight cursor radial glow on dark-mode cards (desktop fine pointer + full motion only).
  */
 function setupSpotlightCursor(cleanups: CleanupFn[]): void {
   if (!isFineDesktopPointer()) return;
@@ -297,10 +484,7 @@ function setupSpotlightCursor(cleanups: CleanupFn[]): void {
     card.classList.add('kb-spotlight-card');
 
     const onEnter = () => {
-      if (
-        document.documentElement.dataset.theme !== 'dark' ||
-        document.documentElement.dataset.contrast === 'high'
-      ) {
+      if (document.documentElement.dataset.theme !== 'dark' || isHighContrast()) {
         return;
       }
       cachedRects.set(card, card.getBoundingClientRect());
@@ -361,11 +545,13 @@ function setupSpotlightCursor(cleanups: CleanupFn[]): void {
 }
 
 /**
- * M5: 3D tilt + subtle glare on project cards (desktop >= 1024px + fine pointer + full motion).
+ * Silky 3D tilt (up to ~5.5 deg; gentler on wide flagship card) + moving glare reflection
+ * on project cards (desktop >= 1024px + fine pointer + full motion).
  */
 function setupProjectCardTilt(cleanups: CleanupFn[]): void {
   if (!isFineDesktopPointer()) return;
 
+  const track = document.querySelector<HTMLElement>('[data-projects-track]');
   const cards = Array.from(
     document.querySelectorAll<HTMLElement>('#projects [data-project-card]')
   );
@@ -382,6 +568,7 @@ function setupProjectCardTilt(cleanups: CleanupFn[]): void {
 
   window.addEventListener('scroll', clearRects, { passive: true });
   window.addEventListener('resize', clearRects, { passive: true });
+  window.addEventListener('kb:projects-filter-change', clearRects);
 
   cards.forEach((card) => {
     const resetCard = () => {
@@ -398,13 +585,13 @@ function setupProjectCardTilt(cleanups: CleanupFn[]): void {
     };
 
     const onEnter = () => {
-      if (!desktopQuery.matches || document.documentElement.dataset.contrast === 'high') return;
+      if (!desktopQuery.matches || isHighContrast()) return;
       cachedRects.set(card, card.getBoundingClientRect());
       card.style.willChange = 'transform';
     };
 
     const onMove = (event: PointerEvent) => {
-      if (!desktopQuery.matches || document.documentElement.dataset.contrast === 'high') return;
+      if (!desktopQuery.matches || isHighContrast()) return;
       if (pendingRafs.has(card)) return;
 
       const clientX = event.clientX;
@@ -421,10 +608,15 @@ function setupProjectCardTilt(cleanups: CleanupFn[]): void {
 
         const px = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
         const py = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
-        const rotateY = (px - 0.5) * 3.6;
-        const rotateX = (0.5 - py) * 3.0;
+        const isWideFlagship =
+          card.dataset.flagship === 'true' && track?.dataset.activeFilter === 'all';
 
-        card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-2px)`;
+        const maxY = isWideFlagship ? 5.2 : 11.2; // ±2.6 deg on wide card, ±5.6 deg on standard cards
+        const maxX = isWideFlagship ? 4.8 : 10.2; // ±2.4 deg on wide card, ±5.1 deg on standard cards
+        const rotateY = (px - 0.5) * maxY;
+        const rotateX = (0.5 - py) * maxX;
+
+        card.style.transform = `perspective(1050px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-4px)`;
         card.style.setProperty('--tilt-glare-x', `${(px * 100).toFixed(1)}%`);
         card.style.setProperty('--tilt-glare-y', `${(py * 100).toFixed(1)}%`);
         card.style.setProperty('--tilt-glare-opacity', '1');
@@ -448,12 +640,14 @@ function setupProjectCardTilt(cleanups: CleanupFn[]): void {
   cleanups.push(() => {
     window.removeEventListener('scroll', clearRects);
     window.removeEventListener('resize', clearRects);
+    window.removeEventListener('kb:projects-filter-change', clearRects);
     perCardCleanups.forEach((fn) => fn());
   });
 }
 
 /**
- * Full Pipeline Run experience powered by dynamically imported GSAP, ScrollTrigger & desktop Lenis.
+ * Full choreographed Pipeline Run experience powered by dynamically imported
+ * GSAP, ScrollTrigger, desktop Lenis, and the 60 fps 3D Morphing Canvas stage.
  */
 async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void> {
   const [{ gsap }, { ScrollTrigger }] = await Promise.all([
@@ -465,7 +659,24 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
   gsap.registerPlugin(ScrollTrigger);
 
-  // 1. Desktop-only Lenis Smooth Scroll synced to GSAP ScrollTrigger
+  // 0. Lazily boot the 60 fps 3D Morphing Canvas Stage (0 KB in reduced/off/high-contrast!)
+  let morphStage: MorphStageController | null = null;
+  const morphCanvas = document.querySelector<HTMLCanvasElement>('[data-morph-canvas]');
+  if (morphCanvas && !isHighContrast()) {
+    try {
+      const { initMorphStage3D } = await import('./morphStage3d');
+      if (myGen !== generation) return;
+      morphStage = initMorphStage3D(morphCanvas);
+      cleanups.push(() => {
+        morphStage?.destroy();
+        morphStage = null;
+      });
+    } catch {
+      // Non-critical visual enhancement
+    }
+  }
+
+  // 1. Desktop-only Lenis Smooth Scroll synced cleanly with GSAP ScrollTrigger
   let lenisInstance: Lenis | null = null;
 
   if (isFineDesktopPointer()) {
@@ -473,12 +684,14 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     if (myGen !== generation) return;
 
     const lenis = new Lenis({
-      duration: 1.05,
+      duration: 1.08,
       easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       prevent: (node: Element) =>
         Boolean(
-          node.closest('#a11y-panel, #mobile-nav-drawer, #certificate-preview-dialog, [data-lenis-prevent]')
+          node.closest(
+            '#a11y-panel, #mobile-nav-drawer, #certificate-preview-dialog, [data-lenis-prevent]'
+          )
         ),
     });
 
@@ -509,7 +722,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         if (!dest) return;
 
         event.preventDefault();
-        lenis.scrollTo(dest, { offset: -72 });
+        lenis.scrollTo(dest, { offset: -88 });
         if (window.location.hash !== url.hash) {
           window.history.pushState(null, '', url.hash);
         }
@@ -528,36 +741,62 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     });
   }
 
-  // Create GSAP context for deterministic revert of all tweens & ScrollTriggers
+  // Deterministic GSAP context for full revert on motion switch
   const ctx = gsap.context(() => {
-    // 2. Pipeline Rail & Navbar Progress scrubbed by ScrollTrigger
-    const updatePipeline = createPipelineUpdater();
+    // 2. Pipeline Rail, Mobile Suite Badge, 3D Morph Stage & Deploy Finale Sync
+    const pipeline = createPipelineUpdater();
+    const deployFinale = document.querySelector<HTMLElement>('[data-deploy-finale]');
+    let finaleTriggered = false;
+
+    const syncGlobalScroll = (velocity = 0) => {
+      const state = pipeline.update();
+      morphStage?.setScrollState(state.ratio, velocity, state.allPassed);
+
+      if (deployFinale && state.allPassed && !finaleTriggered) {
+        finaleTriggered = true;
+        deployFinale.classList.add('is-deployed');
+      }
+    };
+
     ScrollTrigger.create({
       start: 0,
       end: 'max',
-      onUpdate: updatePipeline,
-      onRefresh: updatePipeline,
+      onUpdate: (self) => {
+        syncGlobalScroll(self.getVelocity());
+      },
+      onRefresh: () => {
+        pipeline.remeasure();
+        syncGlobalScroll(0);
+      },
     });
-    updatePipeline();
+    syncGlobalScroll(0);
 
-    // Helper: reveal below-the-fold elements without ever leaving visible elements stuck at opacity 0
+    // Helper: reveal below-the-fold elements without ever trapping visible elements at opacity 0
     const revealStagger = (
       elements: HTMLElement[],
       triggerEl: Element | null,
-      options: { y?: number; stagger?: number; duration?: number; start?: string } = {}
+      options: { y?: number; scale?: number; stagger?: number; duration?: number; start?: string } = {}
     ) => {
       if (!triggerEl || elements.length === 0) return;
       if (!isBelowViewport(triggerEl, 0.94)) return;
 
-      const { y = 16, stagger = 0.06, duration = 0.45, start = 'top 88%' } = options;
-      gsap.set(elements, { opacity: 0, y });
+      const {
+        y = 20,
+        scale = 1,
+        stagger = 0.06,
+        duration = 0.5,
+        start = 'top 88%',
+      } = options;
+
+      gsap.set(elements, { opacity: 0, y, scale });
 
       gsap.to(elements, {
         opacity: 1,
         y: 0,
+        scale: 1,
         duration,
         stagger,
-        ease: 'power2.out',
+        ease: 'power3.out',
         clearProps: 'transform,opacity,willChange',
         scrollTrigger: {
           trigger: triggerEl,
@@ -631,7 +870,10 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             if (i < resolved || ch === ' ') {
               out += ch;
             } else {
-              out += SCRAMBLE_CHARS[(i * 7 + Math.floor(proxy.progress * 37)) % SCRAMBLE_CHARS.length];
+              out +=
+                SCRAMBLE_CHARS[
+                  (i * 7 + Math.floor(proxy.progress * 37)) % SCRAMBLE_CHARS.length
+                ];
             }
           }
           visualSpan.textContent = out;
@@ -655,12 +897,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       if (words.length > 0) {
         gsap.fromTo(
           words,
-          { yPercent: 60, opacity: 0 },
+          { yPercent: 68, opacity: 0 },
           {
             yPercent: 0,
             opacity: 1,
-            duration: 0.5,
-            stagger: 0.045,
+            duration: 0.55,
+            stagger: 0.05,
             ease: 'power3.out',
             clearProps: 'transform,opacity,willChange',
           }
@@ -668,10 +910,61 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
     }
 
-    // Section H2 split-word reveals (below the fold only)
+    // 3b. Hero -> About Continuous Scrub Handoff (Multi-layer parallax + scale/opacity soften)
+    const heroSection = document.getElementById('hero');
+    const heroMedia = document.querySelector<HTMLElement>('[data-hero-media]');
+    const heroStage = document.querySelector<HTMLElement>('[data-hero-stage]');
+    const heroContent = document.querySelector<HTMLElement>('[data-hero-content]');
+    const heroPortrait = document.querySelector<HTMLElement>('[data-hero-portrait]');
+
+    if (heroSection && heroStage) {
+      const heroTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: heroSection,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.5,
+        },
+      });
+
+      if (heroMedia) {
+        heroTl.to(heroMedia, { yPercent: 14, scale: 1.06, ease: 'none' }, 0);
+      }
+      if (heroContent) {
+        heroTl.to(heroContent, { y: -22, ease: 'none' }, 0);
+      }
+      if (heroPortrait) {
+        heroTl.to(heroPortrait, { y: -42, ease: 'none' }, 0);
+      }
+      heroTl.to(
+        heroStage,
+        { scale: 0.94, opacity: 0.55, transformOrigin: 'center top', ease: 'none' },
+        0
+      );
+    }
+
+    const aboutHandoff = document.querySelector<HTMLElement>('[data-about-handoff]');
+    if (aboutHandoff) {
+      gsap.fromTo(
+        aboutHandoff,
+        { y: 28 },
+        {
+          y: 0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '#about',
+            start: 'top 95%',
+            end: 'top 38%',
+            scrub: 0.5,
+          },
+        }
+      );
+    }
+
+    // 4. Section H2 Split-Word Unmask + Animated Accent Underline Rules (left -> right)
     const sectionHeadings = Array.from(
       document.querySelectorAll<HTMLElement>(
-        '#about h2, #skills h2, #experience h2, #projects h2, #education h2, #articles h2, #certificates h2, #recommendations h2, #contact h2'
+        '#about h2, #skills h2, #experience h2, #projects h2, #education h2, #articles h2, #certificates h2, #evolution h2, #recommendations h2, #contact h2'
       )
     );
 
@@ -681,12 +974,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       cleanups.push(revert);
       if (words.length === 0) return;
 
-      gsap.set(words, { yPercent: 65, opacity: 0 });
+      gsap.set(words, { yPercent: 72, opacity: 0 });
       gsap.to(words, {
         yPercent: 0,
         opacity: 1,
-        duration: 0.46,
-        stagger: 0.04,
+        duration: 0.52,
+        stagger: 0.045,
         ease: 'power3.out',
         clearProps: 'transform,opacity,willChange',
         scrollTrigger: {
@@ -698,7 +991,51 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     });
 
-    // 4. About (02 / install): Metric count-up animations
+    const sectionRules = Array.from(document.querySelectorAll<HTMLElement>('[data-section-rule]'));
+    sectionRules.forEach((rule) => {
+      if (!isBelowViewport(rule, 0.92)) return;
+      gsap.set(rule, { scaleX: 0, transformOrigin: 'left center' });
+      gsap.to(rule, {
+        scaleX: 1,
+        duration: 0.65,
+        ease: 'power3.out',
+        clearProps: 'transform,willChange',
+        scrollTrigger: {
+          trigger: rule,
+          start: 'top 90%',
+          once: true,
+          fastScrollEnd: true,
+        },
+      });
+    });
+
+    // 5. About (02 / install): YouTube Card Materialize out of thin air + Metric Count-Up
+    const videoCard = document.querySelector<HTMLElement>('[data-video-materialize]');
+    if (videoCard) {
+      gsap.fromTo(
+        videoCard,
+        {
+          clipPath: 'inset(16% 10% 16% 10% round 28px)',
+          scale: 0.88,
+          y: 36,
+          opacity: 0.35,
+        },
+        {
+          clipPath: 'inset(0% 0% 0% 0% round 16px)',
+          scale: 1,
+          y: 0,
+          opacity: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: videoCard,
+            start: 'top 94%',
+            end: 'top 52%',
+            scrub: 0.6,
+          },
+        }
+      );
+    }
+
     const counters = Array.from(document.querySelectorAll<HTMLElement>('[data-counter-target]'));
     counters.forEach((counterEl) => {
       const rawTarget = counterEl.dataset.counterTarget ?? '';
@@ -740,15 +1077,56 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     });
 
-    // 5. Skills (03 / lint): Staggered category card entrances
+    // 6. Skills (03 / lint): Marquee Velocity Reactivity + Staggered Category Cards
+    const skillsSection = document.getElementById('skills');
+    const marqueeInner = document.querySelector<HTMLElement>('[data-skills-marquee-inner]');
+    if (skillsSection && marqueeInner && typeof marqueeInner.getAnimations === 'function') {
+      const rateProxy = { rate: 1 };
+      let decayTween: gsap.core.Tween | null = null;
+
+      const applyRate = () => {
+        const anim = marqueeInner.getAnimations()[0];
+        if (anim) {
+          anim.playbackRate = rateProxy.rate;
+        }
+      };
+
+      ScrollTrigger.create({
+        trigger: skillsSection,
+        start: 'top bottom',
+        end: 'bottom top',
+        onUpdate: (self) => {
+          const boost = Math.min(2.6, Math.abs(self.getVelocity()) / 650);
+          if (boost > 0.08) {
+            rateProxy.rate = Math.max(rateProxy.rate, 1 + boost);
+            applyRate();
+            decayTween?.kill();
+            decayTween = gsap.to(rateProxy, {
+              rate: 1,
+              duration: 0.75,
+              ease: 'power2.out',
+              onUpdate: applyRate,
+            });
+          }
+        },
+      });
+
+      cleanups.push(() => {
+        decayTween?.kill();
+        const anim = marqueeInner.getAnimations()[0];
+        if (anim) anim.playbackRate = 1;
+      });
+    }
+
     const skillCards = Array.from(document.querySelectorAll<HTMLElement>('#skills article'));
     revealStagger(skillCards, skillCards[0]?.parentElement ?? null, {
-      y: 16,
-      stagger: 0.06,
-      duration: 0.45,
+      y: 22,
+      scale: 0.97,
+      stagger: 0.07,
+      duration: 0.5,
     });
 
-    // 6. Experience (04 / unit): Scroll-drawn vertical timeline + logo pop-in stagger
+    // 7. Experience (04 / unit): Glowing Scroll-Drawn Timeline + Node Ripple + Depth Cards
     const timelineTrack = document.querySelector<HTMLElement>('[data-timeline-track]');
     const timelineLine = document.querySelector<HTMLElement>('[data-timeline-line]');
     if (timelineTrack && timelineLine) {
@@ -770,16 +1148,32 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
     const experienceItems = Array.from(document.querySelectorAll<HTMLElement>('#experience ol > li'));
     experienceItems.forEach((item) => {
+      const node = item.querySelector<HTMLElement>('[data-timeline-node]');
       const card = item.querySelector<HTMLElement>('article');
       const logo = item.querySelector<HTMLElement>('article img');
 
+      if (node) {
+        ScrollTrigger.create({
+          trigger: item,
+          start: 'top 72%',
+          once: true,
+          onEnter: () => {
+            node.classList.add('is-reached');
+          },
+        });
+        cleanups.push(() => {
+          node.classList.remove('is-reached');
+        });
+      }
+
       if (card && isBelowViewport(card, 0.94)) {
-        gsap.set(card, { opacity: 0, y: 16 });
+        gsap.set(card, { opacity: 0, y: 28, scale: 0.97 });
         gsap.to(card, {
           opacity: 1,
           y: 0,
-          duration: 0.45,
-          ease: 'power2.out',
+          scale: 1,
+          duration: 0.54,
+          ease: 'power3.out',
           clearProps: 'transform,opacity,willChange',
           scrollTrigger: {
             trigger: item,
@@ -791,12 +1185,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
 
       if (logo && isBelowViewport(logo, 0.94)) {
-        gsap.set(logo, { opacity: 0, scale: 0.92 });
+        gsap.set(logo, { opacity: 0, scale: 0.88 });
         gsap.to(logo, {
           opacity: 1,
           scale: 1,
-          duration: 0.38,
-          delay: 0.06,
+          duration: 0.44,
+          delay: 0.08,
           ease: 'power2.out',
           clearProps: 'transform,opacity,willChange',
           scrollTrigger: {
@@ -809,42 +1203,196 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
     });
 
-    // 8. Education (06 / build), Articles, Certificates & Recommendations (07 / review)
+    // 8. Projects (05 / e2e): Smooth Row-by-Row ScrollTrigger.batch + Flagship Unfold + Filter Transition
+    const projectsTrack = document.querySelector<HTMLElement>('[data-projects-track]');
+    if (projectsTrack) {
+      const allProjectCards = Array.from(
+        projectsTrack.querySelectorAll<HTMLElement>('[data-project-card]')
+      );
+      const flagshipCard = allProjectCards.find((c) => c.dataset.flagship === 'true');
+      const regularCards = allProjectCards.filter((c) => c !== flagshipCard);
+
+      if (flagshipCard && isBelowViewport(flagshipCard, 0.95)) {
+        gsap.fromTo(
+          flagshipCard,
+          {
+            clipPath: 'inset(8% 4% 8% 4% round 24px)',
+            opacity: 0.25,
+            scale: 0.95,
+            y: 28,
+          },
+          {
+            clipPath: 'inset(0% 0% 0% 0% round 16px)',
+            opacity: 1,
+            scale: 1,
+            y: 0,
+            duration: 0.65,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity,clipPath,willChange',
+            scrollTrigger: {
+              trigger: flagshipCard,
+              start: 'top 89%',
+              once: true,
+              fastScrollEnd: true,
+            },
+          }
+        );
+      }
+
+      const belowRegular = regularCards.filter((c) => isBelowViewport(c, 0.95));
+      if (belowRegular.length > 0) {
+        gsap.set(belowRegular, { opacity: 0, y: 28, scale: 0.96 });
+
+        ScrollTrigger.batch(belowRegular, {
+          start: 'top 90%',
+          once: true,
+          onEnter: (batch) => {
+            gsap.to(batch, {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.52,
+              stagger: 0.07,
+              ease: 'power3.out',
+              overwrite: 'auto',
+              clearProps: 'transform,opacity,willChange',
+            });
+          },
+        });
+      }
+
+      // Smooth category filter entrance + ScrollTrigger refresh
+      const onProjectsFilter = () => {
+        const visibleCards = allProjectCards.filter((card) => !card.hidden);
+        gsap.killTweensOf(allProjectCards);
+        gsap.set(visibleCards, { clearProps: 'clipPath' });
+        gsap.fromTo(
+          visibleCards,
+          { opacity: 0, y: 18, scale: 0.97 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.38,
+            stagger: 0.045,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity,willChange',
+          }
+        );
+        window.requestAnimationFrame(() => {
+          ScrollTrigger.refresh();
+        });
+      };
+
+      window.addEventListener('kb:projects-filter-change', onProjectsFilter);
+      cleanups.push(() => {
+        window.removeEventListener('kb:projects-filter-change', onProjectsFilter);
+      });
+    }
+
+    // 9. Education (06 / build), Articles, Certificates
     const educationCards = Array.from(document.querySelectorAll<HTMLElement>('#education article'));
     revealStagger(educationCards, document.querySelector('#education ol'), {
-      y: 16,
-      stagger: 0.06,
+      y: 22,
+      scale: 0.97,
+      stagger: 0.08,
     });
 
     const articleCards = Array.from(document.querySelectorAll<HTMLElement>('#articles article'));
     revealStagger(articleCards, articleCards[0]?.parentElement ?? null, {
-      y: 16,
-      stagger: 0.06,
+      y: 22,
+      scale: 0.97,
+      stagger: 0.07,
     });
 
     const certCards = Array.from(document.querySelectorAll<HTMLElement>('#certificates article'));
     revealStagger(certCards, certCards[0]?.parentElement ?? null, {
-      y: 16,
-      stagger: 0.06,
+      y: 22,
+      scale: 0.97,
+      stagger: 0.07,
     });
 
+    // 10. PortfolioEvolution (v1 -> v2 -> v3) Scrubbed Cascade + Drawing Flow Arrows
+    const evolutionGrid = document.querySelector<HTMLElement>('[data-evolution-grid]');
+    const evolutionCards = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-evolution-card]')
+    );
+    const evolutionPaths = Array.from(
+      document.querySelectorAll<SVGPathElement>('[data-evolution-path]')
+    );
+
+    if (evolutionGrid && evolutionCards.length > 0) {
+      const evoTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: evolutionGrid,
+          start: 'top 86%',
+          end: 'top 34%',
+          scrub: 0.55,
+        },
+      });
+
+      evolutionCards.forEach((card, idx) => {
+        evoTl.fromTo(
+          card,
+          { y: 34, scale: 0.95, opacity: 0.25 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.45, ease: 'power2.out' },
+          idx * 0.28
+        );
+
+        const connectorPath = evolutionPaths[idx];
+        if (connectorPath) {
+          const length = connectorPath.getTotalLength();
+          gsap.set(connectorPath, {
+            strokeDasharray: length,
+            strokeDashoffset: length,
+          });
+          evoTl.to(
+            connectorPath,
+            { strokeDashoffset: 0, duration: 0.24, ease: 'none' },
+            idx * 0.28 + 0.16
+          );
+        }
+      });
+    }
+
+    // 11. Recommendations (07 / review)
     const recCards = Array.from(
       document.querySelectorAll<HTMLElement>('#recommendations [data-recommendation-card]')
     );
     revealStagger(recCards, document.getElementById('recommendations-track'), {
-      y: 14,
-      stagger: 0.05,
-      duration: 0.42,
+      y: 18,
+      scale: 0.98,
+      stagger: 0.06,
+      duration: 0.46,
     });
 
-    // 9. Contact (08 / deploy): Deploy finale pulse + staggered cards
-    const deployFinale = document.querySelector<HTMLElement>('[data-deploy-finale]');
+    // 12. Contact (08 / deploy): Scrub Clip-Path Unfold + Completion Pulse Ring
     if (deployFinale) {
+      gsap.fromTo(
+        deployFinale,
+        {
+          clipPath: 'inset(7% 3.5% 7% 3.5% round 30px)',
+          scale: 0.95,
+        },
+        {
+          clipPath: 'inset(0% 0% 0% 0% round 24px)',
+          scale: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: deployFinale,
+            start: 'top 92%',
+            end: 'top 64%',
+            scrub: 0.5,
+          },
+        }
+      );
+
       ScrollTrigger.create({
         trigger: deployFinale,
-        start: 'top 82%',
+        start: 'top 78%',
         once: true,
         onEnter: () => {
+          finaleTriggered = true;
           deployFinale.classList.add('is-deployed');
         },
       });
@@ -857,9 +1405,10 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         deployFinale.querySelectorAll<HTMLElement>('[data-contact-card]')
       );
       revealStagger(contactCards, deployFinale, {
-        y: 12,
-        stagger: 0.045,
-        duration: 0.4,
+        y: 16,
+        scale: 0.98,
+        stagger: 0.05,
+        duration: 0.44,
         start: 'top 84%',
       });
     }
@@ -869,145 +1418,23 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     ctx.revert();
   });
 
-  // 7. Projects (05 / e2e): Desktop >= 1024px Pinned Horizontal Scroll (when visible > 2)
-  const projectsWrapper = document.querySelector<HTMLElement>('[data-projects-wrapper]');
-  const projectsTrack = document.querySelector<HTMLElement>('[data-projects-track]');
-  const hProgressBar = document.querySelector<HTMLElement>('[data-projects-hscroll-bar]');
-
-  if (projectsWrapper && projectsTrack) {
-    const desktopMedia = window.matchMedia(DESKTOP_FINE_MEDIA);
-    let hTween: gsap.core.Tween | null = null;
-    let hTrigger: ScrollTrigger | null = null;
-
-    const teardownHorizontal = () => {
-      if (hTrigger) {
-        hTrigger.kill(true);
-        hTrigger = null;
-      }
-      if (hTween) {
-        hTween.kill();
-        hTween = null;
-      }
-      projectsWrapper.classList.remove('projects-hscroll-active');
-      projectsTrack.classList.remove('projects-hscroll-track');
-      gsap.set(projectsTrack, { clearProps: 'transform,willChange' });
-      if (hProgressBar) {
-        hProgressBar.style.transform = 'scaleX(0)';
-      }
-    };
-
-    const buildHorizontal = () => {
-      teardownHorizontal();
-
-      if (!desktopMedia.matches) {
-        ScrollTrigger.refresh();
-        return;
-      }
-
-      const visibleCards = Array.from(
-        projectsTrack.querySelectorAll<HTMLElement>('[data-project-card]')
-      ).filter((card) => !card.hidden);
-
-      if (visibleCards.length <= 2) {
-        ScrollTrigger.refresh();
-        return;
-      }
-
-      projectsWrapper.classList.add('projects-hscroll-active');
-      projectsTrack.classList.add('projects-hscroll-track');
-
-      const getDistance = () =>
-        Math.max(0, projectsTrack.scrollWidth - projectsWrapper.clientWidth);
-
-      if (getDistance() <= 40) {
-        teardownHorizontal();
-        ScrollTrigger.refresh();
-        return;
-      }
-
-      projectsTrack.style.willChange = 'transform';
-
-      hTween = gsap.to(projectsTrack, {
-        x: () => -getDistance(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: projectsWrapper,
-          pin: true,
-          start: 'top 104px',
-          end: () => `+=${Math.max(1, getDistance())}`,
-          scrub: 0.55,
-          invalidateOnRefresh: true,
-          anticipatePin: 1,
-          onUpdate: (self) => {
-            if (hProgressBar) {
-              hProgressBar.style.transform = `scaleX(${self.progress.toFixed(4)})`;
-            }
-          },
-        },
-      });
-
-      hTrigger = hTween.scrollTrigger ?? null;
-      ScrollTrigger.refresh();
-    };
-
-    // Keep keyboard Tab navigation smoothly bringing off-screen horizontal cards into view
-    const onProjectFocus = (event: FocusEvent) => {
-      if (!hTrigger) return;
-      const card = (event.target as Element | null)?.closest<HTMLElement>('[data-project-card]');
-      if (!card || card.hidden) return;
-      const distance = Math.max(0, projectsTrack.scrollWidth - projectsWrapper.clientWidth);
-      if (distance <= 0) return;
-
-      // Prevent browser native overflow-hidden focus scroll from desyncing GSAP transform
-      if (projectsWrapper.scrollLeft !== 0) {
-        projectsWrapper.scrollLeft = 0;
-      }
-
-      const cardLeftInTrack =
-        card.getBoundingClientRect().left - projectsTrack.getBoundingClientRect().left;
-      const desiredOffset = Math.min(
-        distance,
-        Math.max(0, cardLeftInTrack - projectsWrapper.clientWidth * 0.2)
-      );
-      const ratio = desiredOffset / distance;
-      const targetScrollY = hTrigger.start + ratio * (hTrigger.end - hTrigger.start);
-
-      if (lenisInstance) {
-        lenisInstance.scrollTo(targetScrollY, { duration: 0.45 });
-      } else {
-        window.scrollTo({ top: targetScrollY, behavior: 'smooth' });
-      }
-    };
-
-    const onFilterChange = () => {
-      buildHorizontal();
-    };
-
-    const onBreakpointChange = () => {
-      buildHorizontal();
-    };
-
-    projectsTrack.addEventListener('focusin', onProjectFocus);
-    window.addEventListener('kb:projects-filter-change', onFilterChange);
-    desktopMedia.addEventListener('change', onBreakpointChange);
-
-    buildHorizontal();
-
-    cleanups.push(() => {
-      projectsTrack.removeEventListener('focusin', onProjectFocus);
-      window.removeEventListener('kb:projects-filter-change', onFilterChange);
-      desktopMedia.removeEventListener('change', onBreakpointChange);
-      teardownHorizontal();
-    });
-  }
-
-  // M5 (3D project card tilt) & M6 (Dark SDET spotlight cursor)
+  // Desktop interactive polish: 3D project card tilt, spotlight cursor, minimalist cursor ring
   setupProjectCardTilt(cleanups);
   setupSpotlightCursor(cleanups);
+  setupCursorRing(cleanups);
 
-  // Recalculate ScrollTriggers when font scale / dyslexia / recommendations grid changes layout
+  // Recalculate ScrollTriggers & handle high-contrast toggle cleanly
   let a11yRefreshTimer: number | undefined;
-  const onLayoutShift = () => {
+  let lastHighContrast = isHighContrast();
+
+  const onA11yChange = () => {
+    const nowHighContrast = isHighContrast();
+    if (nowHighContrast !== lastHighContrast) {
+      lastHighContrast = nowHighContrast;
+      applyCurrentMotionMode();
+      return;
+    }
+
     if (a11yRefreshTimer !== undefined) window.clearTimeout(a11yRefreshTimer);
     a11yRefreshTimer = window.setTimeout(() => {
       a11yRefreshTimer = undefined;
@@ -1015,15 +1442,26 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     }, 120);
   };
 
-  window.addEventListener('kb:a11y-change', onLayoutShift);
+  const onRecToggle = () => {
+    if (a11yRefreshTimer !== undefined) window.clearTimeout(a11yRefreshTimer);
+    a11yRefreshTimer = window.setTimeout(() => {
+      a11yRefreshTimer = undefined;
+      ScrollTrigger.refresh();
+    }, 120);
+  };
+
+  window.addEventListener('kb:a11y-change', onA11yChange);
   const recToggle = document.querySelector<HTMLButtonElement>('[data-rec-toggle]');
-  recToggle?.addEventListener('click', onLayoutShift);
+  recToggle?.addEventListener('click', onRecToggle);
 
   cleanups.push(() => {
     if (a11yRefreshTimer !== undefined) window.clearTimeout(a11yRefreshTimer);
-    window.removeEventListener('kb:a11y-change', onLayoutShift);
-    recToggle?.removeEventListener('click', onLayoutShift);
+    window.removeEventListener('kb:a11y-change', onA11yChange);
+    recToggle?.removeEventListener('click', onRecToggle);
   });
+
+  // Keep lenis reference utilized cleanly if needed for future extensions
+  void lenisInstance;
 }
 
 function applyCurrentMotionMode(): void {

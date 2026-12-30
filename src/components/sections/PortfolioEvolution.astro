@@ -31,6 +31,12 @@ const caseStudyHref = getLocalePath('/projects/portfolio-v3/', locale);
           {evolution.heading}
         </h2>
 
+        <span
+          data-section-rule
+          aria-hidden="true"
+          class="section-accent-rule block h-[2px] w-16 origin-left rounded-full"
+        ></span>
+
         <p class="text-sm leading-[1.7] text-[var(--text-muted)] sm:text-base">
           {evolution.subtitle}
         </p>
@@ -59,12 +65,49 @@ const caseStudyHref = getLocalePath('/projects/portfolio-v3/', locale);
       </div>
     </div>
 
-    <!-- 3-Column Comparison Grid (v1 -> v2 -> v3) -->
-    <ol class="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <!-- 3-Column Comparison Grid (v1 -> v2 -> v3) with Desktop Connecting Flow Arrows -->
+    <div data-evolution-grid class="relative mt-10">
+      <!-- Subtle desktop connecting flow arrows between v1 -> v2 and v2 -> v3 -->
+      <svg
+        data-evolution-connector="1"
+        aria-hidden="true"
+        viewBox="0 0 48 24"
+        class="no-print pointer-events-none absolute top-[104px] left-[calc(33.333%-18px)] z-20 hidden h-6 w-9 text-[var(--accent)] lg:block"
+        fill="none"
+      >
+        <path
+          data-evolution-path
+          d="M 4 12 H 40 M 33 5 L 41 12 L 33 19"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+
+      <svg
+        data-evolution-connector="2"
+        aria-hidden="true"
+        viewBox="0 0 48 24"
+        class="no-print pointer-events-none absolute top-[104px] left-[calc(66.666%-18px)] z-20 hidden h-6 w-9 text-[var(--accent)] lg:block"
+        fill="none"
+      >
+        <path
+          data-evolution-path
+          d="M 4 12 H 40 M 33 5 L 41 12 L 33 19"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+
+      <ol class="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
       {
         evolution.versions.map((item) => (
           <li class="flex">
             <article
+              data-evolution-card={item.id}
               class:list={[
                 'evolution-card flex w-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border bg-[var(--bg-elevated)] shadow-sm transition-transform duration-200 hover:-translate-y-0.5',
                 item.isCurrent
@@ -216,7 +259,8 @@ const caseStudyHref = getLocalePath('/projects/portfolio-v3/', locale);
           </li>
         ))
       }
-    </ol>
+      </ol>
+    </div>
   </div>
 </section>
 

@@ -20,7 +20,7 @@ const initialQuote = quotes[0];
   class="relative flex min-h-[calc(100dvh-4rem)] items-center overflow-x-clip border-b border-[var(--border)] bg-[var(--bg)] py-10 sm:py-14 lg:py-16"
 >
   <!-- Ambient Google Flow Video Background (Theme-aware, Motion & High-Contrast Safe) -->
-  <div class="hero-media-layer pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+  <div data-hero-media class="hero-media-layer pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
     <video
       class="hero-video hero-video-dark h-full w-full object-cover"
       data-hero-video="dark"
@@ -46,10 +46,10 @@ const initialQuote = quotes[0];
     <div class="hero-scrim absolute inset-0"></div>
   </div>
 
-  <div class="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+  <div data-hero-stage class="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
     <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
       <!-- Primary Hero Column -->
-      <div class="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
+      <div data-hero-content class="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
         <!-- Pipeline Stage & Mini-Terminal Command Bar -->
         <div class="flex flex-wrap items-center gap-2.5">
           <span
@@ -217,7 +217,7 @@ const initialQuote = quotes[0];
       <!-- Visual & Quotes Column -->
       <div class="flex min-w-0 flex-col items-center gap-6 lg:col-span-5 lg:items-end">
         <!-- Portrait Card -->
-        <div class="relative w-full max-w-[260px] sm:max-w-[296px]">
+        <div data-hero-portrait class="relative w-full max-w-[260px] sm:max-w-[296px]">
           <div
             class="overflow-hidden rounded-2xl border-2 border-[var(--border)] bg-[var(--bg-elevated)] p-1.5 shadow-xl ring-2 ring-[var(--accent)]/35"
           >

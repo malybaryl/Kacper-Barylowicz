@@ -627,7 +627,10 @@ const initialQuote = quotes[0];
       const motion = readCurrentMotionFromDom();
 
       // Enable polite announcements only after explicit user interaction
-      if (bodyEl && bodyEl.getAttribute('aria-live') !== 'polite') {
+      const justEnabledLive = Boolean(
+        bodyEl && bodyEl.getAttribute('aria-live') !== 'polite'
+      );
+      if (bodyEl && justEnabledLive) {
         bodyEl.setAttribute('aria-live', 'polite');
       }
 
@@ -643,6 +646,13 @@ const initialQuote = quotes[0];
           bodyEl.style.opacity = '1';
           swapTimer = undefined;
         }, 120);
+      } else if (bodyEl && justEnabledLive) {
+        // Yield briefly so ATs register the live region before its first text mutation
+        bodyEl.style.opacity = '1';
+        swapTimer = window.setTimeout(() => {
+          renderQuote(activeIndex);
+          swapTimer = undefined;
+        }, 100);
       } else {
         if (bodyEl) bodyEl.style.opacity = '1';
         renderQuote(activeIndex);

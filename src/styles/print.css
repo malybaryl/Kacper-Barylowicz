@@ -62,6 +62,8 @@
   [data-pipeline-rail],
   [data-mobile-suite-status],
   [data-projects-hscroll-ui],
+  [data-deploy-finale]::after,
+  .kb-terminal-caret,
   [data-ambient-video],
   video,
   iframe,
@@ -148,6 +150,37 @@
     gap: 8pt !important;
     overflow: visible !important;
     padding-bottom: 0 !important;
+  }
+
+  /* Ensure scroll-reveal animations never hide content in print */
+  main[data-has-pipeline-rail] > section {
+    padding-left: 0 !important;
+  }
+
+  section,
+  article,
+  [data-project-card],
+  [data-recommendation-card],
+  [data-contact-card],
+  .kb-split-word {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* Neutralize GSAP pin spacer and horizontal scroll wrapper when printing */
+  .pin-spacer {
+    height: auto !important;
+    padding: 0 !important;
+  }
+
+  [data-projects-wrapper] {
+    overflow: visible !important;
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    position: static !important;
   }
 
   /* Restore projects horizontal track back to standard grid when printing */

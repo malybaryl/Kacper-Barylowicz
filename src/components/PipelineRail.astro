@@ -24,7 +24,7 @@ const STAGES = [
 <nav
   data-pipeline-rail
   aria-label={t.pipeline.railAriaLabel}
-  class="pipeline-rail no-print fixed top-1/2 left-3 z-30 hidden w-[108px] -translate-y-1/2 opacity-85 transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100 xl:block 2xl:left-5"
+  class="pipeline-rail no-print fixed top-1/2 left-[12px] z-30 hidden w-[108px] -translate-y-1/2 opacity-85 transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100 xl:block 2xl:left-[20px]"
 >
   <div
     class="mb-1 flex items-center justify-between px-1 pb-1 font-mono text-[9px] font-semibold tracking-wider text-[var(--text-muted)] uppercase"
@@ -37,7 +37,7 @@ const STAGES = [
   <ol class="relative flex flex-col">
     <!-- Continuous SVG vertical progress line scrubbed by scroll -->
     <svg
-      class="pointer-events-none absolute top-[22px] left-[11px] h-[calc(100%-44px)] w-[2px] overflow-visible"
+      class="pointer-events-none absolute top-[22px] left-[calc(0.25rem+7px)] h-[calc(100%-44px)] w-[2px] overflow-visible"
       viewBox="0 0 2 100"
       preserveAspectRatio="none"
       aria-hidden="true"
@@ -206,5 +206,9 @@ const STAGES = [
 
   .pipeline-stage-link[data-stage-state='passed'] .pipeline-stage-duration {
     opacity: 0.9;
+  }
+
+  :global(html[data-contrast='high']) .pipeline-rail {
+    opacity: 1;
   }
 </style>

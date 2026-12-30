@@ -29,8 +29,10 @@ function resolveMotionMode(): MotionMode {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
 }
 
+const DESKTOP_FINE_MEDIA = '(min-width: 1024px) and (hover: hover) and (pointer: fine)';
+
 function isFineDesktopPointer(): boolean {
-  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  return window.matchMedia(DESKTOP_FINE_MEDIA).matches;
 }
 
 function isBelowViewport(el: Element, threshold = 0.94): boolean {
@@ -242,13 +244,21 @@ function setupReducedMode(cleanups: CleanupFn[]): void {
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
+        if (!entry.isIntersecting && entry.boundingClientRect.top >= window.innerHeight) {
+          return;
+        }
         const target = entry.target as HTMLElement;
         target.style.opacity = '1';
         observer.unobserve(target);
+        window.setTimeout(() => {
+          if (target.style.opacity === '1') {
+            target.style.opacity = '';
+            target.style.transition = '';
+          }
+        }, 460);
       });
     },
-    { threshold: 0.05, rootMargin: '0px 0px -24px 0px' }
+    { threshold: 0, rootMargin: '0px' }
   );
 
   targets.forEach((el) => observer.observe(el));
@@ -549,11 +559,6 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         stagger,
         ease: 'power2.out',
         clearProps: 'transform,opacity,willChange',
-        onStart: () => {
-          elements.forEach((el) => {
-            el.style.willChange = 'transform, opacity';
-          });
-        },
         scrollTrigger: {
           trigger: triggerEl,
           start,
@@ -870,7 +875,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
   const hProgressBar = document.querySelector<HTMLElement>('[data-projects-hscroll-bar]');
 
   if (projectsWrapper && projectsTrack) {
-    const desktopMedia = window.matchMedia('(min-width: 1024px)');
+    const desktopMedia = window.matchMedia(DESKTOP_FINE_MEDIA);
     let hTween: gsap.core.Tween | null = null;
     let hTrigger: ScrollTrigger | null = null;
 
@@ -953,9 +958,16 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       const distance = Math.max(0, projectsTrack.scrollWidth - projectsWrapper.clientWidth);
       if (distance <= 0) return;
 
+      // Prevent browser native overflow-hidden focus scroll from desyncing GSAP transform
+      if (projectsWrapper.scrollLeft !== 0) {
+        projectsWrapper.scrollLeft = 0;
+      }
+
+      const cardLeftInTrack =
+        card.getBoundingClientRect().left - projectsTrack.getBoundingClientRect().left;
       const desiredOffset = Math.min(
         distance,
-        Math.max(0, card.offsetLeft - projectsWrapper.clientWidth * 0.2)
+        Math.max(0, cardLeftInTrack - projectsWrapper.clientWidth * 0.2)
       );
       const ratio = desiredOffset / distance;
       const targetScrollY = hTrigger.start + ratio * (hTrigger.end - hTrigger.start);
@@ -1051,7 +1063,17 @@ export function initPipelineAnimations(): void {
   if (typeof reduceMotionQuery.addEventListener === 'function') {
     reduceMotionQuery.addEventListener('change', (event) => {
       if (!getCookie('kb_motion')) {
-        document.documentElement.dataset.motion = event.matches ? 'reduced' : 'full';
+        const motion: MotionMode = event.matches ? 'reduced' : 'full';
+        document.documentElement.dataset.motion = motion;
+        window.dispatchEvent(new CustomEvent('kb:motion-change', { detail: { motion } }));
+      }
+    });
+  }
+
+  const desktopFineQuery = window.matchMedia(DESKTOP_FINE_MEDIA);
+  if (typeof desktopFineQuery.addEventListener === 'function') {
+    desktopFineQuery.addEventListener('change', () => {
+      if (resolveMotionMode() === 'full') {
         applyCurrentMotionMode();
       }
     });

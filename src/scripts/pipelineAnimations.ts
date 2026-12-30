@@ -1171,6 +1171,9 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       const perimeterRect = document.querySelector<SVGRectElement>('[data-video-perimeter-rect]');
       const isWideViewport = window.matchMedia('(min-width: 640px)').matches;
       const bracketSpread = isWideViewport ? 20 : 10;
+      // Keep the transformed video strictly inside its untransformed [data-video-exclude]
+      // box on mobile/tablet so the frontCtx evenodd cutout protects 100% of the iframe mid-scrub
+      const videoFromY = Math.min(52, Math.floor(videoCard.offsetHeight * 0.105));
 
       // Keep SVG perimeter viewBox & corner radius pixel-matched to the video frame on all viewports
       const syncPerimeterGeometry = (): number => {
@@ -1204,7 +1207,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         {
           rotateX: 11,
           scale: 0.87,
-          y: 52,
+          y: videoFromY,
           clipPath: 'inset(7% 5% 7% 5% round 28px)',
           opacity: 1,
           transformPerspective: 1200,
@@ -1314,10 +1317,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     if (aboutCmdEl && aboutCmdEl.dataset.aboutCmd) {
       const fullAboutCmd = aboutCmdEl.dataset.aboutCmd;
       let aboutCaretTimer: number | undefined;
+      let aboutCmdTween: gsap.core.Tween | null = null;
       let aboutCmdStarted = false;
+      let aboutCmdCleaned = false;
 
       const runAboutTypewriter = () => {
-        if (aboutCmdStarted) return;
+        if (aboutCmdStarted || aboutCmdCleaned) return;
         aboutCmdStarted = true;
         aboutCmdEl.setAttribute('aria-label', fullAboutCmd);
 
@@ -1330,15 +1335,17 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         aboutCmdEl.replaceChildren(textSpan, caret);
 
         const proxy = { count: 0 };
-        gsap.to(proxy, {
+        aboutCmdTween = gsap.to(proxy, {
           count: fullAboutCmd.length,
           duration: 0.56,
           delay: 0.12,
           ease: 'none',
           onUpdate: () => {
+            if (aboutCmdCleaned) return;
             textSpan.textContent = fullAboutCmd.slice(0, Math.round(proxy.count));
           },
           onComplete: () => {
+            if (aboutCmdCleaned) return;
             textSpan.textContent = fullAboutCmd;
             aboutCaretTimer = window.setTimeout(() => {
               caret.remove();
@@ -1348,6 +1355,9 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       };
 
       cleanups.push(() => {
+        aboutCmdCleaned = true;
+        aboutCmdTween?.kill();
+        aboutCmdTween = null;
         if (aboutCaretTimer !== undefined) window.clearTimeout(aboutCaretTimer);
         aboutCmdEl.textContent = fullAboutCmd;
         aboutCmdEl.removeAttribute('aria-label');

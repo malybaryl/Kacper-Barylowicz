@@ -90,7 +90,11 @@ export function initPortfolioMusic(): void {
     document.querySelectorAll<HTMLElement>('[data-music-system-volume]').forEach((note) => { note.hidden = false; });
   }
 
-  trigger.addEventListener('click', () => setPanel(panel.hidden));
+  trigger.addEventListener('click', () => {
+    const opening = panel.hidden;
+    setPanel(opening);
+    if (opening) trigger.focus();
+  });
   disclosure.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || panel.hidden) return;
     event.preventDefault();
@@ -99,7 +103,7 @@ export function initPortfolioMusic(): void {
   });
   document.addEventListener('click', (event) => {
     if (event.target instanceof Node && !disclosure.contains(event.target)) setPanel(false);
-  });
+  }, { capture: true });
   disclosure.addEventListener('focusout', (event) => {
     if (event.relatedTarget instanceof Node && !disclosure.contains(event.relatedTarget)) setPanel(false);
   });
@@ -124,6 +128,7 @@ export function initPortfolioMusic(): void {
   audio.addEventListener('pause', syncPlayback);
   audio.addEventListener('ended', syncPlayback);
   audio.addEventListener('error', () => {
+    audio.pause();
     syncPlayback();
     syncError(true);
   });

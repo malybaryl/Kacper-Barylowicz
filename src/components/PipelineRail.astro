@@ -10,14 +10,14 @@ const { locale } = Astro.props;
 const t = getUi(locale);
 
 const STAGES = [
-  { id: 'hero', num: '01', slug: 'checkout', duration: '0.18s', label: t.pipeline.stageLabels.checkout },
-  { id: 'about', num: '02', slug: 'install', duration: '0.42s', label: t.pipeline.stageLabels.install },
-  { id: 'skills', num: '03', slug: 'lint', duration: '0.31s', label: t.pipeline.stageLabels.lint },
-  { id: 'experience', num: '04', slug: 'unit', duration: '0.64s', label: t.pipeline.stageLabels.unit },
-  { id: 'projects', num: '05', slug: 'e2e', duration: '1.28s', label: t.pipeline.stageLabels.e2e },
-  { id: 'education', num: '06', slug: 'build', duration: '0.53s', label: t.pipeline.stageLabels.build },
-  { id: 'recommendations', num: '07', slug: 'review', duration: '0.29s', label: t.pipeline.stageLabels.review },
-  { id: 'contact', num: '08', slug: 'deploy', duration: '0.14s', label: t.pipeline.stageLabels.deploy },
+  { id: 'hero', num: '01', slug: 'checkout', label: t.pipeline.stageLabels.checkout },
+  { id: 'about', num: '02', slug: 'install', label: t.pipeline.stageLabels.install },
+  { id: 'skills', num: '03', slug: 'lint', label: t.pipeline.stageLabels.lint },
+  { id: 'experience', num: '04', slug: 'unit', label: t.pipeline.stageLabels.unit },
+  { id: 'projects', num: '05', slug: 'e2e', label: t.pipeline.stageLabels.e2e },
+  { id: 'education', num: '06', slug: 'build', label: t.pipeline.stageLabels.build },
+  { id: 'recommendations', num: '07', slug: 'review', label: t.pipeline.stageLabels.review },
+  { id: 'contact', num: '08', slug: 'deploy', label: t.pipeline.stageLabels.deploy },
 ] as const;
 ---
 
@@ -110,13 +110,16 @@ const STAGES = [
                   </svg>
                 </span>
 
-                <!-- Stage Label & Duration -->
+                <!-- Stage Label & Live Dwell Duration -->
                 <span class="min-w-0 flex-1 leading-none" aria-hidden="true">
                   <span class="pipeline-stage-text block truncate font-mono text-[10px] font-semibold">
                     <span class="pipeline-stage-num opacity-75">{stage.num}</span> {stage.slug}
                   </span>
-                  <span class="pipeline-stage-duration mt-0.5 block font-mono text-[9px]">
-                    {stage.duration}
+                  <span
+                    data-rail-duration
+                    class="pipeline-stage-duration mt-0.5 block font-mono text-[9px] tabular-nums"
+                  >
+                    0s
                   </span>
                 </span>
               </a>
@@ -187,7 +190,8 @@ const STAGES = [
   }
 
   .pipeline-stage-link[data-stage-state='running'] .pipeline-stage-duration {
-    opacity: 0;
+    color: var(--pipeline-running);
+    opacity: 0.9;
   }
 
   /* Spin only when full motion is active */

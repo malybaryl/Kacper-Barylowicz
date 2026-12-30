@@ -1,15 +1,16 @@
 {
   "slug": "portfolio-v3",
-  "order": 5,
+  "order": 3,
   "featured": false,
   "category": "qa-engineering",
   "startDate": "2024-11-12",
-  "updatedDate": "2026-08-31",
+  "updatedDate": "2026-12-30",
   "tags": [
     "astro",
     "typescript",
     "tailwindcss",
     "gsap",
+    "canvas-3d",
     "wcag",
     "i18n",
     "github-pages"
@@ -19,62 +20,62 @@
     "en": "Portfolio v3.0: Evolution v1 → v2 → v3"
   },
   "brief": {
-    "pl": "Trzecia odsłona strony osobistej: od ręcznie pisanych v1 (HTML/CSS/JS) i v2 (Bootstrap) bez AI do v3 w Astro 5 + TypeScript + Tailwind + GSAP/Lenis, łączącej własny warsztat z narzędziami AI.",
-    "en": "Third generation of my personal site: evolving from hand-coded v1 (HTML/CSS/JS) and v2 (Bootstrap) without AI to v3 in Astro 5 + TypeScript + Tailwind + GSAP/Lenis, pairing engineering experience with AI tools."
+    "pl": "Trzecia odsłona strony osobistej: od ręcznie pisanych v1 (HTML/CSS/JS) i v2 (Bootstrap) bez AI do v3 w Astro 5, TypeScript, Tailwind CSS v4 i Canvas 3D z 22 zaudytowanymi projektami i pełnym WCAG 2.2 AA.",
+    "en": "Third generation of my personal site: evolving from hand-coded v1 (HTML/CSS/JS) and v2 (Bootstrap) without AI to v3 in Astro 5, TypeScript, Tailwind CSS v4, and 3D Canvas with 22 audited projects and WCAG 2.2 AA."
   },
   "description": {
     "pl": {
-      "overview": "Ten projekt pokazuje, jak zmieniało się moje podejście do budowania stron. Wersję v1 (2024–2025, czysty HTML/CSS/JS) i v2 (2025, obiektowy JavaScript, Bootstrap 5, JSON i18n) napisałem w całości ręcznie, bez pomocy AI. Wersja v3.0 (2026) to kolejny krok: łączę narzędzia AI z solidnymi podstawami, architekturą i nawykami QA zdobytymi przez lata samodzielnego pisania kodu.",
-      "challenge": "Przebudowanie prostej wizytówki statycznej w czytelne portfolio dla rekruterów technicznych i klientów: z pełną dostępnością WCAG 2.2 AA, dwiema wersjami językowymi PL/EN, szybkim ładowaniem oraz osobnymi podstronami dla każdego projektu.",
-      "solution": "Stronę przepisano na Astro 5 z typowanymi Content Collections, ścisłym TypeScriptem, Tailwind CSS v4 i dwoma motywami (Ciemny oraz Jasny). Doszedł panel dostępności (rozmiar tekstu, wysoki kontrast, tryb dysleksji, 3 poziomy animacji), lekkie cookies funkcjonalne bez trackerów oraz testy w Playwright, axe-core i Lighthouse.",
-      "architecture": "Statyczny build Astro 5 generuje osobne trasy PL (/) i EN (/en/) z obsługą base path pod GitHub Pages, tagami canonical/hreflang/JSON-LD i modułowymi plikami danych. Animacje (GSAP + Lenis) ładują się progresywnie i respektują prefers-reduced-motion oraz ustawienia użytkownika.",
+      "overview": "Repozytorium dokumentuje trzy etapy rozwoju mojego portfolio. Wersje v1 (2024–2025, czysty HTML/CSS/JS) oraz v2 (2025, obiektowy JS, Bootstrap 5, JSON i18n) napisałem w całości ręcznie bez AI. Wersja v3.0 (2026) łączy te podstawy i nawyki QA z nowoczesnymi narzędziami AI, dając szybki, dwujęzyczny serwis w Astro 5.",
+      "challenge": "Przekształcenie klasycznej wizytówki w techniczne portfolio dla rekruterów i klientów: z rzetelnie zaudytowanymi projektami (49 stron statycznych), natychmiastowym dostępem do CV, dostępnością WCAG 2.2 AA i lekkimi efektami 3D bez utraty wydajności.",
+      "solution": "Stronę zbudowano w Astro 5 z typowanymi Content Collections dla 22 projektów, ścisłym TypeScriptem, Tailwind CSS v4 i dwoma motywami (Ciemnym i Jasnym). Dodano dwupoziomową sekcję umiejętności, menu pobierania CV w nawigacji i stopce, układ sekcji O mnie z wideo na pierwszym planie i oknem konsoli, pierwszoplanowy 3D Canvas weave, pasek postępu Pipeline Run z żywymi timerami przebywania na etapach oraz panel dostępności.",
+      "architecture": "Statyczny build Astro 5 generuje 49 podstron w osobnych trasach PL (`/`) i EN (`/en/`) z konfigurowalnym `SITE_BASE` pod GitHub Pages, kompletnym SEO (`canonical`, `hreflang`, sitemap, JSON-LD) i brakiem trackerów reklamowych. Warstwa animacji (GSAP + Lenis + `morphStage3d.ts`) ładuje się progresywnie i respektuje `prefers-reduced-motion` oraz 3-stopniowy przełącznik ruchu.",
       "highlights": [
-        "Przejrzysta historia rozwoju: v1 (vanilla) i v2 (Bootstrap) pisane ręcznie bez AI → v3 łączące własny warsztat z narzędziami AI",
-        "Dwa motywy: Ciemny (#0F172A / #10B981) oraz Jasny (#F8FAFC / #2563EB)",
-        "Panel dostępności WCAG 2.2 AA: skala tekstu, wysoki kontrast, tryb dysleksji, podkreślanie linków i 3-poziomowa kontrola animacji",
-        "Typowane Astro 5 Content Collections generujące podstrony projektów PL/EN z galerią lightbox i podobnymi projektami",
-        "Zero trackerów reklamowych, leniwie ładowany odtwarzacz YouTube (youtube-nocookie.com) oraz automatyczne wdrożenia na GitHub Pages"
+        "Uczciwa historia ewolucji: v1 (vanilla) i v2 (Bootstrap) bez AI → v3 łączące własny warsztat z narzędziami AI",
+        "22 zaudytowane projekty w Astro 5 Content Collections (49 wygenerowanych stron PL/EN) z galerią lightbox i podobnymi projektami",
+        "Pierwszoplanowy 3D Canvas weave, pasek postępu Pipeline Run z żywymi timerami etapów oraz sekcja O mnie (wideo + okno konsoli)",
+        "Dwupoziomowa sekcja umiejętności, szybki dropdown CV PL/EN w nawigacji i stopce oraz panel dostępności WCAG 2.2 AA",
+        "Zero trackerów reklamowych, leniwie ładowane wideo YouTube (`youtube-nocookie.com`) i automatyczny deploy przez GitHub Actions"
       ],
       "tech": [
         "Astro 5",
         "TypeScript",
         "Tailwind CSS v4",
-        "GSAP",
-        "Lenis",
+        "HTML5 Canvas 3D",
+        "GSAP & Lenis",
         "WCAG 2.2 AA",
         "GitHub Actions",
         "GitHub Pages"
       ],
       "outcomes": [
-        "Szybki, statyczny build z kompletnym SEO (sitemap, canonical, hreflang, JSON-LD) dla wersji PL i EN",
-        "Jedno otwarte repozytorium zbierające projekty z QA, DevOps, AI i studiów w spójnej, łatwej w utrzymaniu formie"
+        "Szybki, statyczny build (49 stron) z czystą weryfikacją `astro check`, dostępnością WCAG 2.2 AA i pełnym SEO PL/EN",
+        "Jedno uporządkowane repozytorium zbierające pracę inżynierską, projekty z GitHuba, artykuły i rekomendacje"
       ]
     },
     "en": {
-      "overview": "This project documents how my portfolio evolved over time. Versions v1 (2024–2025, vanilla HTML/CSS/JS) and v2 (2025, OOP JavaScript, Bootstrap 5, JSON i18n) were written completely by hand without AI. Version v3.0 (2026) is a deliberate next step: as AI changes software engineering, I combine AI tools with the coding fundamentals, architecture instincts, and QA habits built over years of writing code myself.",
-      "challenge": "Turning a simple static personal site into a clear, reliable portfolio for technical hiring managers and clients, with strict WCAG 2.2 AA accessibility, full PL/EN localization, fast loading, and dedicated pages for each project.",
-      "solution": "Rebuilt the site on Astro 5 with typed Content Collections, strict TypeScript, Tailwind CSS v4, and two themes (Dark and Light). Added an accessibility panel (text scaling, high contrast, dyslexia mode, 3-level motion controls), tracker-free functional cookies, and automated QA checks.",
-      "architecture": "Static Astro 5 build generating separate PL (/) and EN (/en/) routes with configurable base path for GitHub Pages, complete canonical/hreflang/JSON-LD metadata, and modular data files. GSAP and Lenis enhancements load progressively and strictly respect prefers-reduced-motion and user settings.",
+      "overview": "This repository tracks three generations of my personal site. Versions v1 (2024–2025, vanilla HTML/CSS/JS) and v2 (2025, OOP JavaScript, Bootstrap 5, JSON i18n) were written entirely by hand without AI. Version v3.0 (2026) pairs those coding and QA fundamentals with modern AI workflows in a fast, bilingual Astro 5 site.",
+      "challenge": "Turning a static personal card into an engineering-grade portfolio with audited project case studies (49 static pages), frictionless CV access, strict WCAG 2.2 AA compliance, and tasteful 3D motion that stays light on mobile and desktop.",
+      "solution": "Rebuilt on Astro 5 with typed Content Collections covering 22 audited projects, strict TypeScript, Tailwind CSS v4, and Dark/Light themes. Features a 2-tier skills architecture, CV download controls in both navbar and footer, a video-first About console section, a foreground 3D Canvas weave, a CI/CD Pipeline Run rail with live stage dwell timers, and a floating accessibility panel.",
+      "architecture": "Static Astro 5 build generating 49 pages across PL (`/`) and EN (`/en/`) routes with configurable `SITE_BASE` for GitHub Pages, complete SEO (`canonical`, `hreflang`, sitemap, JSON-LD), and zero ad trackers. Progressive motion scripts (GSAP + Lenis + `morphStage3d.ts`) strictly honor `prefers-reduced-motion` and the 3-level motion toggle.",
       "highlights": [
-        "Honest evolution story: hand-coded v1 (vanilla) & v2 (Bootstrap) without AI → v3 pairing years of coding experience with AI tools",
-        "Dual theme setup: Dark (#0F172A / #10B981) and Light (#F8FAFC / #2563EB)",
-        "WCAG 2.2 AA accessibility panel: font scaling, high contrast, dyslexia mode, forced link underlines, and 3-tier motion control",
-        "Typed Astro 5 Content Collections powering bilingual project detail pages with lightbox gallery and similar projects",
-        "Zero ad trackers, lazily loaded YouTube player (youtube-nocookie.com), and automated GitHub Pages deployment"
+        "Transparent evolution: hand-coded v1 (vanilla) and v2 (Bootstrap) without AI → v3 combining engineering habits with AI tools",
+        "22 audited projects in typed Astro 5 Content Collections (49 PL/EN pages) with lightbox galleries and tag-matched similar projects",
+        "Foreground 3D Canvas weave, CI/CD Pipeline Run rail with live dwell timers, and video-first About console layout",
+        "2-tier skills layout, PL/EN CV dropdown in navbar & footer, and full WCAG 2.2 AA accessibility controls",
+        "Tracker-free architecture, click-to-load `youtube-nocookie.com` embeds, and GitHub Actions deployment"
       ],
       "tech": [
         "Astro 5",
         "TypeScript",
         "Tailwind CSS v4",
-        "GSAP",
-        "Lenis",
+        "HTML5 Canvas 3D",
+        "GSAP & Lenis",
         "WCAG 2.2 AA",
         "GitHub Actions",
         "GitHub Pages"
       ],
       "outcomes": [
-        "Fast static build with bilingual SEO (sitemap, canonical, hreflang, JSON-LD)",
-        "Maintainable open-source repo bringing QA, DevOps, AI, and university projects together"
+        "Fast 49-page static build passing `astro check` cleanly with full bilingual SEO and WCAG 2.2 AA support",
+        "Maintainable open-source portfolio uniting my B.Eng. thesis, audited GitHub repos, articles, and endorsements"
       ]
     }
   },

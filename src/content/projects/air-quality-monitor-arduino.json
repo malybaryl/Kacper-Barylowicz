@@ -1,73 +1,74 @@
 {
   "slug": "air-quality-monitor-arduino",
-  "order": 11,
+  "order": 17,
   "featured": false,
   "category": "qa-engineering",
-  "startDate": "2024-10-22",
-  "updatedDate": "2024-12-24",
+  "startDate": "2024-11-22",
+  "updatedDate": "2025-01-08",
   "tags": [
     "c++",
     "arduino",
+    "platformio",
     "iot",
     "pms5003",
     "dht11",
     "embedded"
   ],
   "title": {
-    "pl": "System Monitorujący Jakość Powietrza (Arduino Uno)",
-    "en": "Air Quality Monitor (Arduino Uno)"
+    "pl": "Monitor Jakości Powietrza (Arduino Uno + PlatformIO)",
+    "en": "Air Quality Monitor (Arduino Uno + PlatformIO)"
   },
   "brief": {
-    "pl": "Urządzenie embedded w C++ na Arduino Uno mierzące stężenia pyłów PM1.0/2.5/10 (PMS5003) oraz temperaturę i wilgotność (DHT11) z ekranem LCD 16×2, alarmem i historią pomiarów.",
-    "en": "C++ embedded Arduino Uno device measuring PM1.0/2.5/10 particulate matter (PMS5003) plus temperature and humidity (DHT11) with a 16×2 LCD, threshold buzzer alerts, and historical readings."
+    "pl": "Urządzenie embedded w C++11 (PlatformIO) na Arduino Uno Rev3 z modularnymi kontrolerami dla czujników PMS5003 (PM1.0/2.5/10) i DHT11, ekranem LCD 16×2, historią pomiarów oraz alarmem 5V.",
+    "en": "PlatformIO C++11 embedded project on Arduino Uno Rev3 with modular controller classes for PMS5003 (PM1.0/2.5/10) and DHT11 sensors, a 16×2 LCD, history view, and 5V buzzer alert."
   },
   "description": {
     "pl": {
-      "overview": "Autorski, zamknięty w obudowie prototyp stacji pomiarowej jakości powietrza zbudowany w oparciu o mikrokontroler Arduino Uno oraz język C++. Urządzenie cyklicznie odczytuje dane z laserowego czujnika pyłów PMS5003 i czujnika środowiskowego DHT11, prezentując wyniki na żywo oraz w widoku historycznym.",
-      "challenge": "Stabilna komunikacja szeregowa z czujnikiem PMS5003 przy ograniczonych zasobach RAM Arduino Uno, obsługa okresowego buforowania historii pomiarów oraz nieblokująca reakcja na przycisk użytkownika i alarm dźwiękowy.",
-      "solution": "Opracowano oprogramowanie w C++ próbkowane co 5 minut z podziałem na dwa tryby ekranu LCD 16×2 (bieżący oraz trendy historyczne). Po przekroczeniu norm pyłów zawieszonych aktywowany jest buzzer, a fizyczny przycisk pozwala zarówno wyciszyć alarm, jak i przełączać widok danych.",
-      "architecture": "Mikrokontroler Arduino Uno połączony z czujnikiem PM PMS5003 (UART), czujnikiem DHT11, wyświetlaczem LCD 16×2, buzzerem piezoelektrycznym oraz przyciskiem sterującym, zmontowane według udokumentowanego schematu elektrycznego w dedykowanej obudowie.",
+      "overview": "Zamknięty w obudowie prototyp domowej stacji jakości powietrza na Arduino Uno Rev3, napisany obiektowo w C++11 pod PlatformIO. Co 5 minut pobiera odczyty pyłów zawieszonych z laserowego czujnika PMS5003 oraz temperatury i wilgotności z DHT11, prezentując je na wyświetlaczu LCD 16×2.",
+      "challenge": "Stabilne dekodowanie ramek szeregowych PMS5003 przy małej pamięci RAM Arduino Uno, przechowywanie historii odczytów bez blokowania pętli oraz szybka reakcja na przycisk wyciszający alarm.",
+      "solution": "Zamiast jednego długiego pliku `.ino`, firmware podzielono w PlatformIO na dedykowane klasy kontrolerów sprzętu. Ekran LCD oferuje tryb na żywo i tryb analizy historycznej przełączany fizycznym przyciskiem, który jednocześnie pozwala wyciszyć 5-woltowy buzzer po przekroczeniu progów pyłów.",
+      "architecture": "20 plików (835 linii kodu C++11) w projekcie PlatformIO (`platformio.ini`, `env:uno`, `-std=c++11`). W `include/` i `src/` rozdzielono klasy `PMS5003Controller` (130 LOC), `DHT11Controller` (111 LOC), `LcdController` (166 LOC), `ButtonController` (78 LOC), `BuzzerController` (41 LOC), pomocniczy `Delay.h` oraz `main.cpp` (139 LOC).",
       "highlights": [
-        "Pomiar pyłów zawieszonych PM1.0, PM2.5 i PM10 przez laserowy czujnik PMS5003",
-        "Pomiar temperatury i wilgotności powietrza za pomocą czujnika DHT11",
-        "Dwa tryby prezentacji na wyświetlaczu LCD 16×2: odczyt bieżący oraz dane historyczne (próbkowanie co 5 min)",
-        "Alarm dźwiękowy przekroczenia progów jakości powietrza z fizycznym przyciskiem wyciszania i zmiany ekranu"
+        "Odczyt PM1.0, PM2.5 i PM10 z czujnika PMS5003 (UART) oraz temperatury i wilgotności z DHT11 w interwale 5 min",
+        "Obiektowa struktura firmware'u w C++11 pod PlatformIO (osobne klasy kontrolerów dla każdego peryferium)",
+        "Podświetlany LCD 16×2 z dwoma widokami (bieżącym i historycznym) przełączanymi przyciskiem",
+        "Alarm dźwiękowy 5V po przekroczeniu norm jakości powietrza z możliwością ręcznego wyciszenia"
       ],
       "tech": [
-        "C++",
-        "Arduino Uno",
-        "PMS5003",
-        "DHT11",
-        "LCD 16×2",
-        "Embedded / IoT"
+        "C++11",
+        "Arduino Uno Rev3 (atmelavr)",
+        "PlatformIO",
+        "PMS Library & PMS5003",
+        "DHT Sensor Library & DHT11",
+        "LiquidCrystal (LCD 16×2)"
       ],
       "outcomes": [
-        "W pełni działający prototyp fizycznego urządzenia IoT wraz z dokumentacją schematu połączeń",
-        "Praktyczne doświadczenie w integracji czujników sprzętowych i programowaniu systemów wbudowanych w C++"
+        "Zmontowane w obudowie, działające urządzenie IoT z udokumentowanym schematem elektrycznym",
+        "Przejrzysty, modułowy firmware C++11 łatwy do testowania i rozbudowy o kolejne czujniki"
       ]
     },
     "en": {
-      "overview": "A custom enclosed air-quality monitoring prototype built on Arduino Uno in C++. The device periodically reads particulate matter concentrations from a PMS5003 laser sensor alongside temperature and humidity from a DHT11 sensor, rendering both live metrics and historical trends.",
-      "challenge": "Maintaining reliable serial frame decoding from the PMS5003 sensor within Arduino Uno's tight RAM limits while storing periodic history samples and handling responsive button interrupts and alarms.",
-      "solution": "Wrote C++ firmware sampling readings every 5 minutes with two 16×2 LCD display modes (live readings and historical log). Exceeding air-quality thresholds triggers an audible buzzer alert, while a push button silences alerts and cycles views.",
-      "architecture": "Arduino Uno microcontroller wired to a PMS5003 particulate sensor (UART), DHT11 temperature/humidity sensor, 16×2 LCD screen, piezo buzzer, and tactile button — assembled inside a protective enclosure following a documented wiring schematic.",
+      "overview": "An enclosed air-quality monitor prototype built on Arduino Uno Rev3 using object-oriented C++11 and PlatformIO. Every 5 minutes it reads PM1.0/2.5/10 from a PMS5003 laser sensor alongside temperature and humidity from a DHT11 sensor, showing results on a 16×2 backlit LCD.",
+      "challenge": "Decoding PMS5003 UART frames reliably inside Arduino Uno's limited RAM while retaining periodic history and keeping push-button and buzzer responses snappy.",
+      "solution": "Split the firmware under PlatformIO into dedicated hardware controller classes instead of a monolithic `.ino` sketch. The LCD switches between live readings and historical analysis via a tactile button that also silences the 5V threshold buzzer.",
+      "architecture": "20 files (835 LOC of C++11) configured via `platformio.ini` (`env:uno`, `-std=c++11`). Hardware controllers under `include/` and `src/` include `PMS5003Controller` (130 LOC), `DHT11Controller` (111 LOC), `LcdController` (166 LOC), `ButtonController` (78 LOC), `BuzzerController` (41 LOC), `Delay.h`, and `main.cpp` (139 LOC).",
       "highlights": [
-        "PM1.0, PM2.5, and PM10 particulate sensing via a PMS5003 laser sensor",
-        "Ambient temperature and humidity monitoring using a DHT11 sensor",
-        "Dual 16×2 LCD modes: live readings and 5-minute interval historical trends",
-        "Threshold-triggered audible alert with physical mute and view-toggle button"
+        "Tracks PM1.0, PM2.5, PM10 (PMS5003) plus temperature and humidity (DHT11) on a 5-minute schedule",
+        "Clean C++11 PlatformIO codebase separating every peripheral into its own controller class",
+        "16×2 backlit LCD toggling between live readout and historical analysis views",
+        "Audible 5V buzzer alert when thresholds are exceeded with physical button mute"
       ],
       "tech": [
-        "C++",
-        "Arduino Uno",
-        "PMS5003",
-        "DHT11",
-        "LCD 16×2",
-        "Embedded / IoT"
+        "C++11",
+        "Arduino Uno Rev3 (atmelavr)",
+        "PlatformIO",
+        "PMS Library & PMS5003",
+        "DHT Sensor Library & DHT11",
+        "LiquidCrystal (LCD 16×2)"
       ],
       "outcomes": [
-        "Delivered a working physical IoT prototype complete with electrical schematic documentation",
-        "Built hands-on embedded C++ and hardware sensor integration experience"
+        "Assembled working physical IoT monitor complete with an electrical wiring schematic",
+        "Maintainable modular C++11 embedded codebase structured for easy sensor additions"
       ]
     }
   },

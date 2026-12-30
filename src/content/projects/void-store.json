@@ -1,0 +1,124 @@
+{
+  "slug": "void-store",
+  "order": 2,
+  "featured": true,
+  "category": "qa-engineering",
+  "startDate": "2026-04-02",
+  "updatedDate": "2026-05-30",
+  "tags": [
+    "kotlin",
+    "ktor",
+    "postgresql",
+    "exposed",
+    "vue",
+    "docker",
+    "jwt",
+    "junit5"
+  ],
+  "title": {
+    "pl": "VOID Store — Full-Stack E-Commerce (Kotlin + Ktor 3)",
+    "en": "VOID Store — Full-Stack E-Commerce (Kotlin + Ktor 3)"
+  },
+  "brief": {
+    "pl": "Skonteneryzowany sklep full-stack z backendem w Kotlinie 2.1 i Ktor 3, bazą PostgreSQL 16 (Exposed ORM), autoryzacją JWT/bcrypt, panelem RBAC, logami audytowymi, frontendem Vue 3 oraz 17 testami integracyjnymi JUnit 5.",
+    "en": "Containerized full-stack e-commerce app built with Kotlin 2.1, Ktor 3, PostgreSQL 16 (Exposed ORM), JWT/bcrypt auth, an RBAC admin panel, audit logs, a Vue 3 frontend, and 17 JUnit 5 integration tests."
+  },
+  "description": {
+    "pl": {
+      "overview": "VOID Store to kompletna aplikacja e-commerce złożona z czterech usług Docker Compose: API w Kotlinie/Ktor 3, bazy PostgreSQL 16, panelu pgAdmin 4 oraz lekkiego frontendu w Vue 3 serwowanego przez Nginx. Katalog produktów jest proxy'owany z DummyJSON, a koszyk, lista życzeń, konta użytkowników, uprawnienia i logi audytowe zapisują się trwale w PostgreSQL.",
+      "challenge": "Połączenie lekkiego serwera Ktor 3 z wyraźnym podziałem na role (użytkownik vs administrator), bezpiecznym hashowaniem haseł, retencją logów oraz testami automatycznymi, które uruchamiają się szybko bez konieczności stawiania pełnej bazy PostgreSQL.",
+      "solution": "Backend podzielono na czytelne warstwy (plugins, tables, dto, services, routes) z połączeniem do PostgreSQL przez HikariCP i JetBrains Exposed. Logowanie oparto na JWT i jBCrypt z automatycznym seedowaniem konta administratora ze zmiennych środowiskowych, a krytyczne ścieżki autoryzacji i panelu admina pokryto 17 testami JUnit 5 z `ktor-server-test-host` i bazą H2 w pamięci.",
+      "architecture": "Czterokontenerowy stos Docker Compose (`postgres:16-alpine` z healthcheckiem, `pgadmin4`, fat-JAR Kotlin/Ktor na porcie 8080 oraz Nginx z Vue 3 i Axios na porcie 5173). W backendzie zdefiniowano tabele `Users`, `Logs`, `CartItems`, `WishlistItems` i `AppSettings` (`Tables.kt`), serwisy `AuthService` i `LogService` oraz grupy tras `/auth`, `/products`, `/cart`, `/wishlist` i `/admin`. Repozytorium zawiera też workflow GitHub Actions (`mirror.yml`) synchronizujący gałęzie i tagi z GitLabem.",
+      "highlights": [
+        "Uwierzytelnianie JWT z hashowaniem haseł jBCrypt i automatycznym kontem admina konfigurowanym przez zmienne środowiskowe",
+        "Proxy katalogu produktów DummyJSON z wyszukiwaniem, filtrowaniem kategorii, sortowaniem i paginacją",
+        "Trwały koszyk i lista życzeń zapisywane w PostgreSQL 16 przez JetBrains Exposed i HikariCP",
+        "Panel administratora RBAC: przegląd użytkowników, nadawanie/odbieranie roli admina, banowanie i usuwanie kont",
+        "Dziennik audytowy z konfigurowalnym czasem retencji (TTL) i ręcznym czyszczeniem wpisów",
+        "17 testów integracyjnych JUnit 5 (`AuthTest.kt` — 8 testów, `AdminTest.kt` — 9 testów) na bazie H2 in-memory"
+      ],
+      "tech": [
+        "Kotlin 2.1.20",
+        "Ktor 3.0.3 (Netty, Auth JWT, CIO)",
+        "JetBrains Exposed 0.57.0",
+        "PostgreSQL 16 & HikariCP",
+        "jBCrypt",
+        "JUnit 5 & H2",
+        "Vue 3 & Axios",
+        "Nginx",
+        "Docker Compose",
+        "Gradle 8.11 (JDK 21)"
+      ],
+      "outcomes": [
+        "Powtarzalne uruchomienie całego środowiska (API, baza, pgAdmin, frontend) jedną komendą Docker Compose",
+        "Szybka weryfikacja regresji reguł bezpieczeństwa i uprawnień dzięki 17 testom integracyjnym na H2",
+        "Przejrzysta baza kodu (~2 146 linii w 40 plikach) bez zaszytych sekretów w repozytorium"
+      ]
+    },
+    "en": {
+      "overview": "VOID Store is a full-stack e-commerce application packaged as a four-service Docker Compose stack: a Kotlin/Ktor 3 API, PostgreSQL 16, pgAdmin 4, and a Vue 3 frontend served via Nginx. Product listings are proxied from DummyJSON while carts, wishlists, user accounts, roles, and audit logs live in PostgreSQL.",
+      "challenge": "Designing a clean Ktor 3 REST backend with strict user/admin boundaries, proper password hashing, configurable audit log retention, and fast integration tests that do not depend on a running Postgres container.",
+      "solution": "Split the server into focused packages (`plugins`, `tables`, `dto`, `services`, `routes`) using HikariCP and JetBrains Exposed for persistence. Added JWT + jBCrypt authentication with env-seeded admin bootstrapping, and wrote 17 JUnit 5 integration tests running against `ktor-server-test-host` and an in-memory H2 database.",
+      "architecture": "Four Docker Compose services (`postgres:16-alpine` with healthcheck, `pgadmin4`, Kotlin/Ktor fat-JAR on `:8080`, and Nginx serving Vue 3 + Axios on `:5173`). Persistence defines `Users`, `Logs`, `CartItems`, `WishlistItems`, and `AppSettings` in `Tables.kt`, backed by `AuthService`, `LogService`, and route groups under `/auth`, `/products`, `/cart`, `/wishlist`, and `/admin`. Includes a GitHub Actions workflow (`mirror.yml`) mirroring branches and tags to GitLab.",
+      "highlights": [
+        "JWT authentication with jBCrypt password hashing and env-configured admin account seeding",
+        "DummyJSON product catalog proxy supporting search, category filtering, sorting, and pagination",
+        "PostgreSQL-backed shopping cart and wishlist managed via JetBrains Exposed and HikariCP",
+        "RBAC admin panel to inspect accounts, promote or demote roles, ban/unban, and remove users",
+        "Audit log trail with configurable TTL retention settings and manual purge endpoint",
+        "17 JUnit 5 integration tests (`AuthTest.kt`: 8 tests, `AdminTest.kt`: 9 tests) running on in-memory H2"
+      ],
+      "tech": [
+        "Kotlin 2.1.20",
+        "Ktor 3.0.3 (Netty, Auth JWT, CIO)",
+        "JetBrains Exposed 0.57.0",
+        "PostgreSQL 16 & HikariCP",
+        "jBCrypt",
+        "JUnit 5 & H2",
+        "Vue 3 & Axios",
+        "Nginx",
+        "Docker Compose",
+        "Gradle 8.11 (JDK 21)"
+      ],
+      "outcomes": [
+        "One-command local stack startup covering API, PostgreSQL, pgAdmin, and Nginx frontend",
+        "Fast automated regression checks for auth and RBAC flows using 17 H2-backed JUnit 5 tests",
+        "Clean 40-file (~2,146 LOC) repository with environment-based config and zero committed secrets"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/void-store/shop.webp",
+      "alt": {
+        "pl": "VOID Store — katalog produktów w Vue 3 z wyszukiwarką, filtrami kategorii, koszykiem i listą życzeń",
+        "en": "VOID Store — Vue 3 product catalog with search bar, category filters, cart, and wishlist"
+      }
+    },
+    {
+      "src": "/img/projects/void-store/user-management.webp",
+      "alt": {
+        "pl": "VOID Store — panel administratora RBAC do zarządzania rolami, banowaniem i usuwaniem użytkowników",
+        "en": "VOID Store — RBAC admin panel for managing user roles, bans, and account deletion"
+      }
+    },
+    {
+      "src": "/img/projects/void-store/login-screen-pc.webp",
+      "alt": {
+        "pl": "VOID Store — widok logowania JWT na desktopie",
+        "en": "VOID Store — desktop JWT sign-in screen"
+      }
+    },
+    {
+      "src": "/img/projects/void-store/login-screen-mobile.webp",
+      "alt": {
+        "pl": "VOID Store — responsywny ekran logowania w widoku mobilnym",
+        "en": "VOID Store — responsive mobile sign-in screen"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/VOID-Store"
+  }
+}

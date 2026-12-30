@@ -1,13 +1,14 @@
 {
   "slug": "evolution-conquer",
-  "order": 8,
+  "order": 16,
   "featured": false,
   "category": "games-hacks",
   "startDate": "2024-08-16",
-  "updatedDate": "2024-09-08",
+  "updatedDate": "2024-09-27",
   "tags": [
     "godot",
     "gdscript",
+    "krita",
     "game-jam",
     "gmtk-2024",
     "2d-game"
@@ -17,94 +18,98 @@
     "en": "Evolution Conquer (GMTK Game Jam 2024)"
   },
   "brief": {
-    "pl": "Gra 2D w silniku Godot stworzona w 96 godzin na GMTK Game Jam 2024: ewolucja od mikroskopijnej komórki aż do skali kosmicznej z ręcznie rysowaną grafiką.",
-    "en": "2D Godot game built in 96 hours for GMTK Game Jam 2024, evolving from a microscopic cell to cosmic scale with hand-drawn artwork."
+    "pl": "Trzyetapowa gra 2D w Godot 4.3 (GDScript, 45 skryptów, 51 scen) stworzona na GMTK Game Jam 2024: ewolucja od mikroskopijnej komórki przez ptaki na niebie aż po skalę kosmiczną z ręcznie rysowaną grafiką z Krity.",
+    "en": "Three-stage 2D Godot 4.3 game (45 GDScript files, 51 scenes) built for GMTK Game Jam 2024, scaling from a microscopic cell through sky birds to cosmic planets with hand-drawn Krita art."
   },
   "description": {
     "pl": {
-      "overview": "Evolution Conquer powstało podczas międzynarodowego GMTK Game Jam 2024 (temat: Built to Scale). Gracz zaczyna jako pojedyncza komórka i w kolejnych etapach wzrostu przechodzi przez coraz większe ekosystemy, aż do skali planetarnej i kosmicznej.",
-      "challenge": "Przekazanie poczucia ciągłego wzrostu skali w trakcie 96-godzinnego jamu tak, aby każda kolejna faza gry wprowadzała nowe zasady ruchu i interakcji bez przytłaczania gracza.",
-      "solution": "W silniku Godot (GDScript) zaprojektowano płynne przejścia między warstwami skali, pętlę zbierania biomasy/energii oraz ręcznie rysowaną grafikę 2D utrzymującą wysoką czytelność na każdym etapie rozgrywki.",
-      "architecture": "Modularna struktura scen w Godot Engine (GDScript) z systemem progresji skali, generatorami obiektów otoczenia zależnymi od etapu ewolucji oraz eksportem webowym na itch.io.",
+      "overview": "Evolution Conquer (w pliku projektu: Evolution Conquers) to zgłoszenie na międzynarodowy GMTK Game Jam 2024 (hasło: Built to Scale) w silniku Godot 4.3. Gracz przechodzi przez trzy wyraźne etapy skali — od mikroskopijnych komórek w wodzie, przez ptaki na niebie, aż po planety i gwiazdy w kosmosie.",
+      "challenge": "Zbudowanie trzech odrębnych ekosystemów ze wspólnym poczuciem wzrostu, własnymi spawnerami przeciwników, ręcznie rysowaną oprawą i działającym eksportem do przeglądarki w trakcie 96-godzinnego jamu.",
+      "solution": "W Godot 4.3 (Forward Plus) przygotowano niezależne managery rozgrywki i spawnery dla każdego z trzech etapów połączone paskiem ewolucji, wyborem poziomów i autoloadem `GLOBAL`. Grafiki narysowano ręcznie w Kricie (33 pliki źródłowe i 146 PNG), a konfiguracja `export_presets.cfg` generuje wersje na Web, Linux i Windows (v1.1).",
+      "architecture": "564 pliki (3 098 linii w 45 skryptach `.gd`, 51 scen `.tscn`, 20 animacji `.tres`, 146 sprite'ów PNG, 33 źródła Krita i 8 ścieżek MP3). Architektura dzieli się na sceny trzech biomów (woda/komórki, niebo/ptaki, kosmos/planety), spersonalizowany kursor, ekran wyboru poziomów oraz globalny singleton stanu.",
       "highlights": [
-        "Stworzona w 96 godzin na GMTK Game Jam 2024",
-        "Wielostopniowa progresja skali od mikroskopijnej komórki aż po kosmos",
-        "Ręcznie rysowana grafika 2D i grywalna wersja przeglądarkowa na itch.io"
+        "Stworzona na GMTK Game Jam 2024 w Godot 4.3 (45 skryptów GDScript, 51 scen, 3 098 LOC)",
+        "Trzy fazy ewolucji: komórki w wodzie → ptaki na niebie → obiekty kosmiczne",
+        "Autorska, ręcznie rysowana grafika 2D z Krity, własny kursor i dedykowane audio dla każdego etapu",
+        "Konfiguracje eksportu Web (itch.io), Linux i Windows Desktop (wydanie v1.1)"
       ],
       "tech": [
-        "Godot Engine",
+        "Godot 4.3 (Forward Plus)",
         "GDScript",
-        "Hand-drawn 2D Art",
-        "Web Export (itch.io)"
+        "Krita",
+        "HTML5 / Web Export",
+        "Linux & Windows Export"
       ],
       "outcomes": [
-        "Bardzo dobre oceny społeczności w kategoriach Fun, Creativity i Style na GMTK Game Jam 2024",
-        "Opublikowana grywalna wersja na itch.io oraz otwarty kod źródłowy na GitHub"
+        "Wysokie oceny społeczności GMTK Game Jam 2024 w kategoriach Fun, Creativity i Style",
+        "Opublikowana grywalna wersja przeglądarkowa na itch.io wraz z otwartym projektem Godot na GitHubie"
       ]
     },
     "en": {
-      "overview": "Evolution Conquer was created for the international GMTK Game Jam 2024 (theme: Built to Scale). Players start as a single microscopic cell and grow across bigger environments, reaching planetary and cosmic scale.",
-      "challenge": "Conveying an escalating sense of scale inside a 96-hour game jam while giving each evolutionary tier distinct movement and interaction dynamics without breaking readability.",
-      "solution": "Built smooth scale transitions and a clear growth loop in Godot Engine (GDScript), paired with hand-drawn 2D artwork that keeps threats and targets easy to read at every stage.",
-      "architecture": "Modular Godot scene hierarchy driven by GDScript with stage-aware entity spawners, dynamic camera scaling, and browser-ready itch.io packaging.",
+      "overview": "Evolution Conquer (titled Evolution Conquers in `project.godot`) is a GMTK Game Jam 2024 entry (theme: Built to Scale) made in Godot 4.3. Players progress across three distinct scale tiers — cells underwater, birds in the sky, and planets in space.",
+      "challenge": "Shipping three distinct ecosystems with separate enemy spawners, original hand-drawn sprites, and a playable HTML5 build inside a 96-hour game jam.",
+      "solution": "Built stage-specific managers and spawners in Godot 4.3 (Forward Plus) linked by an evolution bar, level selector, and `GLOBAL` autoload singleton. Illustrated all sprites by hand in Krita (33 source files, 146 PNGs) and configured `export_presets.cfg` for Web, Linux, and Windows (v1.1).",
+      "architecture": "564 files (3,098 LOC across 45 `.gd` scripts, 51 `.tscn` scenes, 20 `.tres` animations, 146 PNGs, 33 Krita sources, and 8 MP3 tracks) organized into three biome modules (water, sky, space), custom cursor, level select, and global state autoload.",
       "highlights": [
-        "Shipped in 96 hours for GMTK Game Jam 2024",
-        "Multi-stage scale progression from microscopic cell to cosmic entity",
-        "Hand-drawn 2D art style and instant browser play on itch.io"
+        "Built for GMTK Game Jam 2024 in Godot 4.3 (45 GDScript files, 51 scenes, 3,098 LOC)",
+        "Three progression stages: water cells → sky birds → cosmic planets and stars",
+        "Hand-drawn Krita 2D artwork, custom cursor, and per-stage enemy spawners and audio",
+        "Multi-platform export presets targeting HTML5 Web (itch.io), Linux, and Windows (v1.1)"
       ],
       "tech": [
-        "Godot Engine",
+        "Godot 4.3 (Forward Plus)",
         "GDScript",
-        "Hand-drawn 2D Art",
-        "Web Export (itch.io)"
+        "Krita",
+        "HTML5 / Web Export",
+        "Linux & Windows Export"
       ],
       "outcomes": [
         "Strong community ratings across Fun, Creativity, and Style in GMTK Game Jam 2024",
-        "Published playable web build on itch.io with open-source repository on GitHub"
+        "Published playable browser version on itch.io alongside the open-source Godot repo"
       ]
     }
   },
   "images": [
     {
-      "src": "/img/projects/evolution-conquer/game-logo.png",
+      "src": "/img/projects/evolution-conquer/game-logo.webp",
       "alt": {
         "pl": "Logo gry Evolution Conquer stworzonej na GMTK Game Jam 2024",
         "en": "Evolution Conquer title logo created for GMTK Game Jam 2024"
       }
     },
     {
-      "src": "/img/projects/evolution-conquer/scores.jpeg",
+      "src": "/img/projects/evolution-conquer/scores.webp",
       "alt": {
         "pl": "Wyniki głosowania społeczności GMTK Game Jam 2024 dla Evolution Conquer",
         "en": "GMTK Game Jam 2024 community voting results for Evolution Conquer"
       }
     },
     {
-      "src": "/img/projects/evolution-conquer/game-screenshot-1.png",
+      "src": "/img/projects/evolution-conquer/promo-4.webp",
       "alt": {
-        "pl": "Evolution Conquer — etap mikroskopijny z ręcznie rysowaną grafiką",
-        "en": "Evolution Conquer — microscopic cell stage with hand-drawn 2D art"
+        "pl": "Evolution Conquer — etap mikroskopijny komórek w wodzie z ręcznie rysowaną grafiką",
+        "en": "Evolution Conquer — underwater microscopic cell stage with hand-drawn Krita art"
       }
     },
     {
-      "src": "/img/projects/evolution-conquer/game-screenshot-2.png",
+      "src": "/img/projects/evolution-conquer/promo-3.webp",
       "alt": {
-        "pl": "Evolution Conquer — rozwój organizmu i zmiana skali otoczenia",
+        "pl": "Evolution Conquer — rozwój organizmu i zmiana skali ekosystemu",
         "en": "Evolution Conquer — mid-stage organism growth and scaling environment"
       }
     },
     {
-      "src": "/img/projects/evolution-conquer/game-screenshot-3.png",
+      "src": "/img/projects/evolution-conquer/promo-1.webp",
       "alt": {
-        "pl": "Evolution Conquer — przejście do większego ekosystemu",
-        "en": "Evolution Conquer — transitioning into a larger ecosystem tier"
+        "pl": "Evolution Conquer — etap powietrzny z ptakami na niebie",
+        "en": "Evolution Conquer — sky stage featuring hand-drawn birds"
       }
     },
     {
-      "src": "/img/projects/evolution-conquer/game-screenshot-4.png",
+      "src": "/img/projects/evolution-conquer/promo-2.webp",
       "alt": {
-        "pl": "Evolution Conquer — finałowa faza skali kosmicznej",
-        "en": "Evolution Conquer — cosmic scale late-game phase"
+        "pl": "Evolution Conquer — finałowa faza skali planetarnej i kosmicznej",
+        "en": "Evolution Conquer — final planetary and cosmic scale stage"
       }
     }
   ],
@@ -117,7 +122,7 @@
   },
   "showThesisDiagram": false,
   "links": {
-    "github": "https://github.com/malybaryl/evolution-conquer/tree/main",
+    "github": "https://github.com/malybaryl/evolution-conquer",
     "itchio": "https://sipmleecodee.itch.io/evolution-conquer"
   }
 }

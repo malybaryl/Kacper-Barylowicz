@@ -1,0 +1,103 @@
+{
+  "slug": "temporal-trigger",
+  "order": 14,
+  "featured": false,
+  "category": "games-hacks",
+  "startDate": "2025-11-29",
+  "updatedDate": "2025-11-30",
+  "tags": [
+    "c#",
+    "unity",
+    "urp",
+    "hackathon",
+    "game-jam",
+    "pixel-art"
+  ],
+  "title": {
+    "pl": "Temporal Trigger (BIT Festival 2025)",
+    "en": "Temporal Trigger (BIT Festival 2025)"
+  },
+  "brief": {
+    "pl": "24-godzinna gra akcji 2D w Unity (URP, C#) stworzona w 4-osobowym zespole na BIT Festival 2025, z przełączaniem linii czasu (Teraźniejszość/Przyszłość) i cofaniem czasu po śmierci; mój wkład to 11 skryptów C# m.in. ruch i teleportacja.",
+    "en": "24-hour Unity/URP 2D action game built by a 4-person team at BIT Festival 2025 with dual-timeline switching and death-triggered time rewind; I authored 11 C# scripts including player movement and teleportation."
+  },
+  "description": {
+    "pl": {
+      "overview": "Temporal Trigger to gra akcji top-down 2D powstała podczas 24-godzinnego hackathonu BIT Festival 2025 w czteroosobowym zespole (Emanuel, Haber, Jakub, Kacper). Rozgrywka kręci się wokół dwóch mechanik: przełączania się między Teraźniejszością a Przyszłością (zmieniającego układ przeszkód i nawigację wrogów) oraz ograniczonej liczby cofnięć czasu po śmierci.",
+      "challenge": "Zbudowanie w 24 godziny grywalnej akcji 2D w Unity 2022.3 (URP) z płynnym sterowaniem, przełączaniem linii czasowych, nawigacją AI oraz sprawnym podziałem pracy czterech osób w jednym repozytorium bez konfliktów.",
+      "solution": "Projekt podzielono na niezależne katalogi robocze w `Assets/` dla każdego członka zespołu. Odpowiadałem za 11 skryptów C# w `Assets/Kacper/Scripts/`, w tym rdzeń poruszania się i sterowania gracza (`Movement.cs`, 442 linie), umiejętność teleportacji między liniami czasu (`TeleportAbility.cs`, 125 linii), czasowe przełączniki (`LeverTimer.cs`), obrót w stronę celu (`AlwaysFaceTarget.cs`) oraz spawner przeciwników (`EnemySpawner.cs`).",
+      "architecture": "Projekt Unity 2022.3.62f2 z Universal Render Pipeline (URP 14.0.12), nowym Unity Input System, Cinemachine, Unity AI Navigation i TextMesh Pro — łącznie 37 skryptów C# (6 117 linii kodu), 10 scen, 25 prefabów, 30 animacji i 73 grafiki pixel-art przygotowane m.in. w Aseprite.",
+      "highlights": [
+        "11 autorskich skryptów C# w `Assets/Kacper/Scripts/`, w tym `Movement.cs` (442 LOC) i `TeleportAbility.cs` (125 LOC)",
+        "Przełączanie między Teraźniejszością i Przyszłością wpływające na układ mapy, zagadki czasowe i zachowanie AI",
+        "Mechanika cofania czasu po śmierci (z ograniczonym limitem użyć i efektem przewijania taśmy)",
+        "Praca zespołowa w 4 osoby przez 24 godziny na BIT Festival 2025 z czystym podziałem folderów i prefabów"
+      ],
+      "tech": [
+        "Unity 2022.3 (URP)",
+        "C#",
+        "Unity Input System",
+        "Cinemachine",
+        "Unity AI Navigation",
+        "TextMesh Pro",
+        "Aseprite"
+      ],
+      "outcomes": [
+        "Kompletna gra hackathonowa zrealizowana od zera w 24 godziny w czteroosobowym zespole",
+        "Praktyczne doświadczenie z nowym Unity Input System, URP oraz bezkonfliktową pracą na scenach w Gicie"
+      ]
+    },
+    "en": {
+      "overview": "Temporal Trigger is a top-down 2D action game created in 24 hours by a four-person team (Emanuel, Haber, Jakub, Kacper) during BIT Festival 2025. Gameplay revolves around toggling between Present and Future timelines to alter level geometry and enemy paths, paired with limited tape-style time rewinds on death.",
+      "challenge": "Shipping a responsive Unity 2022.3 (URP) action game with dual-timeline switching, enemy navigation, and time-based puzzles inside 24 hours while four teammates edited scenes and scripts concurrently.",
+      "solution": "Structured `Assets/` into per-contributor workspaces to avoid Git merge collisions. I authored 11 C# scripts under `Assets/Kacper/Scripts/`, led by player movement (`Movement.cs`, 442 LOC), timeline teleportation (`TeleportAbility.cs`, 125 LOC), timed levers (`LeverTimer.cs`), target orientation (`AlwaysFaceTarget.cs`), and enemy waves (`EnemySpawner.cs`).",
+      "architecture": "Unity 2022.3.62f2 project built on Universal Render Pipeline (URP 14.0.12), Unity Input System, Cinemachine, Unity AI Navigation, and TextMesh Pro — spanning 37 C# scripts (6,117 LOC total), 10 scenes, 25 prefabs, 30 animations, and 73 Aseprite pixel-art assets.",
+      "highlights": [
+        "Authored 11 C# scripts in `Assets/Kacper/Scripts/`, including `Movement.cs` (442 LOC) and `TeleportAbility.cs` (125 LOC)",
+        "Present/Future timeline switching reshaping map routes, timed levers, and AI pathfinding",
+        "Death-triggered time rewind mechanic with limited charges and tape-rewind feedback",
+        "Built from scratch in 24 hours by a 4-person team at BIT Festival 2025"
+      ],
+      "tech": [
+        "Unity 2022.3 (URP)",
+        "C#",
+        "Unity Input System",
+        "Cinemachine",
+        "Unity AI Navigation",
+        "TextMesh Pro",
+        "Aseprite"
+      ],
+      "outcomes": [
+        "Delivered a playable hackathon action-puzzle game inside a strict 24-hour window",
+        "Hands-on practice with Unity URP, the modern Input System, and team Git workflows"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/temporal-trigger/menu-background.webp",
+      "alt": {
+        "pl": "Temporal Trigger — grafika ekranu tytułowego gry z BIT Festival 2025",
+        "en": "Temporal Trigger — title screen key art created for BIT Festival 2025"
+      }
+    },
+    {
+      "src": "/img/projects/temporal-trigger/game-over-sprite.webp",
+      "alt": {
+        "pl": "Temporal Trigger — pixel-artowy baner ekranu końca gry ('You Died — Time remains the same')",
+        "en": "Temporal Trigger — pixel-art game-over banner ('You Died — Time remains the same')"
+      }
+    },
+    {
+      "src": "/img/projects/temporal-trigger/menu-sprite.webp",
+      "alt": {
+        "pl": "Temporal Trigger — stany przycisku menu w stylu pixel-art",
+        "en": "Temporal Trigger — pixel-art menu button normal and hover sprite states"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/Temporal-Trigger"
+  }
+}

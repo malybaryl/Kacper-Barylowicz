@@ -1,0 +1,102 @@
+{
+  "slug": "baryland",
+  "order": 13,
+  "featured": false,
+  "category": "games-hacks",
+  "startDate": "2026-05-10",
+  "updatedDate": "2026-05-23",
+  "tags": [
+    "linux",
+    "hyprland",
+    "arch-linux",
+    "dotfiles",
+    "bash",
+    "waybar",
+    "ghostty",
+    "rofi"
+  ],
+  "title": {
+    "pl": "baryland — Lekkie Dotfiles Hyprland (Arch / CachyOS)",
+    "en": "baryland — Lightweight Hyprland Dotfiles (Arch / CachyOS)"
+  },
+  "brief": {
+    "pl": "Zautomatyzowany zestaw plików konfiguracyjnych Hyprland, Waybar, Ghostty, Rofi, SDDM i NvChad dla Arch Linux / CachyOS z modularnymi skryptami instalacyjnymi w Bashu.",
+    "en": "Automated Hyprland, Waybar, Ghostty, Rofi, SDDM, and NvChad dotfiles for Arch Linux / CachyOS provisioned through modular Bash installation scripts."
+  },
+  "description": {
+    "pl": {
+      "overview": "baryland to moje codzienne środowisko graficzne Wayland dla Arch Linux i CachyOS oparte na kompozytorze Hyprland. Repozytorium skupia się na szybkości, sterowaniu klawiaturą w stylu Vim oraz powtarzalnym odtwarzaniu konfiguracji na nowej maszynie jednym poleceniem.",
+      "challenge": "Ręczne odtwarzanie kafelkowego środowiska Wayland (paski, launcher, powiadomienia, motyw ekranu logowania, kursory, Neovim) po reinstalacji systemu zajmuje dużo czasu i łatwo o niespójności między plikami.",
+      "solution": "Przygotowano główny skrypt `install.sh` korzystający z `pacman` i `yay` oraz zestaw mniejszych skryptów pomocniczych (`installCursor.sh`, `installDefaultApplications.sh`, `installNvchad.sh`, `installSddmTheme.sh`). Konfiguracje rozdzielono na przejrzyste katalogi dla każdego narzędzia i udokumentowano skróty klawiszowe w README.",
+      "architecture": "373 linie konfiguracji i skryptów Bash oraz zestaw zasobów wizualnych (motyw kursorów `volantes_cursors`, własne tapety i motyw SDDM). Modularne katalogi obejmują `hypr/`, `waybar/` (z menu zasilania XML), `ghostty/`, `rofi/`, `fastfetch/`, `Thunar/` oraz `baryland/sddm/` i `baryland/scripts/`.",
+      "highlights": [
+        "Jednokomendowe wdrożenie środowiska na Arch Linux / CachyOS przez `install.sh` (`pacman` + `yay`)",
+        "Nawigacja po oknach w stylu Vim (`SUPER+H/J/K/L`), terminal Ghostty, pasek Waybar i launcher Rofi",
+        "Skrypty instalujące motyw logowania SDDM, kursory `volantes_cursors` oraz konfigurację NvChad dla Neovima",
+        "Dokumentacja komponentów, wymagań i skrótów klawiszowych gotowa do szybkiego startu"
+      ],
+      "tech": [
+        "Bash / Shell",
+        "Hyprland",
+        "Waybar",
+        "Ghostty",
+        "Rofi",
+        "Hyprpaper & Dunst",
+        "SDDM",
+        "NvChad (Neovim)",
+        "Arch Linux / CachyOS"
+      ],
+      "outcomes": [
+        "Powtarzalny setup deweloperski Wayland gotowy do postawienia na nowej instalacji Arch/CachyOS w kilka minut",
+        "Lekki, oparty na klawiaturze workflow dostosowany do codziennej pracy z terminalem i kodem"
+      ]
+    },
+    "en": {
+      "overview": "baryland is my daily-driver Wayland desktop setup for Arch Linux and CachyOS built around the Hyprland compositor. The repository focuses on responsiveness, Vim-style keyboard navigation, and reproducible provisioning on fresh machines.",
+      "challenge": "Rebuilding a tiled Wayland desktop (bar, launcher, notifications, login greeter, cursor theme, and Neovim config) by hand after a reinstall is slow and prone to configuration drift.",
+      "solution": "Wrote a top-level `install.sh` orchestrating `pacman` and `yay` alongside focused helper scripts (`installCursor.sh`, `installDefaultApplications.sh`, `installNvchad.sh`, `installSddmTheme.sh`). Separated tool configs cleanly by directory and documented every keybinding in the README.",
+      "architecture": "373 LOC of configs and Bash scripts bundled with visual assets (`volantes_cursors`, custom wallpapers, and an SDDM login theme). Config directories cover `hypr/`, `waybar/` (including an XML power menu), `ghostty/`, `rofi/`, `fastfetch/`, `Thunar/`, plus `baryland/sddm/` and `baryland/scripts/`.",
+      "highlights": [
+        "One-command Arch/CachyOS provisioning via `install.sh` using `pacman` and `yay`",
+        "Vim-style Hyprland window navigation (`SUPER+H/J/K/L`), Ghostty terminal, Waybar, and Rofi launcher",
+        "Modular scripts configuring custom SDDM login theme, `volantes_cursors`, default apps, and NvChad Neovim",
+        "Clear README covering required packages, directory layout, and keybindings"
+      ],
+      "tech": [
+        "Bash / Shell",
+        "Hyprland",
+        "Waybar",
+        "Ghostty",
+        "Rofi",
+        "Hyprpaper & Dunst",
+        "SDDM",
+        "NvChad (Neovim)",
+        "Arch Linux / CachyOS"
+      ],
+      "outcomes": [
+        "Reproducible Wayland workstation setup deployable on fresh Arch or CachyOS installs in minutes",
+        "Fast, keyboard-first Linux workflow tailored for daily terminal and engineering work"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/baryland/desktop-wallpaper.webp",
+      "alt": {
+        "pl": "baryland — dołączona tapeta pulpitu (grafika z paczki dotfiles Hyprland, nie zrzut żywego pulpitu)",
+        "en": "baryland — bundled desktop wallpaper artwork included in the Hyprland dotfiles (not a live desktop screenshot)"
+      }
+    },
+    {
+      "src": "/img/projects/baryland/login-screen.webp",
+      "alt": {
+        "pl": "baryland — dołączona grafika tła dla ekranu logowania SDDM z zestawu dotfiles",
+        "en": "baryland — bundled SDDM login screen background artwork included in the dotfiles setup"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/baryland"
+  }
+}

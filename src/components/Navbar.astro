@@ -5,9 +5,10 @@ import { getLocalePath, withBase, type Locale } from '../utils/paths';
 interface Props {
   locale: Locale;
   currentPath?: string;
+  showPipeline?: boolean;
 }
 
-const { locale, currentPath = '/' } = Astro.props;
+const { locale, currentPath = '/', showPipeline = false } = Astro.props;
 const t = getUi(locale);
 const targetLocale: Locale = locale === 'pl' ? 'en' : 'pl';
 const homeHref = getLocalePath('/', locale);
@@ -207,12 +208,8 @@ const navItems = [
 
   <!-- Compact Pipeline Scroll Progress Bar -->
   <div
-    class="h-0.5 w-full overflow-hidden bg-[var(--bg-subtle)]"
-    role="progressbar"
-    aria-label={t.nav.pipelineProgressLabel}
-    aria-valuemin="0"
-    aria-valuemax="100"
-    aria-valuenow="0"
+    class="relative h-0.5 w-full bg-[var(--bg-subtle)]"
+    aria-hidden="true"
     id="pipeline-progress-track"
   >
     <div
@@ -221,6 +218,19 @@ const navItems = [
       style="transform: scaleX(0);"
     >
     </div>
+
+    {
+      showPipeline && (
+        <div
+          data-mobile-suite-status
+          data-suite-word={t.pipeline.mobileSuiteWord}
+          class="no-print pointer-events-none absolute top-full right-3 inline-flex items-center gap-1.5 rounded-b-lg border border-t-0 border-[var(--border)] bg-[var(--surface-glass)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-muted)] shadow-xs backdrop-blur-md xl:hidden"
+        >
+          <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
+          <span data-mobile-suite-text>0/8 {t.pipeline.mobileSuiteWord} · 0%</span>
+        </div>
+      )
+    }
   </div>
 </header>
 
@@ -519,17 +529,40 @@ const navItems = [
   });
 
   // Pipeline scroll progress indicator (transform-only, passive rAF)
+  // Lightweight baseline updater before/without pipelineAnimations.ts
   const progressBar = document.getElementById('pipeline-progress-bar');
-  const progressTrack = document.getElementById('pipeline-progress-track');
+  const mobileSuiteText = document.querySelector<HTMLElement>('[data-mobile-suite-text]');
+  const mobileSuiteEl = document.querySelector<HTMLElement>('[data-mobile-suite-status]');
   let rafId = 0;
 
   function updateProgress(): void {
     rafId = 0;
-    if (!progressBar || !progressTrack) return;
+    if (!progressBar) return;
+    if ((window as unknown as { __KB_PIPELINE_ACTIVE__?: boolean }).__KB_PIPELINE_ACTIVE__) {
+      return;
+    }
     const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
     const ratio = scrollHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollHeight)) : 0;
     progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
-    progressTrack.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+
+    if (mobileSuiteText && mobileSuiteEl) {
+      const stages = document.querySelectorAll<HTMLElement>('section[data-pipeline-stage]');
+      const total = stages.length || 8;
+      const triggerY = window.innerHeight * 0.42;
+      const atBottom = scrollHeight > 0 && window.scrollY >= scrollHeight - 24;
+      let passed = 0;
+      if (atBottom) {
+        passed = total;
+      } else {
+        stages.forEach((sec) => {
+          if (sec.getBoundingClientRect().bottom <= triggerY) {
+            passed += 1;
+          }
+        });
+      }
+      const suiteWord = mobileSuiteEl.dataset.suiteWord ?? 'suites';
+      mobileSuiteText.textContent = `${passed}/${total} ${suiteWord} · ${Math.round(ratio * 100)}%`;
+    }
   }
 
   function scheduleProgressUpdate(): void {

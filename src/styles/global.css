@@ -235,6 +235,117 @@ section[id] {
 }
 
 /* =========================================================
+   Pipeline Run Rail Clearance (Desktop >= 1280px)
+   Guarantees zero text overlap at 1280px even with 125% font scale,
+   while keeping full-bleed backgrounds & seamless centering on >= 1600px.
+   ========================================================= */
+@media (min-width: 1280px) {
+  main[data-has-pipeline-rail] > section {
+    padding-left: clamp(0px, calc(128px - (100% - 80rem) * 0.5), 128px);
+  }
+}
+
+/* =========================================================
+   Pipeline Animations — Word Masks, Caret, Spotlight (M6), Deploy Finale
+   (GPU-composited transform / opacity only; safe defaults if JS disabled)
+   ========================================================= */
+.kb-split-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.kb-split-word {
+  display: inline-block;
+}
+
+.kb-terminal-caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background-color: var(--accent);
+  animation: kb-caret-blink 0.85s steps(2, start) infinite;
+}
+
+@keyframes kb-caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* M6: Subtle Dark SDET Spotlight Cursor Glow on Cards (hover + fine pointer + full motion) */
+@media (hover: hover) and (pointer: fine) {
+  html[data-theme="dark"][data-contrast="normal"][data-motion="full"] .kb-spotlight-card {
+    position: relative;
+  }
+
+  html[data-theme="dark"][data-contrast="normal"][data-motion="full"] .kb-spotlight-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 220ms ease;
+    background: radial-gradient(
+      320px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+      rgba(16, 185, 129, 0.07),
+      transparent 65%
+    );
+  }
+
+  html[data-theme="dark"][data-contrast="normal"][data-motion="full"]
+    .kb-spotlight-card[data-spotlight-active="true"]::before {
+    opacity: 1;
+  }
+}
+
+/* Contact 08 / deploy Finale Glow Burst (transform + opacity only) */
+[data-deploy-finale] {
+  position: relative;
+}
+
+[data-deploy-finale]::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1.5px solid var(--accent);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.995);
+}
+
+html[data-motion="full"] [data-deploy-finale].is-deployed::after {
+  animation: kb-deploy-burst 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes kb-deploy-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.995);
+  }
+  30% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.006);
+  }
+}
+
+/* =========================================================
    Starter Print Styles (expanded in PR #4)
    ========================================================= */
 @media print {

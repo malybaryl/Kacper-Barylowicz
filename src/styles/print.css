@@ -60,6 +60,8 @@
   #a11y-panel,
   #mobile-drawer,
   [data-pipeline-rail],
+  [data-mobile-suite-status],
+  [data-projects-hscroll-ui],
   [data-ambient-video],
   video,
   iframe,
@@ -146,6 +148,21 @@
     gap: 8pt !important;
     overflow: visible !important;
     padding-bottom: 0 !important;
+  }
+
+  /* Restore projects horizontal track back to standard grid when printing */
+  [data-projects-track] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: auto !important;
+    transform: none !important;
+    gap: 8pt !important;
+  }
+
+  [data-project-card] {
+    width: auto !important;
+    flex: initial !important;
+    transform: none !important;
   }
 
   [data-recommendation-card] {

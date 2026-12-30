@@ -262,6 +262,11 @@ html.kb-theme-transitioning article {
     border-color 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
+/* Prevent directional 3D section emergence animations from ever causing horizontal scroll */
+main[data-has-pipeline-rail] > section {
+  overflow-x: clip;
+}
+
 /* =========================================================
    Living 3D Stage Transparent Section Surfaces (Full Motion + Normal Contrast)
    Lets the 3D morphing sculpture shine crisply behind sections while cards

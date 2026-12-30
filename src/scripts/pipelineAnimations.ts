@@ -642,7 +642,10 @@ function setupSpotlightCursor(cleanups: CleanupFn[]): void {
  * Silky 3D tilt (up to ~5.5 deg; gentler on wide flagship card) + moving glare reflection
  * on project cards (desktop >= 1024px + fine pointer + full motion).
  */
-function setupProjectCardTilt(cleanups: CleanupFn[]): void {
+function setupProjectCardTilt(
+  cleanups: CleanupFn[],
+  isTweeningFn: (target: Element) => boolean
+): void {
   if (!isFineDesktopPointer()) return;
 
   const track = document.querySelector<HTMLElement>('[data-projects-track]');
@@ -680,12 +683,14 @@ function setupProjectCardTilt(cleanups: CleanupFn[]): void {
 
     const onEnter = () => {
       if (!desktopQuery.matches || isHighContrast()) return;
+      if (card.dataset.kbEmerging === 'true' || isTweeningFn(card)) return;
       cachedRects.set(card, card.getBoundingClientRect());
       card.style.willChange = 'transform';
     };
 
     const onMove = (event: PointerEvent) => {
       if (!desktopQuery.matches || isHighContrast()) return;
+      if (card.dataset.kbEmerging === 'true' || isTweeningFn(card)) return;
       if (pendingRafs.has(card)) return;
 
       const clientX = event.clientX;
@@ -693,6 +698,7 @@ function setupProjectCardTilt(cleanups: CleanupFn[]): void {
 
       const raf = window.requestAnimationFrame(() => {
         pendingRafs.delete(card);
+        if (card.dataset.kbEmerging === 'true' || isTweeningFn(card)) return;
         let rect = cachedRects.get(card);
         if (!rect) {
           rect = card.getBoundingClientRect();
@@ -825,6 +831,7 @@ function setupSection3DTilt(
     const canTilt = (): boolean => {
       if (!desktopQuery.matches || isHighContrast()) return false;
       if (isEvolution && evolutionGrid?.dataset.evoSettled === 'false') return false;
+      if (target.dataset.kbEmerging === 'true' || host.dataset.kbEmerging === 'true') return false;
       if (isTweeningFn(target) || isTweeningFn(host)) return false;
       return true;
     };
@@ -1084,6 +1091,175 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           fastScrollEnd: true,
         },
       });
+    };
+
+    // Helper: directional 3D section emergence directly out of the live traveling 3D artifact
+    const emergeFromArtifact = (
+      elements: HTMLElement[],
+      triggerEl: Element | null,
+      options: {
+        portalTarget?: HTMLElement | null;
+        stagger?: number;
+        duration?: number;
+        start?: string;
+      } = {}
+    ): { kill: () => void } => {
+      if (!triggerEl || elements.length === 0) return { kill: () => {} };
+      if (!isBelowViewport(triggerEl, 0.96)) return { kill: () => {} };
+
+      const { stagger = 0.08, duration = 0.78, start = 'top 89%', portalTarget = null } = options;
+
+      if (!enable3DSpatial) {
+        gsap.set(elements, { opacity: 0, y: 20, scale: 0.98 });
+        const fallbackTween = gsap.to(elements, {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.5,
+          stagger,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,willChange',
+          scrollTrigger: {
+            trigger: triggerEl,
+            start,
+            once: true,
+            fastScrollEnd: true,
+          },
+        });
+        return {
+          kill: () => {
+            fallbackTween.scrollTrigger?.kill();
+            fallbackTween.kill();
+            gsap.set(elements, { clearProps: 'transform,opacity,willChange' });
+          },
+        };
+      }
+
+      gsap.set(elements, { opacity: 0.01, scale: 0.92 });
+      elements.forEach((el) => {
+        el.dataset.kbEmerging = 'true';
+      });
+
+      let activeTween: gsap.core.Tween | null = null;
+      let hasTriggered = false;
+      let disposed = false;
+
+      const clearFlags = () => {
+        elements.forEach((el) => {
+          delete el.dataset.kbEmerging;
+        });
+      };
+
+      const settleImmediately = () => {
+        hasTriggered = true;
+        activeTween?.kill();
+        activeTween = null;
+        clearFlags();
+        gsap.set(elements, { clearProps: 'transform,opacity,clipPath,willChange' });
+      };
+
+      const runEmergence = () => {
+        if (hasTriggered || disposed) return;
+        const triggerRect = triggerEl.getBoundingClientRect();
+        // Anchor/fast jump completely past this section: settle cleanly so nothing stays trapped at opacity 0.01
+        if (triggerRect.bottom < 0) {
+          settleImmediately();
+          return;
+        }
+        hasTriggered = true;
+
+        const primaryTarget =
+          portalTarget ?? (triggerEl instanceof HTMLElement ? triggerEl : elements[0]);
+        if (primaryTarget) {
+          morphStage?.triggerSectionPortal(primaryTarget);
+        }
+
+        const isDesktop = window.innerWidth >= 1024;
+        const maxX = isDesktop ? 210 : 52;
+        const maxY = isDesktop ? 88 : 44;
+        const origin = morphStage?.getArtifactOrigin() ?? {
+          x: window.innerWidth * 0.5,
+          y: window.innerHeight * 0.5,
+        };
+
+        const deltas = elements.map((el) => {
+          const rect = el.getBoundingClientRect();
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.5;
+          const dx = Math.max(-maxX, Math.min(maxX, origin.x - cx));
+          const dy = Math.max(-maxY, Math.min(maxY, origin.y - cy));
+          const ry = Math.max(-18, Math.min(18, -dx * 0.075));
+          return { dx, dy, ry };
+        });
+
+        activeTween = gsap.fromTo(
+          elements,
+          {
+            x: (idx: number) => deltas[idx]?.dx ?? 0,
+            y: (idx: number) => deltas[idx]?.dy ?? 32,
+            scale: isDesktop ? 0.78 : 0.88,
+            rotateY: (idx: number) => deltas[idx]?.ry ?? 0,
+            rotateX: 14,
+            opacity: 0.08,
+            clipPath: 'inset(10% 8% 10% 8% round 26px)',
+            transformPerspective: 1200,
+            transformOrigin: 'center center',
+          },
+          {
+            x: 0,
+            y: 0,
+            scale: 1,
+            rotateY: 0,
+            rotateX: 0,
+            opacity: 1,
+            clipPath: 'inset(0% 0% 0% 0% round 16px)',
+            duration,
+            stagger,
+            ease: 'expo.out',
+            overwrite: 'auto',
+            clearProps: 'transform,opacity,clipPath,willChange',
+            onComplete: () => {
+              activeTween = null;
+              clearFlags();
+            },
+          }
+        );
+      };
+
+      const st = ScrollTrigger.create({
+        trigger: triggerEl,
+        start,
+        once: true,
+        fastScrollEnd: true,
+        onEnter: runEmergence,
+        onLeave: () => {
+          if (!hasTriggered) {
+            settleImmediately();
+          } else if (activeTween && triggerEl.getBoundingClientRect().bottom < -40) {
+            activeTween.progress(1);
+          }
+        },
+        onRefresh: (self) => {
+          if (hasTriggered || disposed) return;
+          const rect = triggerEl.getBoundingClientRect();
+          if (rect.bottom < 0) {
+            settleImmediately();
+            self.kill();
+          } else if (self.progress > 0 || rect.top <= window.innerHeight * 0.9) {
+            runEmergence();
+            self.kill();
+          }
+        },
+      });
+
+      const kill = () => {
+        disposed = true;
+        st.kill();
+        settleImmediately();
+      };
+
+      cleanups.push(kill);
+      return { kill };
     };
 
     // 3. Hero (01 / checkout): Sequential Console Boot + Role Scramble + Split-Word H1
@@ -1408,6 +1584,20 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         },
       });
 
+      // Fire 3D portal projection rays + ring framing the video bezel (0px bleed inside video cutout)
+      if (enable3DSpatial && isBelowViewport(videoStage ?? videoCard, 0.96)) {
+        ScrollTrigger.create({
+          trigger: videoStage ?? videoCard,
+          start: 'top 89%',
+          once: true,
+          onEnter: () => {
+            if (videoCard.getBoundingClientRect().bottom >= 0) {
+              morphStage?.triggerSectionPortal(videoCard);
+            }
+          },
+        });
+      }
+
       // Strictly keep opacity: 1 throughout so the z-0 3D backdrop NEVER bleeds through the YouTube video
       videoTl.fromTo(
         videoCard,
@@ -1492,31 +1682,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
     }
 
-    // 5b. About Console Window: 3D Elevation Reveal + Typewriter Command + Staggered Bio, Passions & Metrics
+    // 5b. About Console Window: Emerge Directly Out of 3D Gyroscope + Typewriter Command + Staggered Bio, Passions & Metrics
     const aboutConsole = document.querySelector<HTMLElement>('[data-about-console]');
-    if (aboutConsole && isBelowViewport(aboutConsole, 0.94)) {
-      gsap.set(aboutConsole, {
-        y: 44,
-        scale: 0.94,
-        rotateX: 6,
-        opacity: 0.15,
-        transformPerspective: 1100,
-        transformOrigin: 'center top',
-      });
-      gsap.to(aboutConsole, {
-        y: 0,
-        scale: 1,
-        rotateX: 0,
-        opacity: 1,
-        duration: 0.68,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity,willChange',
-        scrollTrigger: {
-          trigger: aboutConsole,
-          start: 'top 90%',
-          once: true,
-          fastScrollEnd: true,
-        },
+    if (aboutConsole) {
+      emergeFromArtifact([aboutConsole], aboutConsole, {
+        portalTarget: aboutConsole,
+        start: 'top 90%',
       });
     }
 
@@ -1719,36 +1890,11 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
     const skillCards = Array.from(document.querySelectorAll<HTMLElement>('#skills article'));
     const skillsGrid = skillCards[0]?.parentElement ?? null;
-    if (skillsGrid && skillCards.length > 0 && isBelowViewport(skillsGrid, 0.94)) {
-      gsap.set(skillCards, {
-        opacity: 0,
-        y: 26,
-        scale: 0.96,
-        ...(enable3DSpatial
-          ? {
-              transformPerspective: 1200,
-              rotateY: (idx: number) => (idx % 2 === 0 ? 11 : -11),
-              rotateX: 6,
-              transformOrigin: (idx: number) =>
-                idx % 2 === 0 ? 'right center' : 'left center',
-            }
-          : {}),
-      });
-      gsap.to(skillCards, {
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        ...(enable3DSpatial ? { rotateY: 0, rotateX: 0 } : {}),
-        duration: 0.58,
-        stagger: 0.08,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity,willChange',
-        scrollTrigger: {
-          trigger: skillsGrid,
-          start: 'top 88%',
-          once: true,
-          fastScrollEnd: true,
-        },
+    if (skillsGrid && skillCards.length > 0) {
+      emergeFromArtifact(skillCards, skillsGrid, {
+        portalTarget: skillsGrid,
+        stagger: 0.085,
+        start: 'top 88%',
       });
     }
 
@@ -1792,36 +1938,10 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         });
       }
 
-      if (card && isBelowViewport(card, 0.94)) {
-        gsap.set(card, {
-          opacity: 0,
-          x: enable3DSpatial ? -24 : 0,
-          y: enable3DSpatial ? 16 : 28,
-          scale: enable3DSpatial ? 0.98 : 0.97,
-          ...(enable3DSpatial
-            ? {
-                transformPerspective: 1200,
-                rotateY: -11,
-                rotateX: 4,
-                transformOrigin: 'left center',
-              }
-            : {}),
-        });
-        gsap.to(card, {
-          opacity: 1,
-          x: 0,
-          y: 0,
-          scale: 1,
-          ...(enable3DSpatial ? { rotateY: 0, rotateX: 0 } : {}),
-          duration: 0.6,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity,willChange',
-          scrollTrigger: {
-            trigger: item,
-            start: 'top 87%',
-            once: true,
-            fastScrollEnd: true,
-          },
+      if (card) {
+        emergeFromArtifact([card], item, {
+          portalTarget: card,
+          start: 'top 87%',
         });
       }
 
@@ -1853,43 +1973,15 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       const flagshipCard = allProjectCards.find((c) => c.dataset.flagship === 'true');
       const regularCards = allProjectCards.filter((c) => c !== flagshipCard);
 
-      let flagshipTween: gsap.core.Tween | null = null;
+      let flagshipEmergence: { kill: () => void } | null = null;
       let batchTriggers: ScrollTrigger[] = [];
       let filterRefreshRaf = 0;
 
-      if (flagshipCard && isBelowViewport(flagshipCard, 0.95)) {
-        flagshipTween = gsap.fromTo(
-          flagshipCard,
-          {
-            clipPath: 'inset(8% 4% 8% 4% round 24px)',
-            opacity: 0.25,
-            scale: 0.95,
-            y: 28,
-            ...(enable3DSpatial
-              ? {
-                  transformPerspective: 1200,
-                  rotateX: 10,
-                  transformOrigin: 'center bottom',
-                }
-              : {}),
-          },
-          {
-            clipPath: 'inset(0% 0% 0% 0% round 16px)',
-            opacity: 1,
-            scale: 1,
-            y: 0,
-            ...(enable3DSpatial ? { rotateX: 0 } : {}),
-            duration: 0.68,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity,clipPath,willChange',
-            scrollTrigger: {
-              trigger: flagshipCard,
-              start: 'top 89%',
-              once: true,
-              fastScrollEnd: true,
-            },
-          }
-        );
+      if (flagshipCard) {
+        flagshipEmergence = emergeFromArtifact([flagshipCard], flagshipCard, {
+          portalTarget: flagshipCard,
+          start: 'top 89%',
+        });
       }
 
       const belowRegular = regularCards.filter((c) => isBelowViewport(c, 0.95));
@@ -1928,9 +2020,9 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
       // Smooth category filter entrance + ScrollTrigger refresh
       const onProjectsFilter = () => {
-        // Retire pending scroll-reveal triggers so scrolling after filtering cannot snap cards back
-        flagshipTween?.scrollTrigger?.kill();
-        flagshipTween = null;
+        // Retire pending scroll-reveal triggers & emergence tweens so filtering never snaps cards back
+        flagshipEmergence?.kill();
+        flagshipEmergence = null;
         if (batchTriggers.length > 0) {
           batchTriggers.forEach((st) => st.kill());
           batchTriggers = [];
@@ -1966,35 +2058,29 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
-    // 9. Education (06 / build), Articles, Certificates — crisp 3D depth rise
+    // 9. Education (06 / build), Articles, Certificates — emerge directionally out of the 3D artifact
     const educationCards = Array.from(document.querySelectorAll<HTMLElement>('#education article'));
-    revealStagger(educationCards, document.querySelector('#education ol'), {
-      y: 32,
-      scale: 0.95,
-      rotateX: 14,
-      perspective: 1100,
-      stagger: 0.08,
-      duration: 0.56,
+    const educationList = document.querySelector<HTMLElement>('#education ol');
+    emergeFromArtifact(educationCards, educationList, {
+      portalTarget: educationList,
+      stagger: 0.085,
+      start: 'top 88%',
     });
 
     const articleCards = Array.from(document.querySelectorAll<HTMLElement>('#articles article'));
-    revealStagger(articleCards, articleCards[0]?.parentElement ?? null, {
-      y: 32,
-      scale: 0.95,
-      rotateX: 14,
-      perspective: 1100,
-      stagger: 0.075,
-      duration: 0.56,
+    const articlesGrid = articleCards[0]?.parentElement ?? null;
+    emergeFromArtifact(articleCards, articlesGrid, {
+      portalTarget: articlesGrid,
+      stagger: 0.08,
+      start: 'top 88%',
     });
 
     const certCards = Array.from(document.querySelectorAll<HTMLElement>('#certificates article'));
-    revealStagger(certCards, certCards[0]?.parentElement ?? null, {
-      y: 32,
-      scale: 0.95,
-      rotateX: 14,
-      perspective: 1100,
-      stagger: 0.075,
-      duration: 0.56,
+    const certsGrid = certCards[0]?.parentElement ?? null;
+    emergeFromArtifact(certCards, certsGrid, {
+      portalTarget: certsGrid,
+      stagger: 0.08,
+      start: 'top 88%',
     });
 
     // 10. PortfolioEvolution (v1 -> v2 -> v3) Scrubbed 3D Fan-Out Cascade + Drawing Flow Arrows
@@ -2023,6 +2109,19 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
           },
         },
       });
+
+      if (enable3DSpatial && isBelowViewport(evolutionGrid, 0.96)) {
+        ScrollTrigger.create({
+          trigger: evolutionGrid,
+          start: 'top 86%',
+          once: true,
+          onEnter: () => {
+            if (evolutionGrid.getBoundingClientRect().bottom >= 0) {
+              morphStage?.triggerSectionPortal(evolutionGrid);
+            }
+          },
+        });
+      }
 
       evolutionCards.forEach((card, idx) => {
         const fanRotateY = idx === 0 ? 14 : idx === 2 ? -14 : 0;
@@ -2118,6 +2217,17 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
       ScrollTrigger.create({
         trigger: deployFinale,
+        start: 'top 86%',
+        once: true,
+        onEnter: () => {
+          if (enable3DSpatial && deployFinale.getBoundingClientRect().bottom >= 0) {
+            morphStage?.triggerSectionPortal(deployFinale);
+          }
+        },
+      });
+
+      ScrollTrigger.create({
+        trigger: deployFinale,
         start: 'top 78%',
         once: true,
         onEnter: () => {
@@ -2148,7 +2258,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
   });
 
   // Desktop interactive polish: 3D project + section card tilt, spotlight cursor, minimalist cursor ring
-  setupProjectCardTilt(cleanups);
+  setupProjectCardTilt(cleanups, (el) => gsap.isTweening(el));
   setupSection3DTilt(cleanups, (el) => gsap.isTweening(el));
   setupSpotlightCursor(cleanups);
   setupCursorRing(cleanups);

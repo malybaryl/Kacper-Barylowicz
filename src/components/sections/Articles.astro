@@ -8,6 +8,22 @@ interface Props {
 
 const { locale } = Astro.props;
 
+const dateFormatter = new Intl.DateTimeFormat(locale === 'pl' ? 'pl-PL' : 'en-US', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+function formatArticleDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-').map((part) => Number.parseInt(part, 10));
+  if (!year || !month || !day) {
+    return isoDate;
+  }
+
+  return dateFormatter.format(new Date(Date.UTC(year, month - 1, day)));
+}
+
 const copy =
   locale === 'pl'
     ? {
@@ -73,7 +89,16 @@ const copy =
                 height="540"
                 loading="lazy"
                 decoding="async"
-                class="article-cover-img h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                class="article-cover-img article-cover-dark h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+              />
+              <img
+                src={withBase(article.coverLight)}
+                alt={article.coverAlt[locale]}
+                width="960"
+                height="540"
+                loading="lazy"
+                decoding="async"
+                class="article-cover-img article-cover-light h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
               />
             </a>
 
@@ -83,9 +108,15 @@ const copy =
                   <span class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--accent)]">
                     {article.topic[locale]}
                   </span>
-                  <span class="text-[var(--text-muted)]">
-                    {String(idx + 1).padStart(2, '0')} · {article.publisher}
-                  </span>
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[var(--text-muted)]">
+                    <span class="whitespace-nowrap">
+                      {String(idx + 1).padStart(2, '0')} · {article.publisher}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <time datetime={article.publishedDate} class="whitespace-nowrap">
+                      {formatArticleDate(article.publishedDate)}
+                    </time>
+                  </div>
                 </div>
 
                 <h3 class="mt-4 text-lg font-bold leading-snug text-[var(--text)]">
@@ -172,6 +203,30 @@ const copy =
 </section>
 
 <style>
+  .article-cover-dark {
+    display: block;
+  }
+
+  .article-cover-light {
+    display: none;
+  }
+
+  :global(html[data-theme='dark']) .article-cover-dark {
+    display: block;
+  }
+
+  :global(html[data-theme='dark']) .article-cover-light {
+    display: none;
+  }
+
+  :global(html[data-theme='light']) .article-cover-dark {
+    display: none;
+  }
+
+  :global(html[data-theme='light']) .article-cover-light {
+    display: block;
+  }
+
   :global(html[data-motion='off']) .article-card:hover,
   :global(html[data-motion='off']) .article-card:hover .article-cover-img,
   :global(html[data-motion='reduced']) .article-card:hover .article-cover-img {

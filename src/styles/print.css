@@ -59,6 +59,7 @@
   #cookie-banner,
   #a11y-panel,
   #mobile-drawer,
+  #mobile-nav-drawer,
   [data-pipeline-rail],
   [data-scroll-backdrop],
   [data-cursor-ring],
@@ -170,6 +171,10 @@
   [data-section-rule],
   [data-about-handoff],
   [data-hero-stage],
+  [data-hero-media],
+  [data-hero-content],
+  [data-hero-portrait],
+  [data-timeline-line],
   .kb-split-word {
     opacity: 1 !important;
     transform: none !important;

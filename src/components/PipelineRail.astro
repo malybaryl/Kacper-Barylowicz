@@ -34,7 +34,7 @@ const STAGES = [
     <span data-rail-summary data-all-passed="false" class="pipeline-rail-summary">0/8</span>
   </div>
 
-  <ol data-rail-list class="relative flex flex-col">
+  <div data-rail-list class="relative">
     <!-- Bulletproof HTML/CSS vertical progress tracks centered mathematically on the 16px node circles -->
     <div
       data-rail-track-wrap
@@ -59,71 +59,73 @@ const STAGES = [
       ></span>
     </div>
 
-    {
-      STAGES.map((stage, index) => {
-        const ariaLabel = t.pipeline.stageJumpTemplate
-          .replace('{num}', stage.num)
-          .replace('{slug}', stage.slug)
-          .replace('{label}', stage.label);
+    <ol class="relative flex flex-col">
+      {
+        STAGES.map((stage, index) => {
+          const ariaLabel = t.pipeline.stageJumpTemplate
+            .replace('{num}', stage.num)
+            .replace('{slug}', stage.slug)
+            .replace('{label}', stage.label);
 
-        return (
-          <li class="relative">
-            <a
-              href={`#${stage.id}`}
-              data-rail-stage={stage.slug}
-              data-stage-state={index === 0 ? 'running' : 'idle'}
-              aria-label={ariaLabel}
-              aria-current={index === 0 ? 'location' : undefined}
-              title={`${stage.num} / ${stage.slug} — ${stage.label}`}
-              class="pipeline-stage-link group relative flex min-h-[44px] items-center gap-2 rounded-lg py-1 pr-1.5 pl-[4px] transition-colors hover:bg-[var(--bg-subtle)]/70"
-            >
-              <!-- Stage Node Circle (fixed 16px at left: 4px -> exact centerline x = 12px at all font scales) -->
-              <span
-                data-rail-node
-                class="pipeline-node relative z-10 flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-full border transition-colors"
-                aria-hidden="true"
+          return (
+            <li class="relative">
+              <a
+                href={`#${stage.id}`}
+                data-rail-stage={stage.slug}
+                data-stage-state={index === 0 ? 'running' : 'idle'}
+                aria-label={ariaLabel}
+                aria-current={index === 0 ? 'location' : undefined}
+                title={`${stage.num} / ${stage.slug} — ${stage.label}`}
+                class="pipeline-stage-link group relative flex min-h-[44px] items-center gap-2 rounded-lg py-1 pr-1.5 pl-[4px] transition-colors hover:bg-[var(--bg-subtle)]/70"
               >
-                <span class="pipeline-icon-idle h-1 w-1 rounded-full bg-[var(--text-muted)]/60"></span>
-
-                <svg
-                  class="pipeline-icon-running hidden h-2.5 w-2.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3"
-                  stroke-linecap="round"
+                <!-- Stage Node Circle (fixed 16px at left: 4px -> exact centerline x = 12px at all font scales) -->
+                <span
+                  data-rail-node
+                  class="pipeline-node relative z-10 flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-full border transition-colors"
+                  aria-hidden="true"
                 >
-                  <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
-                </svg>
+                  <span class="pipeline-icon-idle h-1 w-1 rounded-full bg-[var(--text-muted)]/60"></span>
 
-                <svg
-                  class="pipeline-icon-passed hidden h-2.5 w-2.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3.2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-              </span>
+                  <svg
+                    class="pipeline-icon-running hidden h-2.5 w-2.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  >
+                    <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+                  </svg>
 
-              <!-- Stage Label & Duration -->
-              <span class="min-w-0 flex-1 leading-none" aria-hidden="true">
-                <span class="pipeline-stage-text block truncate font-mono text-[10px] font-semibold">
-                  <span class="pipeline-stage-num opacity-75">{stage.num}</span> {stage.slug}
+                  <svg
+                    class="pipeline-icon-passed hidden h-2.5 w-2.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
                 </span>
-                <span class="pipeline-stage-duration mt-0.5 block font-mono text-[9px]">
-                  {stage.duration}
+
+                <!-- Stage Label & Duration -->
+                <span class="min-w-0 flex-1 leading-none" aria-hidden="true">
+                  <span class="pipeline-stage-text block truncate font-mono text-[10px] font-semibold">
+                    <span class="pipeline-stage-num opacity-75">{stage.num}</span> {stage.slug}
+                  </span>
+                  <span class="pipeline-stage-duration mt-0.5 block font-mono text-[9px]">
+                    {stage.duration}
+                  </span>
                 </span>
-              </span>
-            </a>
-          </li>
-        );
-      })
-    }
-  </ol>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
 </nav>
 
 <style>

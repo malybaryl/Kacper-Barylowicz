@@ -312,6 +312,8 @@ function setupPassivePipelineProgress(cleanups: CleanupFn[]): void {
     }
   };
 
+  let disposed = false;
+
   const onLayoutChange = () => {
     pipeline.remeasure();
     schedule();
@@ -320,9 +322,15 @@ function setupPassivePipelineProgress(cleanups: CleanupFn[]): void {
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', onLayoutChange, { passive: true });
   window.addEventListener('kb:a11y-change', onLayoutChange);
+  if (document.fonts && typeof document.fonts.ready?.then === 'function') {
+    void document.fonts.ready.then(() => {
+      if (!disposed) onLayoutChange();
+    });
+  }
   pipeline.update();
 
   cleanups.push(() => {
+    disposed = true;
     if (rafId) window.cancelAnimationFrame(rafId);
     window.removeEventListener('scroll', schedule);
     window.removeEventListener('resize', onLayoutChange);
@@ -351,6 +359,8 @@ function setupReducedMode(cleanups: CleanupFn[]): void {
     el.style.transition = 'opacity 420ms ease-out';
   });
 
+  const clearTimers = new Set<number>();
+
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -360,12 +370,14 @@ function setupReducedMode(cleanups: CleanupFn[]): void {
         const target = entry.target as HTMLElement;
         target.style.opacity = '1';
         observer.unobserve(target);
-        window.setTimeout(() => {
+        const timerId = window.setTimeout(() => {
+          clearTimers.delete(timerId);
           if (target.style.opacity === '1') {
             target.style.opacity = '';
             target.style.transition = '';
           }
         }, 460);
+        clearTimers.add(timerId);
       });
     },
     { threshold: 0, rootMargin: '0px' }
@@ -375,6 +387,8 @@ function setupReducedMode(cleanups: CleanupFn[]): void {
 
   cleanups.push(() => {
     observer.disconnect();
+    clearTimers.forEach((id) => window.clearTimeout(id));
+    clearTimers.clear();
     targets.forEach((el) => {
       el.style.opacity = '';
       el.style.transition = '';
@@ -1212,8 +1226,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       const flagshipCard = allProjectCards.find((c) => c.dataset.flagship === 'true');
       const regularCards = allProjectCards.filter((c) => c !== flagshipCard);
 
+      let flagshipTween: gsap.core.Tween | null = null;
+      let batchTriggers: ScrollTrigger[] = [];
+      let filterRefreshRaf = 0;
+
       if (flagshipCard && isBelowViewport(flagshipCard, 0.95)) {
-        gsap.fromTo(
+        flagshipTween = gsap.fromTo(
           flagshipCard,
           {
             clipPath: 'inset(8% 4% 8% 4% round 24px)',
@@ -1243,7 +1261,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       if (belowRegular.length > 0) {
         gsap.set(belowRegular, { opacity: 0, y: 28, scale: 0.96 });
 
-        ScrollTrigger.batch(belowRegular, {
+        batchTriggers = ScrollTrigger.batch(belowRegular, {
           start: 'top 90%',
           once: true,
           onEnter: (batch) => {
@@ -1263,6 +1281,14 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
       // Smooth category filter entrance + ScrollTrigger refresh
       const onProjectsFilter = () => {
+        // Retire pending scroll-reveal triggers so scrolling after filtering cannot snap cards back
+        flagshipTween?.scrollTrigger?.kill();
+        flagshipTween = null;
+        if (batchTriggers.length > 0) {
+          batchTriggers.forEach((st) => st.kill());
+          batchTriggers = [];
+        }
+
         const visibleCards = allProjectCards.filter((card) => !card.hidden);
         gsap.killTweensOf(allProjectCards);
         gsap.set(visibleCards, { clearProps: 'clipPath' });
@@ -1279,13 +1305,16 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             clearProps: 'transform,opacity,willChange',
           }
         );
-        window.requestAnimationFrame(() => {
+        if (filterRefreshRaf) window.cancelAnimationFrame(filterRefreshRaf);
+        filterRefreshRaf = window.requestAnimationFrame(() => {
+          filterRefreshRaf = 0;
           ScrollTrigger.refresh();
         });
       };
 
       window.addEventListener('kb:projects-filter-change', onProjectsFilter);
       cleanups.push(() => {
+        if (filterRefreshRaf) window.cancelAnimationFrame(filterRefreshRaf);
         window.removeEventListener('kb:projects-filter-change', onProjectsFilter);
       });
     }
@@ -1342,15 +1371,17 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         const connectorPath = evolutionPaths[idx];
         if (connectorPath) {
           const length = connectorPath.getTotalLength();
-          gsap.set(connectorPath, {
-            strokeDasharray: length,
-            strokeDashoffset: length,
-          });
-          evoTl.to(
-            connectorPath,
-            { strokeDashoffset: 0, duration: 0.24, ease: 'none' },
-            idx * 0.28 + 0.16
-          );
+          if (length > 0) {
+            gsap.set(connectorPath, {
+              strokeDasharray: length,
+              strokeDashoffset: length,
+            });
+            evoTl.to(
+              connectorPath,
+              { strokeDashoffset: 0, duration: 0.24, ease: 'none' },
+              idx * 0.28 + 0.16
+            );
+          }
         }
       });
     }

@@ -82,6 +82,7 @@ interface PortalSlot {
   width: number;
   height: number;
   radius: number;
+  isVideoExclude: boolean;
   ringTiltX: number;
   ringTiltZ: number;
   spinOffset: number;
@@ -154,8 +155,15 @@ const ARTIFACT_VERTEX_COUNT = 2 + ARTIFACT_RING_SEGS * 2; // 18
 const ARTIFACT_FACET_COUNT = ARTIFACT_RING_SEGS * 4; // 32
 const GYRO_SAMPLES_DESKTOP = 36;
 const GYRO_SAMPLES_MOBILE = 20;
-const PORTAL_DURATION_SEC = 0.72;
-const PORTAL_SURGE_DURATION_SEC = 0.55;
+const PORTAL_DURATION_SEC = 0.85;
+const PORTAL_SURGE_DURATION_SEC = 0.62;
+const SPARK_POOL_DESKTOP = 24;
+const SPARK_POOL_MOBILE = 12;
+const SPARK_DURATION_SEC = 0.65;
+const CONSTELLATION_DESKTOP = 28;
+const CONSTELLATION_MOBILE = 14;
+const AMBIENT_PULSE_PERIOD_SEC = 4.5;
+const AMBIENT_PULSE_WAVE_SEC = 1.15;
 
 // Tier 2 zero-overhead live FPS guard thresholds (piggybacks on existing RAF loop)
 const FPS_WARMUP_FRAMES = 12;
@@ -215,6 +223,59 @@ function smoothstep(t: number): number {
 function normalize(v: Vec3): Vec3 {
   const len = Math.hypot(v.x, v.y, v.z) || 1;
   return { x: v.x / len, y: v.y / len, z: v.z / len };
+}
+
+/**
+ * Zero-allocation rotated rounded/chamfered rectangle subpath for expanding 3D prism shells.
+ * Unwinds cleanly into an exact roundedRectPath as rotation reaches 0.
+ */
+function traceMorphPrismFrame(
+  c: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  w: number,
+  h: number,
+  r: number,
+  rot: number
+): void {
+  const hw = w * 0.5;
+  const hh = h * 0.5;
+  if (Math.abs(rot) <= 0.015) {
+    roundedRectPath(c, cx - hw, cy - hh, w, h, r);
+    return;
+  }
+
+  const rad = Math.max(0, Math.min(r, hw * 0.45, hh * 0.45));
+  const cr = Math.cos(rot);
+  const sr = Math.sin(rot);
+
+  // 8 chamfered perimeter points rotated around (cx, cy) — zero allocations
+  const x0 = -hw + rad;
+  const y0 = -hh;
+  const x1 = hw - rad;
+  const y1 = -hh;
+  const x2 = hw;
+  const y2 = -hh + rad;
+  const x3 = hw;
+  const y3 = hh - rad;
+  const x4 = hw - rad;
+  const y4 = hh;
+  const x5 = -hw + rad;
+  const y5 = hh;
+  const x6 = -hw;
+  const y6 = hh - rad;
+  const x7 = -hw;
+  const y7 = -hh + rad;
+
+  c.moveTo(cx + x0 * cr - y0 * sr, cy + x0 * sr + y0 * cr);
+  c.lineTo(cx + x1 * cr - y1 * sr, cy + x1 * sr + y1 * cr);
+  c.lineTo(cx + x2 * cr - y2 * sr, cy + x2 * sr + y2 * cr);
+  c.lineTo(cx + x3 * cr - y3 * sr, cy + x3 * sr + y3 * cr);
+  c.lineTo(cx + x4 * cr - y4 * sr, cy + x4 * sr + y4 * cr);
+  c.lineTo(cx + x5 * cr - y5 * sr, cy + x5 * sr + y5 * cr);
+  c.lineTo(cx + x6 * cr - y6 * sr, cy + x6 * sr + y6 * cr);
+  c.lineTo(cx + x7 * cr - y7 * sr, cy + x7 * sr + y7 * cr);
+  c.closePath();
 }
 
 /**
@@ -935,6 +996,7 @@ export function initMorphStage3D(
       width: 0,
       height: 0,
       radius: 16,
+      isVideoExclude: false,
       ringTiltX: 0.62,
       ringTiltZ: 0.34,
       spinOffset: 0,
@@ -947,11 +1009,40 @@ export function initMorphStage3D(
       width: 0,
       height: 0,
       radius: 16,
+      isVideoExclude: false,
       ringTiltX: 0.78,
       ringTiltZ: -0.34,
       spinOffset: 0,
     },
   ];
+
+  // Fixed pre-allocated Corner Burst Sparks pool (24 desktop / 12 mobile, zero GC)
+  const sparkX = new Float32Array(SPARK_POOL_DESKTOP);
+  const sparkY = new Float32Array(SPARK_POOL_DESKTOP);
+  const sparkVx = new Float32Array(SPARK_POOL_DESKTOP);
+  const sparkVy = new Float32Array(SPARK_POOL_DESKTOP);
+  const sparkLife = new Float32Array(SPARK_POOL_DESKTOP);
+  const sparkLen = new Float32Array(SPARK_POOL_DESKTOP);
+  let sparkCursor = 0;
+
+  // Fixed pre-allocated Living Ambient 3D Constellation pool (28 desktop / 14 mobile, zero GC)
+  const partX = new Float32Array(CONSTELLATION_DESKTOP);
+  const partY = new Float32Array(CONSTELLATION_DESKTOP);
+  const partZ = new Float32Array(CONSTELLATION_DESKTOP);
+  const partPhase = new Float32Array(CONSTELLATION_DESKTOP);
+  const partSpeed = new Float32Array(CONSTELLATION_DESKTOP);
+  for (let i = 0; i < CONSTELLATION_DESKTOP; i += 1) {
+    // Deterministic golden-ratio spread across 3D perspective volume
+    const u = ((i + 0.5) * 0.61803398875) % 1;
+    const v = ((i * 0.38196601125 + 0.17) % 1);
+    const depthSlot = (i % 7) / 6; // ensures balanced foreground (< 0.92) & backdrop layers
+    partX[i] = (u - 0.5) * 2.15;
+    partY[i] = (v - 0.5) * 2.1;
+    partZ[i] = 0.52 + depthSlot * 1.55;
+    partPhase[i] = i * 1.37;
+    partSpeed[i] = 0.45 + (i % 5) * 0.16;
+  }
+
   const anchorX = new Float32Array(4);
   const anchorY = new Float32Array(4);
   const sampleOut: PerimeterSample = { px: 0, py: 0, nx: 0, ny: 0 };
@@ -975,9 +1066,11 @@ export function initMorphStage3D(
   let targetPointerY = 0;
   let smoothPointerX = 0;
   let smoothPointerY = 0;
+  let idleTime = 0;
   let idleAngleY = 0;
   let artifactSpin = 0;
   let nodeTravelPhase = 0;
+  let ambientPulseTimer = 1.6;
   let hasPulsed = false;
   let pulsePhase = 0;
   let portalSurge = 0;
@@ -1502,9 +1595,12 @@ export function initMorphStage3D(
 
     const parallaxX = isDesktop ? smoothPointerX * 26 : 0;
     const parallaxY = isDesktop ? smoothPointerY * 18 : 0;
+    // Continuous living breathing hover bob so the 3D centerpiece visibly breathes at idle
+    const hoverBobY = Math.sin(idleTime * 1.55) * (isDesktop ? 8.5 : 4.5);
+    const breathScale = 1 + Math.sin(idleTime * 1.55) * 0.025;
 
     let artCenterX = width * normX + parallaxX;
-    let artCenterY = height * normY + parallaxY;
+    let artCenterY = height * normY + parallaxY + hoverBobY;
 
     const pulseScale = pulsePhase > 0 ? 1 + Math.sin(pulsePhase * Math.PI) * 0.16 : 1;
     const surgeEnvelope = portalSurge > 0 ? Math.sin(Math.pow(portalSurge, 0.55) * Math.PI) : 0;
@@ -1512,7 +1608,8 @@ export function initMorphStage3D(
     const artRadius =
       (isDesktop ? Math.min(width, height) * 0.13 : Math.min(44, width * 0.112)) *
       pulseScale *
-      surgeScale;
+      surgeScale *
+      breathScale;
 
     // Smooth dynamic detour around visible [data-video-exclude] frame so the artifact
     // glides cleanly beside the YouTube showcase (evenodd clip still guarantees 0px bleed)
@@ -1701,6 +1798,37 @@ export function initMorphStage3D(
       isLightTheme ? 0.52 : 0.58,
       isDesktop ? 1.25 : 1.0
     );
+
+    // Orbiting gyroscopic satellite nodes behind the artifact (zero extra trig)
+    const halfGyro = gyroSamples >> 1;
+    const satBackR = isDesktop ? 2.6 : 2.0;
+    let hasBackSats = false;
+    ctx!.beginPath();
+    if (gyro1Z[0] > 0) {
+      ctx!.moveTo(gyro1X[0] + satBackR, gyro1Y[0]);
+      ctx!.arc(gyro1X[0], gyro1Y[0], satBackR, 0, TAU);
+      hasBackSats = true;
+    }
+    if (gyro1Z[halfGyro] > 0) {
+      ctx!.moveTo(gyro1X[halfGyro] + satBackR, gyro1Y[halfGyro]);
+      ctx!.arc(gyro1X[halfGyro], gyro1Y[halfGyro], satBackR, 0, TAU);
+      hasBackSats = true;
+    }
+    if (gyro2Z[0] > 0) {
+      ctx!.moveTo(gyro2X[0] + satBackR, gyro2Y[0]);
+      ctx!.arc(gyro2X[0], gyro2Y[0], satBackR, 0, TAU);
+      hasBackSats = true;
+    }
+    if (gyro2Z[halfGyro] > 0) {
+      ctx!.moveTo(gyro2X[halfGyro] + satBackR, gyro2Y[halfGyro]);
+      ctx!.arc(gyro2X[halfGyro], gyro2Y[halfGyro], satBackR, 0, TAU);
+      hasBackSats = true;
+    }
+    if (hasBackSats) {
+      ctx!.globalAlpha = isLightTheme ? 0.5 : 0.6;
+      ctx!.fillStyle = colors.artifactGyroBack;
+      ctx!.fill();
+    }
     ctx!.globalAlpha = 1;
 
     // 5. FRONT LAYER (`frontCtx`, z-20, IN FRONT OF <main> divs, strictly video-clipped!)
@@ -1722,8 +1850,9 @@ export function initMorphStage3D(
       isDesktop ? 1.8 : 1.35
     );
 
-    // Batched front vertex cores
+    // Batched front vertex cores + orbiting front gyro satellite nodes
     const artDotR = isDesktop ? 2.6 : 2.0;
+    const satFrontR = isDesktop ? 3.2 : 2.4;
     frontCtx.beginPath();
     let hasArtVerts = false;
     for (let i = 0; i < ARTIFACT_VERTEX_COUNT; i += 1) {
@@ -1735,8 +1864,28 @@ export function initMorphStage3D(
         hasArtVerts = true;
       }
     }
+    if (gyro1Z[0] <= 0) {
+      frontCtx.moveTo(gyro1X[0] + satFrontR, gyro1Y[0]);
+      frontCtx.arc(gyro1X[0], gyro1Y[0], satFrontR, 0, TAU);
+      hasArtVerts = true;
+    }
+    if (gyro1Z[halfGyro] <= 0) {
+      frontCtx.moveTo(gyro1X[halfGyro] + satFrontR, gyro1Y[halfGyro]);
+      frontCtx.arc(gyro1X[halfGyro], gyro1Y[halfGyro], satFrontR, 0, TAU);
+      hasArtVerts = true;
+    }
+    if (gyro2Z[0] <= 0) {
+      frontCtx.moveTo(gyro2X[0] + satFrontR, gyro2Y[0]);
+      frontCtx.arc(gyro2X[0], gyro2Y[0], satFrontR, 0, TAU);
+      hasArtVerts = true;
+    }
+    if (gyro2Z[halfGyro] <= 0) {
+      frontCtx.moveTo(gyro2X[halfGyro] + satFrontR, gyro2Y[halfGyro]);
+      frontCtx.arc(gyro2X[halfGyro], gyro2Y[halfGyro], satFrontR, 0, TAU);
+      hasArtVerts = true;
+    }
     if (hasArtVerts) {
-      frontCtx.globalAlpha = isLightTheme ? 0.82 : 0.92;
+      frontCtx.globalAlpha = isLightTheme ? 0.84 : 0.94;
       frontCtx.fillStyle = colors.artifactVertex;
       frontCtx.fill();
     }
@@ -1754,6 +1903,21 @@ export function initMorphStage3D(
     frontCtx.globalAlpha = isLightTheme ? 0.88 : 0.95;
     frontCtx.fillStyle = colors.artifactCoreCenter;
     frontCtx.fill();
+
+    // Calm periodic ambient breathing pulse ring every ~4.5s (strictly inside video cutout!)
+    if (ambientPulseTimer < AMBIENT_PULSE_WAVE_SEC && pulsePhase <= 0) {
+      const ap = ambientPulseTimer / AMBIENT_PULSE_WAVE_SEC;
+      const apEase = 1 - Math.pow(1 - ap, 3);
+      const apAlpha = (1 - ap) * (1 - ap) * (isLightTheme ? 0.24 : 0.3);
+      if (apAlpha > 0.008) {
+        frontCtx.beginPath();
+        frontCtx.arc(artCenterX, artCenterY, artRadius * (1.05 + apEase * 0.95), 0, TAU);
+        frontCtx.globalAlpha = apAlpha;
+        frontCtx.strokeStyle = colors.artifactGyroFront;
+        frontCtx.lineWidth = (isDesktop ? 1.5 : 1.15) * (1 - ap * 0.4);
+        frontCtx.stroke();
+      }
+    }
 
     // Expanding astrolabe completion pulse ring on 8/8 passed
     if (pulsePhase > 0) {
@@ -1805,43 +1969,178 @@ export function initMorphStage3D(
   }
 
   /**
-   * Renders active 3D section-emergence portals inside the main RAF loop.
-   * Strict +2 batched draw calls per active portal (0 when idle), zero GC, zero rgba():
-   *   1. backCtx (z-0): 4 corner projection rays shooting from live artifact to target corners.
-   *   2. frontCtx (z-20, inside evenodd video cutout): bright near-core ray streaks +
-   *      expanding 3D angled faceted portal ring (scale 0.25 -> 1.75).
+   * Renders the Continuous Living Ambient 3D Constellation (28 desktop / 14 mobile).
+   * Zero allocations, 1 batched stroke on backCtx (z-0) + 1 batched micro-highlight stroke
+   * on frontCtx (z-20, strictly inside evenodd video cutout). Elongates smoothly into
+   * sleek velocity warp-streaks during fast scroll!
+   */
+  function drawAmbientConstellation(dt: number, isDesktop: boolean): void {
+    const count = isDesktop ? CONSTELLATION_DESKTOP : CONSTELLATION_MOBILE;
+    const halfW = width * 0.5;
+    const halfH = height * 0.5;
+    const scrollDrift = -scrollVelocity * dt * 0.00024;
+    const baseWarp = clamp(scrollVelocity * 0.0125, -24, 24);
+
+    let hasBack = false;
+    let hasFront = false;
+
+    ctx!.beginPath();
+    if (frontCtx) {
+      frontCtx.beginPath();
+    }
+
+    for (let i = 0; i < count; i += 1) {
+      const z = partZ[i];
+      const invZ = 1 / z;
+
+      // Continuous gentle scroll parallax + seamless vertical wrap
+      let ny = partY[i] + scrollDrift * invZ;
+      if (ny < -1.15) ny += 2.3;
+      else if (ny > 1.15) ny -= 2.3;
+      partY[i] = ny;
+
+      const phase = partPhase[i] + idleTime * partSpeed[i];
+      const ox = partX[i] + Math.sin(phase * 0.72) * 0.055;
+      const oy = ny + Math.cos(phase * 0.61) * 0.045;
+
+      const px = halfW + ox * halfW * invZ + (isDesktop ? smoothPointerX * 22 * invZ : 0);
+      const py = halfH + oy * halfH * invZ + (isDesktop ? smoothPointerY * 14 * invZ : 0);
+
+      if (px < -30 || px > width + 30 || py < -30 || py > height + 30) {
+        continue;
+      }
+
+      const streakHalf = 0.3 + Math.abs(baseWarp) * invZ * 0.52;
+      if (z < 0.92 && frontCtx) {
+        frontCtx.moveTo(px, py - streakHalf);
+        frontCtx.lineTo(px, py + streakHalf);
+        hasFront = true;
+      } else {
+        ctx!.moveTo(px, py - streakHalf);
+        ctx!.lineTo(px, py + streakHalf);
+        hasBack = true;
+      }
+    }
+
+    if (hasBack) {
+      ctx!.lineCap = 'round';
+      ctx!.globalAlpha = isLightTheme ? 0.28 : 0.36;
+      ctx!.strokeStyle = colors.ribbonPrimary;
+      ctx!.lineWidth = isDesktop ? 2.4 : 1.9;
+      ctx!.stroke();
+      ctx!.lineCap = 'butt';
+      ctx!.globalAlpha = 1;
+    }
+
+    if (frontCtx && hasFront) {
+      frontCtx.lineCap = 'round';
+      frontCtx.globalAlpha = isLightTheme ? 0.42 : 0.52;
+      frontCtx.strokeStyle = colors.artifactVertex;
+      frontCtx.lineWidth = isDesktop ? 2.8 : 2.2;
+      frontCtx.stroke();
+      frontCtx.lineCap = 'butt';
+      frontCtx.globalAlpha = 1;
+    }
+  }
+
+  /**
+   * Advances and renders Corner Burst Sparks in 1 single batched draw call on frontCtx
+   * (strictly inside evenodd video cutout!). Zero per-frame allocations.
+   */
+  function updateAndDrawSparks(dt: number, isDesktop: boolean): void {
+    const budget = isDesktop ? SPARK_POOL_DESKTOP : SPARK_POOL_MOBILE;
+    const drag = Math.exp(-3.8 * dt);
+    let hasSparks = false;
+
+    if (frontCtx) {
+      frontCtx.beginPath();
+    }
+
+    for (let i = 0; i < budget; i += 1) {
+      const life = sparkLife[i];
+      if (life <= 0) continue;
+
+      const nextLife = life - dt / SPARK_DURATION_SEC;
+      if (nextLife <= 0) {
+        sparkLife[i] = 0;
+        continue;
+      }
+      sparkLife[i] = nextLife;
+
+      sparkVx[i] *= drag;
+      sparkVy[i] *= drag;
+      const sx = sparkX[i] + sparkVx[i] * dt;
+      const sy = sparkY[i] + sparkVy[i] * dt;
+      sparkX[i] = sx;
+      sparkY[i] = sy;
+
+      if (frontCtx) {
+        const tailScale = 0.042 * sparkLen[i] * nextLife;
+        frontCtx.moveTo(sx, sy);
+        frontCtx.lineTo(sx - sparkVx[i] * tailScale, sy - sparkVy[i] * tailScale);
+        hasSparks = true;
+      }
+    }
+
+    if (frontCtx && hasSparks) {
+      frontCtx.lineCap = 'round';
+      frontCtx.globalAlpha = isLightTheme ? 0.78 : 0.9;
+      frontCtx.strokeStyle = colors.signalNode;
+      frontCtx.lineWidth = isDesktop ? 2.1 : 1.65;
+      frontCtx.stroke();
+      frontCtx.lineCap = 'butt';
+      frontCtx.globalAlpha = 1;
+    }
+  }
+
+  /**
+   * Renders active 3D Morph-to-Div Portals inside the main RAF loop (zero GC, zero rgba()):
+   *   1. backCtx (z-0): 4 energy projection beams + 2 trailing concentric 3D prism frames
+   *      expanding from the artifact core into the emerging div outline (1 batched stroke).
+   *   2. frontCtx (z-20, strictly inside evenodd video cutout): leading expanding 3D prism
+   *      wireframe shell locking onto exact target outline + near-core beams + expanding
+   *      faceted portal shockwave ring (1 batched stroke).
    */
   function drawSectionPortals(scrollX: number, scrollY: number, isDesktop: boolean): void {
     const ox = lastArtCenterX;
     const oy = lastArtCenterY;
     const ringSides = isDesktop ? 8 : 6;
+    const startSize = isDesktop ? 38 : 28;
 
     for (let p = 0; p < 2; p += 1) {
       const slot = portalSlots[p];
       if (!slot.active) continue;
 
       const phase = slot.phase;
-      const rampIn = Math.min(1, phase / 0.07);
+      const rampIn = Math.min(1, phase / 0.06);
       const fade = rampIn * (1 - phase) * (1 - phase);
       if (fade <= 0.004) continue;
 
-      const rayReach = smoothstep(Math.min(1, phase / 0.26));
-      const rayTail = smoothstep(Math.max(0, (phase - 0.34) / 0.66)) * 0.42;
+      const rayReach = smoothstep(Math.min(1, phase / 0.28));
+      const rayTail = smoothstep(Math.max(0, (phase - 0.36) / 0.64)) * 0.46;
 
-      const vx = slot.docLeft - scrollX;
-      const vy = slot.docTop - scrollY;
-      const cornerIn = Math.min(slot.radius * 0.3, 10);
+      // Pad video targets outward by 8px so the morphing prism shell locks cleanly outside the bezel
+      const bezelPad = slot.isVideoExclude ? 8 : 0;
+      const vx = slot.docLeft - scrollX - bezelPad;
+      const vy = slot.docTop - scrollY - bezelPad;
+      const targetW = slot.width + bezelPad * 2;
+      const targetH = slot.height + bezelPad * 2;
+      const targetR = slot.radius + bezelPad * 0.5;
+      const targetCx = vx + targetW * 0.5;
+      const targetCy = vy + targetH * 0.5;
+      const rotSign = slot.ringTiltZ >= 0 ? 1 : -1;
 
+      const cornerIn = Math.min(targetR * 0.3, 10);
       anchorX[0] = vx + cornerIn;
       anchorY[0] = vy + cornerIn;
-      anchorX[1] = vx + slot.width - cornerIn;
+      anchorX[1] = vx + targetW - cornerIn;
       anchorY[1] = vy + cornerIn;
-      anchorX[2] = vx + slot.width - cornerIn;
-      anchorY[2] = vy + slot.height - cornerIn;
+      anchorX[2] = vx + targetW - cornerIn;
+      anchorY[2] = vy + targetH - cornerIn;
       anchorX[3] = vx + cornerIn;
-      anchorY[3] = vy + slot.height - cornerIn;
+      anchorY[3] = vy + targetH - cornerIn;
 
-      // Batched Draw Call 1 (backCtx z-0): 4 corner projection rays
+      // Batched Draw Call 1 (backCtx z-0): 4 energy projection beams + 2 trailing 3D prism frames
       ctx!.beginPath();
       for (let c = 0; c < 4; c += 1) {
         const dx = anchorX[c] - ox;
@@ -1849,20 +2148,44 @@ export function initMorphStage3D(
         ctx!.moveTo(ox + dx * rayTail, oy + dy * rayTail);
         ctx!.lineTo(ox + dx * rayReach, oy + dy * rayReach);
       }
-      ctx!.globalAlpha = (isLightTheme ? 0.54 : 0.68) * fade;
+
+      // Concentric prism frames 1 & 2 (trailing depth tunnel from artifact core -> div frame)
+      for (let f = 1; f <= 2; f += 1) {
+        const fRaw = clamp((phase - f * 0.085) / 0.58, 0, 1);
+        if (fRaw <= 0.01) continue;
+        const fMorph = 1 - Math.pow(1 - fRaw, 3);
+        const fCx = ox + (targetCx - ox) * fMorph;
+        const fCy = oy + (targetCy - oy) * fMorph;
+        const fW = startSize + (targetW - startSize) * fMorph;
+        const fH = startSize + (targetH - startSize) * fMorph;
+        const fR = 4 + (targetR - 4) * fMorph;
+        const fRot = (1 - fMorph) * (0.46 + f * 0.16) * rotSign;
+        traceMorphPrismFrame(ctx!, fCx, fCy, fW, fH, fR, fRot);
+      }
+
+      ctx!.globalAlpha = (isLightTheme ? 0.52 : 0.66) * fade;
       ctx!.strokeStyle = colors.ribbonPrimary;
       ctx!.lineWidth = isDesktop ? 1.55 : 1.2;
       ctx!.stroke();
       ctx!.globalAlpha = 1;
 
       // Batched Draw Call 2 (frontCtx z-20, strictly inside evenodd video cutout):
-      // bright near-core streaks + expanding 3D faceted portal ring (0.25 -> 1.75)
+      // leading expanding 3D prism shell (frame 0) + near-core beams + faceted portal shockwave ring
       if (frontCtx) {
         const coreTip = Math.min(rayReach, 0.38);
         const coreTail = rayTail * 0.55;
         const ringEase = 1 - Math.pow(1 - phase, 3);
-        const ringRadius = lastArtRadius * (0.25 + ringEase * 1.5);
-        const ringSpin = slot.spinOffset + phase * 1.05;
+        const ringRadius = lastArtRadius * (0.25 + ringEase * 1.55);
+        const ringSpin = slot.spinOffset + phase * 1.1;
+
+        const leadRaw = clamp(phase / 0.56, 0, 1);
+        const leadMorph = 1 - Math.pow(1 - leadRaw, 3);
+        const leadCx = ox + (targetCx - ox) * leadMorph;
+        const leadCy = oy + (targetCy - oy) * leadMorph;
+        const leadW = startSize + (targetW - startSize) * leadMorph;
+        const leadH = startSize + (targetH - startSize) * leadMorph;
+        const leadR = 4 + (targetR - 4) * leadMorph;
+        const leadRot = (1 - leadMorph) * 0.52 * rotSign;
 
         frontCtx.beginPath();
         if (coreTip > coreTail) {
@@ -1873,6 +2196,8 @@ export function initMorphStage3D(
             frontCtx.lineTo(ox + dx * coreTip, oy + dy * coreTip);
           }
         }
+
+        traceMorphPrismFrame(frontCtx, leadCx, leadCy, leadW, leadH, leadR, leadRot);
 
         traceFacetedPortalRing(
           frontCtx,
@@ -1897,7 +2222,7 @@ export function initMorphStage3D(
           );
         }
 
-        frontCtx.globalAlpha = (isLightTheme ? 0.74 : 0.88) * fade;
+        frontCtx.globalAlpha = (isLightTheme ? 0.76 : 0.9) * fade;
         frontCtx.strokeStyle = colors.artifactGyroFront;
         frontCtx.lineWidth = isDesktop ? 1.85 : 1.4;
         frontCtx.stroke();
@@ -1963,9 +2288,11 @@ export function initMorphStage3D(
     const absVel = Math.abs(scrollVelocity);
     const speedBoost = 1 + Math.min(3.2, absVel * 0.0015);
     const surgeSpinBoost = portalSurge > 0 ? Math.sin(portalSurge * Math.PI) * 3.8 : 0;
+    idleTime += dt;
     idleAngleY += dt * 0.24 * speedBoost;
     artifactSpin += dt * (0.42 + Math.min(2.6, absVel * 0.0014) + surgeSpinBoost);
     nodeTravelPhase = (nodeTravelPhase + dt * (0.11 + Math.min(0.7, absVel * 0.00055))) % 1;
+    ambientPulseTimer = (ambientPulseTimer + dt) % AMBIENT_PULSE_PERIOD_SEC;
 
     if (pulsePhase > 0) {
       pulsePhase += dt * 0.85;
@@ -2262,13 +2589,17 @@ export function initMorphStage3D(
       );
     }
 
+    // Continuous Living Ambient 3D Constellation (backCtx + frontCtx inside evenodd cutout!)
+    drawAmbientConstellation(dt, isDesktop);
+
     // Heroic Traveling Volumetric 3D Faceted Artifact (backCtx z-0 + frontCtx z-20, video-clipped)
     drawTravelingArtifact(idxA, idxB, localT, scrollX, scrollY, isDesktop);
 
-    // Active 3D Section-Emergence Portals (still strictly inside frontCtx evenodd video cutout!)
+    // Active 3D Morph-to-Div Portals & Corner Burst Sparks (strictly inside evenodd video cutout!)
     if (hasActivePortal) {
       drawSectionPortals(scrollX, scrollY, isDesktop);
     }
+    updateAndDrawSparks(dt, isDesktop);
 
     if (frontCtx && hasVideoClip) {
       frontCtx.restore();
@@ -2328,6 +2659,7 @@ export function initMorphStage3D(
       let tWidth = 0;
       let tHeight = 0;
       let tRadius = 16;
+      let isVideoExclude = targetEl.hasAttribute('data-video-exclude');
       let found = false;
 
       for (let i = 0; i < wrapTargets.length; i += 1) {
@@ -2337,6 +2669,7 @@ export function initMorphStage3D(
           tWidth = wrapTargets[i].width;
           tHeight = wrapTargets[i].height;
           tRadius = wrapTargets[i].radius;
+          isVideoExclude = isVideoExclude || wrapTargets[i].isVideoExclude;
           found = true;
           break;
         }
@@ -2350,6 +2683,7 @@ export function initMorphStage3D(
             tWidth = videoExcludeTargets[i].width;
             tHeight = videoExcludeTargets[i].height;
             tRadius = videoExcludeTargets[i].radius;
+            isVideoExclude = true;
             found = true;
             break;
           }
@@ -2387,9 +2721,56 @@ export function initMorphStage3D(
       slot.width = tWidth;
       slot.height = tHeight;
       slot.radius = tRadius;
+      slot.isVideoExclude = isVideoExclude;
       slot.ringTiltX = parity === 0 ? 0.62 : 0.78;
       slot.ringTiltZ = parity === 0 ? 0.34 : -0.34;
       slot.spinOffset = artifactSpin;
+
+      // Spawn Corner Burst Sparks into pre-allocated Float32Array ring buffer (zero GC)
+      const isDesktopNow = width >= 1024;
+      const sparkBudget = isDesktopNow ? SPARK_POOL_DESKTOP : SPARK_POOL_MOBILE;
+      const burstCount = isDesktopNow ? 12 : 6;
+      const coreCount = burstCount >> 1;
+      const ox = hasArtifactFrame ? lastArtCenterX : width * 0.5;
+      const oy = hasArtifactFrame ? lastArtCenterY : height * 0.5;
+      const pad = isVideoExclude ? 9 : 0;
+      const vx = docLeft - window.scrollX - pad;
+      const vy = docTop - window.scrollY - pad;
+      const vw = tWidth + pad * 2;
+      const vh = tHeight + pad * 2;
+      const baseAngle = Math.atan2(vy + vh * 0.5 - oy, vx + vw * 0.5 - ox);
+
+      for (let s = 0; s < burstCount; s += 1) {
+        const idx = sparkCursor % sparkBudget;
+        sparkCursor = (sparkCursor + 1) % sparkBudget;
+
+        if (s < coreCount) {
+          // Artifact core radial burst streaks toward target
+          const spread = ((s / Math.max(1, coreCount - 1)) - 0.5) * 1.9 + (parity === 0 ? 0.12 : -0.12);
+          const ang = baseAngle + spread;
+          const speed = (isDesktopNow ? 260 : 175) + (s % 3) * 58;
+          sparkX[idx] = ox + Math.cos(ang) * 10;
+          sparkY[idx] = oy + Math.sin(ang) * 10;
+          sparkVx[idx] = Math.cos(ang) * speed;
+          sparkVy[idx] = Math.sin(ang) * speed;
+          sparkLen[idx] = 1.15;
+        } else {
+          // Outward corner sparks shooting cleanly off the 4 target corners
+          const ci = (s - coreCount) % 4;
+          const cx = ci === 0 || ci === 3 ? vx : vx + vw;
+          const cy = ci < 2 ? vy : vy + vh;
+          const dirX = ci === 0 || ci === 3 ? -1 : 1;
+          const dirY = ci < 2 ? -1 : 1;
+          const cornerAng = Math.atan2(dirY, dirX) + ((s % 3) - 1) * 0.24;
+          const speed = (isDesktopNow ? 210 : 140) + (s % 3) * 45;
+          sparkX[idx] = cx;
+          sparkY[idx] = cy;
+          sparkVx[idx] = Math.cos(cornerAng) * speed;
+          sparkVy[idx] = Math.sin(cornerAng) * speed;
+          sparkLen[idx] = 0.95;
+        }
+        sparkLife[idx] = 1;
+      }
 
       // Kinetic surge on the 3D artifact so it visibly ejects/projects the section
       portalSurge = 0.001;
@@ -2400,6 +2781,7 @@ export function initMorphStage3D(
       portalSlots[0].phase = 0;
       portalSlots[1].active = false;
       portalSlots[1].phase = 0;
+      sparkLife.fill(0);
       portalSurge = 0;
       hasArtifactFrame = false;
       if (rafId) {

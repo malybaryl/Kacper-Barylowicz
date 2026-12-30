@@ -55,7 +55,13 @@ export interface UiDictionary {
     };
     langSwitchLabel: string;
     langSwitchShort: string;
+    langMenuLabel: string;
+    langOptions: {
+      pl: string;
+      en: string;
+    };
     motionToggleLabel: string;
+    motionMenuLabel: string;
     motionNames: {
       full: string;
       reduced: string;
@@ -63,6 +69,9 @@ export interface UiDictionary {
     };
     a11yButtonLabel: string;
     a11yButtonShort: string;
+    drawerThemeLabel: string;
+    drawerMotionLabel: string;
+    drawerLanguageLabel: string;
   };
   a11y: {
     title: string;
@@ -194,18 +203,24 @@ export const UI: Record<Locale, UiDictionary> = {
         recommendations: 'Rekomendacje',
         contact: 'Kontakt',
       },
-      themeToggleLabel: 'Przełącz motyw kolorystyczny',
+      themeToggleLabel: 'Przełącz motyw (Ciemny / Jasny)',
       themeShort: {
-        dark: 'SDET',
-        light: 'Enterprise',
+        dark: 'Ciemny',
+        light: 'Jasny',
       },
       themeNames: {
-        dark: 'Dark SDET',
-        light: 'Light Enterprise',
+        dark: 'Ciemny',
+        light: 'Jasny',
       },
-      langSwitchLabel: 'Switch language to English',
-      langSwitchShort: 'EN',
+      langSwitchLabel: 'Zmień język interfejsu',
+      langSwitchShort: 'PL',
+      langMenuLabel: 'Wybierz język',
+      langOptions: {
+        pl: 'Polski (PL)',
+        en: 'English (EN)',
+      },
       motionToggleLabel: 'Zmień poziom animacji',
+      motionMenuLabel: 'Wybierz poziom animacji',
       motionNames: {
         full: 'Animacje: pełne',
         reduced: 'Animacje: ograniczone',
@@ -213,6 +228,9 @@ export const UI: Record<Locale, UiDictionary> = {
       },
       a11yButtonLabel: 'Otwórz panel dostępności',
       a11yButtonShort: 'Dostępność',
+      drawerThemeLabel: 'Motyw',
+      drawerMotionLabel: 'Animacje',
+      drawerLanguageLabel: 'Język',
     },
     a11y: {
       title: 'Panel dostępności',
@@ -279,7 +297,7 @@ export const UI: Record<Locale, UiDictionary> = {
             year: '2026',
             stack: 'Astro 5, TypeScript, Tailwind CSS v4, WCAG 2.2 AA',
             summary:
-              'Motywy Dark SDET i Light Enterprise, dostępność WCAG 2.2 AA, trasy PL/EN i połączenie własnego warsztatu z narzędziami AI.',
+              'Motywy ciemny i jasny, dostępność WCAG 2.2 AA, trasy PL/EN i połączenie własnego warsztatu z narzędziami AI.',
           },
         ],
       },
@@ -334,7 +352,7 @@ export const UI: Record<Locale, UiDictionary> = {
         {
           name: 'kb_theme',
           category: 'Funkcjonalne',
-          purpose: 'Zapamiętuje wybrany motyw (Dark SDET / Light Enterprise).',
+          purpose: 'Zapamiętuje wybrany motyw (Ciemny / Jasny).',
           duration: '12 miesięcy',
         },
         {
@@ -409,18 +427,24 @@ export const UI: Record<Locale, UiDictionary> = {
         recommendations: 'Recommendations',
         contact: 'Contact',
       },
-      themeToggleLabel: 'Switch color theme',
+      themeToggleLabel: 'Switch theme (Dark / Light)',
       themeShort: {
-        dark: 'SDET',
-        light: 'Enterprise',
+        dark: 'Dark',
+        light: 'Light',
       },
       themeNames: {
-        dark: 'Dark SDET',
-        light: 'Light Enterprise',
+        dark: 'Dark',
+        light: 'Light',
       },
-      langSwitchLabel: 'Przełącz język na polski',
-      langSwitchShort: 'PL',
+      langSwitchLabel: 'Change interface language',
+      langSwitchShort: 'EN',
+      langMenuLabel: 'Select language',
+      langOptions: {
+        pl: 'Polski (PL)',
+        en: 'English (EN)',
+      },
       motionToggleLabel: 'Change animation level',
+      motionMenuLabel: 'Select animation level',
       motionNames: {
         full: 'Motion: full',
         reduced: 'Motion: reduced',
@@ -428,6 +452,9 @@ export const UI: Record<Locale, UiDictionary> = {
       },
       a11yButtonLabel: 'Open accessibility panel',
       a11yButtonShort: 'Accessibility',
+      drawerThemeLabel: 'Theme',
+      drawerMotionLabel: 'Motion',
+      drawerLanguageLabel: 'Language',
     },
     a11y: {
       title: 'Accessibility panel',
@@ -494,7 +521,7 @@ export const UI: Record<Locale, UiDictionary> = {
             year: '2026',
             stack: 'Astro 5, TypeScript, Tailwind CSS v4, WCAG 2.2 AA',
             summary:
-              'Dark SDET and Light Enterprise themes, WCAG 2.2 AA accessibility, bilingual routes, and hands-on coding paired with AI tools.',
+              'Dark and Light themes, WCAG 2.2 AA accessibility, bilingual routes, and hands-on coding paired with AI tools.',
           },
         ],
       },
@@ -549,7 +576,7 @@ export const UI: Record<Locale, UiDictionary> = {
         {
           name: 'kb_theme',
           category: 'Functional',
-          purpose: 'Remembers your selected theme (Dark SDET / Light Enterprise).',
+          purpose: 'Remembers your selected theme (Dark / Light).',
           duration: '12 months',
         },
         {

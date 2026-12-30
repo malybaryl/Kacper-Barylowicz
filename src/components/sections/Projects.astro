@@ -44,7 +44,6 @@ const copy =
         viewDetails: 'Zobacz case study',
         showingTemplate: 'Wyświetlane projekty: {count} z {total}',
         emptyState: 'Brak projektów w wybranej kategorii.',
-        hscrollHint: 'Przewijaj pionowo, aby płynnie przeglądać projekty poziomo',
       }
     : {
         stageBadge: '05 / e2e',
@@ -58,7 +57,6 @@ const copy =
         viewDetails: 'View case study',
         showingTemplate: 'Showing {count} of {total} projects',
         emptyState: 'No projects found in this category.',
-        hscrollHint: 'Scroll vertically to glide smoothly across project cards',
       };
 ---
 
@@ -78,6 +76,11 @@ const copy =
           {copy.stageBadge}
         </span>
         <h2 class="text-[var(--text)]">{copy.heading}</h2>
+        <span
+          data-section-rule
+          aria-hidden="true"
+          class="section-accent-rule block h-[2px] w-16 origin-left rounded-full"
+        ></span>
         <p class="text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
           {copy.subtitle}
         </p>
@@ -138,57 +141,47 @@ const copy =
       }
     </div>
 
-    <!-- Projects Wrapper & Track (CSS Grid by default; desktop horizontal scroll in full motion mode) -->
+    <!-- Smooth Responsive Project Grid (Zero scroll hijacking; featured flagship spotlight on All) -->
     <div class="mt-10" data-projects-wrapper>
       <div
-        data-projects-hscroll-ui
-        aria-hidden="true"
-        class="projects-hscroll-ui mb-4 hidden items-center justify-between gap-4"
-      >
-        <span class="inline-flex items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
-          <span class="h-1.5 w-1.5 rounded-full bg-[var(--accent)]"></span>
-          <span>{copy.hscrollHint}</span>
-        </span>
-        <div class="h-1 w-32 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-          <div
-            data-projects-hscroll-bar
-            class="h-full w-full origin-left bg-[var(--accent)]"
-            style="transform: scaleX(0);"
-          >
-          </div>
-        </div>
-      </div>
-
-      <div
-        class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+        class="projects-grid grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
         data-projects-track
+        data-active-filter="all"
       >
         {
-          allProjects.map((project) => {
+          allProjects.map((project, index) => {
             const { data } = project;
             const detailUrl = getLocalePath(`/projects/${data.slug}/`, locale);
             const coverImage = data.images[0];
             const topTags = data.tags.slice(0, 4);
             const extraTagCount = Math.max(0, data.tags.length - topTags.length);
             const updatedLabel = formatProjectDate(data.updatedDate, locale);
+            const isFlagship = index === 0 && data.featured;
 
             return (
               <article
                 data-project-card
                 data-category={data.category}
-                class="project-card group flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] transition-transform duration-200 hover:-translate-y-1 hover:border-[var(--accent)]"
+                data-featured={data.featured ? 'true' : 'false'}
+                data-flagship={isFlagship ? 'true' : undefined}
+                class:list={[
+                  'project-card group flex flex-col overflow-hidden rounded-2xl border bg-[var(--bg-elevated)] transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-[var(--accent)] hover:shadow-lg',
+                  data.featured
+                    ? 'border-[var(--accent)]/45 shadow-md'
+                    : 'border-[var(--border)] shadow-xs',
+                ]}
               >
                 <a
                   href={detailUrl}
-                  class="flex h-full flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-inset"
+                  class="project-card-link flex h-full flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-inset"
                 >
                   <!-- Media Preview -->
-                  <div class="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg-subtle)]">
+                  <div class="project-card-media relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg-subtle)]">
                     {data.video ? (
                       <div class="relative h-full w-full bg-[var(--bg)]">
                         <video
                           data-ambient-video
-                          class="ambient-video h-full w-full object-cover"
+                          class="ambient-video h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
                           muted
                           loop
                           playsinline
@@ -216,7 +209,7 @@ const copy =
                         alt={coverImage.alt[locale]}
                         loading="lazy"
                         decoding="async"
-                        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
                       />
                     ) : (
                       <div
@@ -257,7 +250,7 @@ const copy =
                   </div>
 
                   <!-- Card Body -->
-                  <div class="flex flex-1 flex-col p-5">
+                  <div class="project-card-body flex flex-1 flex-col p-5 sm:p-6">
                     <div class="flex items-center justify-between gap-2 font-mono text-xs text-[var(--text-muted)]">
                       <span>{updatedLabel}</span>
                       <span>#{String(data.order).padStart(2, '0')}</span>
@@ -344,36 +337,36 @@ const copy =
     }
   }
 
-  /* Desktop horizontal pinned scroll layout (activated only in full motion mode when > 2 cards visible) */
-  :global([data-projects-wrapper].projects-hscroll-active) {
-    overflow: hidden;
-  }
+  /* Flagship featured card spans full desktop row when viewing "All" (leaves 15 cards = 5 crisp 3-col rows) */
+  @media (min-width: 1024px) {
+    .projects-grid[data-active-filter='all'] [data-flagship='true'] {
+      grid-column: span 3 / span 3;
+    }
 
-  :global([data-projects-wrapper].projects-hscroll-active .projects-hscroll-ui) {
-    display: flex;
-  }
+    .projects-grid[data-active-filter='all'] [data-flagship='true'] .project-card-link {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
 
-  :global([data-projects-track].projects-hscroll-track) {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    gap: 1.5rem;
-    width: max-content;
-    padding: 0.75rem 0.5rem;
-  }
+    .projects-grid[data-active-filter='all'] [data-flagship='true'] .project-card-media {
+      aspect-ratio: auto;
+      min-height: 310px;
+      height: 100%;
+      border-bottom: 0;
+      border-right: 1px solid var(--border);
+    }
 
-  :global([data-projects-track].projects-hscroll-track > [data-project-card]) {
-    flex: 0 0 360px;
-    width: 360px;
-  }
+    .projects-grid[data-active-filter='all'] [data-flagship='true'] .project-card-body {
+      padding: 2rem;
+      justify-content: center;
+    }
 
-  @media (min-width: 1280px) {
-    :global([data-projects-track].projects-hscroll-track > [data-project-card]) {
-      flex: 0 0 390px;
-      width: 390px;
+    .projects-grid[data-active-filter='all'] [data-flagship='true'] h3 {
+      font-size: clamp(1.3rem, 1.5vw + 0.6rem, 1.65rem);
     }
   }
 
-  /* M5: Subtle 3D tilt glare overlay (desktop hover + fine pointer + full motion only) */
+  /* Silky 3D tilt glare overlay (desktop hover + fine pointer + full motion only) */
   .project-card {
     position: relative;
   }
@@ -381,7 +374,9 @@ const copy =
   @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
     :global(html[data-motion="full"][data-contrast="normal"]) .project-card {
       transform-style: preserve-3d;
-      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 200ms ease,
+        box-shadow 220ms ease;
     }
 
     :global(html[data-motion="full"][data-contrast="normal"]) .project-card::after {
@@ -394,16 +389,16 @@ const copy =
       opacity: var(--tilt-glare-opacity, 0);
       transition: opacity 220ms ease;
       background: radial-gradient(
-        280px circle at var(--tilt-glare-x, 50%) var(--tilt-glare-y, 50%),
-        rgba(255, 255, 255, 0.06),
+        340px circle at var(--tilt-glare-x, 50%) var(--tilt-glare-y, 50%),
+        rgba(255, 255, 255, 0.085),
         transparent 62%
       );
     }
 
     :global(html[data-theme="light"][data-motion="full"][data-contrast="normal"]) .project-card::after {
       background: radial-gradient(
-        280px circle at var(--tilt-glare-x, 50%) var(--tilt-glare-y, 50%),
-        rgba(37, 99, 235, 0.045),
+        340px circle at var(--tilt-glare-x, 50%) var(--tilt-glare-y, 50%),
+        rgba(37, 99, 235, 0.06),
         transparent 62%
       );
     }
@@ -438,6 +433,7 @@ const copy =
       ];
 
       const applyFilter = (selected: string) => {
+        track.dataset.activeFilter = selected;
         let visibleCount = 0;
 
         cards.forEach((card) => {

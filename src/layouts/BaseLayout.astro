@@ -4,6 +4,7 @@ import '../styles/print.css';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 import PipelineRail from '../components/PipelineRail.astro';
+import GlobalScrollBackdrop from '../components/GlobalScrollBackdrop.astro';
 import AccessibilityPanel from '../components/AccessibilityPanel.astro';
 import CookieBanner from '../components/CookieBanner.astro';
 import { getUi, SOCIAL_LINKS } from '../i18n/ui';
@@ -250,6 +251,8 @@ const jsonLd = {
   <body class="min-h-screen-dvh flex flex-col bg-[var(--bg)] text-[var(--text)]">
     <a href="#main-content" class="skip-link">{t.skipToContent}</a>
 
+    {showPipeline && <GlobalScrollBackdrop />}
+
     <Navbar locale={locale} currentPath={canonicalPath} showPipeline={showPipeline} />
 
     {showPipeline && <PipelineRail locale={locale} />}
@@ -258,7 +261,7 @@ const jsonLd = {
       id="main-content"
       tabindex="-1"
       data-has-pipeline-rail={showPipeline ? '' : undefined}
-      class="flex-1 focus:outline-none"
+      class="relative z-10 flex-1 focus:outline-none"
     >
       <slot />
     </main>

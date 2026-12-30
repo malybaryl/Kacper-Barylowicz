@@ -30,17 +30,6 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
     subtitle: 'Studia inżynierskie z informatyki, trwająca magisterka oraz planowane studia z zarządzania projektami IT.',
     items: [
       {
-        id: 'us',
-        institution: 'Uniwersytet Śląski w Katowicach',
-        period: '2026 – 2027',
-        field: 'Informatyka',
-        faculty: 'Wydział Nauk Ścisłych i Technicznych',
-        degreeLine: 'Studia magisterskie (II stopnia)',
-        status: 'in_progress',
-        statusLabel: 'W trakcie',
-        note: 'Pogłębianie wiedzy z inżynierii oprogramowania, systemów rozproszonych i praktycznych metod AI.',
-      },
-      {
         id: 'polsl',
         institution: 'Politechnika Śląska',
         period: '2022 – 2026',
@@ -50,6 +39,17 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
         status: 'completed',
         statusLabel: 'Ukończone · inż.',
         note: 'Podstawy algorytmiki, sieci komputerowych i inżynierii oprogramowania. Praca inżynierska dotyczyła platformy agentów AI typu Computer Use.',
+      },
+      {
+        id: 'us',
+        institution: 'Uniwersytet Śląski w Katowicach',
+        period: '2026 – 2027',
+        field: 'Informatyka',
+        faculty: 'Wydział Nauk Ścisłych i Technicznych',
+        degreeLine: 'Studia magisterskie (II stopnia)',
+        status: 'in_progress',
+        statusLabel: 'W trakcie',
+        note: 'Pogłębianie wiedzy z inżynierii oprogramowania, systemów rozproszonych i praktycznych metod AI.',
       },
       {
         id: 'wsb',
@@ -71,17 +71,6 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
     subtitle: 'Computer Science B.Eng. degree, ongoing Master’s studies, and a planned IT Project Management track.',
     items: [
       {
-        id: 'us',
-        institution: 'University of Silesia in Katowice',
-        period: '2026 – 2027',
-        field: 'Computer Science',
-        faculty: 'Faculty of Science and Technology',
-        degreeLine: "Master's Degree (Second-Cycle)",
-        status: 'in_progress',
-        statusLabel: 'In progress',
-        note: 'Expanding knowledge in software engineering, distributed systems, and applied AI.',
-      },
-      {
         id: 'polsl',
         institution: 'Silesian University of Technology',
         period: '2022 – 2026',
@@ -91,6 +80,17 @@ export const EDUCATION_DATA: Record<Locale, EducationContent> = {
         status: 'completed',
         statusLabel: 'Completed · B.Eng.',
         note: 'Core foundations in algorithms, computer networks, and software engineering, finished with a B.Eng. thesis on AI Computer-Use agents.',
+      },
+      {
+        id: 'us',
+        institution: 'University of Silesia in Katowice',
+        period: '2026 – 2027',
+        field: 'Computer Science',
+        faculty: 'Faculty of Science and Technology',
+        degreeLine: "Master's Degree (Second-Cycle)",
+        status: 'in_progress',
+        statusLabel: 'In progress',
+        note: 'Expanding knowledge in software engineering, distributed systems, and applied AI.',
       },
       {
         id: 'wsb',

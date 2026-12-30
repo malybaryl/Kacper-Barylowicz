@@ -40,12 +40,13 @@ const shortLevelLabels = {
 
     <!-- Infinite CSS Marquee Strip (pauses on hover/focus, static wrapped list when motion reduced/off) -->
     <div
+      data-skills-marquee
       class="skills-marquee mb-8 rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] py-3.5"
       role="region"
       aria-label={skills.marqueeLabel}
       tabindex="0"
     >
-      <div class="skills-marquee-inner flex w-max items-center">
+      <div data-skills-marquee-inner class="skills-marquee-inner flex w-max items-center">
         <ul class="skills-marquee-track flex shrink-0 items-center gap-2.5 px-2.5">
           {
             MARQUEE_TOOLS.map((tool) => (

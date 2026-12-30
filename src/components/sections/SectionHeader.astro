@@ -25,6 +25,12 @@ const { stageNumber, stageSlug, title, subtitle, headingId } = Astro.props;
       {title}
     </h2>
 
+    <span
+      data-section-rule
+      aria-hidden="true"
+      class="section-accent-rule block h-[2px] w-16 origin-left rounded-full"
+    ></span>
+
     {
       subtitle && (
         <p class="max-w-[65ch] text-base leading-[1.7] text-[var(--text-muted)]">

@@ -47,6 +47,7 @@ const initialQuote = quotes[0];
   </div>
 
   <!-- Stage 1: Opening Viewport — Minimal Impact Headline + Sequential Boot Console -->
+  <div class="hero-opening-gutter">
   <div
     data-hero-opening
     data-stage-frame="default"
@@ -284,145 +285,117 @@ const initialQuote = quotes[0];
       </a>
     </div>
   </div>
+  </div>
 
-  <!-- Stage 2: Scroll-Revealed Cinematic Portrait Frame + Sliding Quote Card -->
-  <div
-    id="hero-showcase"
-    data-hero-reveal-stage
-    class="relative z-10 mx-auto w-full max-w-7xl px-4 pt-2 pb-16 sm:px-6 sm:pt-4 sm:pb-24 lg:px-8"
-  >
+  <div id="hero-showcase" class="relative z-10 border-t border-[var(--border)]">
+    <figure data-hero-portrait-frame data-wrap-target class="hero-portrait-frame relative isolate m-0">
+      <img
+        src={withBase('/img/me-2026.webp')}
+        alt={hero.portraitAlt}
+        width="900"
+        height="1198"
+        fetchpriority="high"
+        decoding="async"
+        class="hero-portrait-image absolute inset-0 h-full w-full object-cover"
+      />
+      <figcaption class="hero-portrait-caption absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 to-transparent px-6 pt-16 pb-6 font-mono text-sm font-semibold text-slate-100 sm:px-10">
+        {hero.name}
+      </figcaption>
+    </figure>
+
     <div
-      data-hero-portrait-frame
-      data-wrap-target
-      class="hero-portrait-frame overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--bg-elevated)]/95 shadow-2xl"
+      data-text-safe
+      class="hero-quote-panel flex min-w-0 flex-col gap-8 bg-[var(--bg-elevated)] text-[var(--text)]"
+      data-quote-widget
+      data-quotes={JSON.stringify(quotes)}
+      data-counter-prefix={hero.quoteCounterPrefix}
     >
-      <div class="grid grid-cols-1 lg:grid-cols-12">
-        <!-- Near-Full-Width Cinematic Portrait Panel (object-cover object-[50%_20%], head & shoulders cleanly framed) -->
-        <div class="relative overflow-hidden bg-[var(--bg-subtle)] lg:col-span-6">
-          <img
-            src={withBase('/img/me-2026.webp')}
-            alt={hero.portraitAlt}
-            width="900"
-            height="1198"
-            fetchpriority="high"
-            decoding="async"
-            class="aspect-[4/5] max-h-[480px] w-full object-cover object-[50%_20%] sm:aspect-auto sm:h-[520px] sm:max-h-none lg:h-[560px]"
-          />
-          <div
-            class="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-slate-950/75 via-slate-950/25 to-transparent px-5 pt-12 pb-4"
-            aria-hidden="true"
+      <div class="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 border-b border-[var(--border)]/80 pb-4">
+        <span class="font-mono text-xs font-semibold tracking-wider text-[var(--accent)] uppercase">
+          {hero.quoteHeading}
+        </span>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            data-quote-prev
+            aria-label={hero.prevQuoteLabel}
+            title={hero.prevQuoteLabel}
+            class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
           >
-            <span class="font-mono text-xs font-semibold text-slate-100">
-              {hero.name}
-            </span>
-            <span class="font-mono text-[11px] font-medium text-emerald-300">
-              {hero.stageNumber} / {hero.stageSlug}
-            </span>
-          </div>
-        </div>
-
-        <!-- Sliding-In Editorial Quote Card (Interactive Switcher with all 24 verified real quotes) -->
-        <div
-          data-hero-quote-card
-          data-text-safe
-          class="flex min-w-0 flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-6 lg:p-10 xl:p-12"
-          data-quote-widget
-          data-quotes={JSON.stringify(quotes)}
-          data-counter-prefix={hero.quoteCounterPrefix}
-        >
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)]/80 pb-4">
-            <span class="font-mono text-xs font-semibold tracking-wider text-[var(--accent)] uppercase">
-              {hero.quoteHeading}
-            </span>
-
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                data-quote-prev
-                aria-label={hero.prevQuoteLabel}
-                title={hero.prevQuoteLabel}
-                class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
-              >
-                <svg
-                  class="h-4 w-4 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M19 12H5"></path>
-                  <path d="m12 19-7-7 7-7"></path>
-                </svg>
-              </button>
-
-              <span
-                data-quote-counter
-                class="min-w-[7ch] text-center font-mono text-xs tabular-nums text-[var(--text-muted)]"
-                aria-label={`${hero.quoteCounterPrefix} 1 / ${quotes.length}`}
-              >
-                1 / {quotes.length}
-              </span>
-
-              <button
-                type="button"
-                data-quote-next
-                aria-label={hero.nextQuoteLabel}
-                title={hero.nextQuoteLabel}
-                class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
-              >
-                <svg
-                  class="h-4 w-4 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M5 12h14"></path>
-                  <path d="m12 5 7 7-7 7"></path>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <figure
-            data-quote-body
-            aria-atomic="true"
-            class="my-auto space-y-5 transition-opacity duration-200"
-          >
-            <span
-              class="block font-mono text-4xl leading-none font-bold text-[var(--accent)]/60 select-none"
+            <svg
+              class="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
               aria-hidden="true"
             >
-              “
-            </span>
-            <blockquote
-              data-quote-text
-              class="text-lg leading-relaxed font-medium text-[var(--text)] italic sm:text-xl lg:text-2xl"
-            >
-              “{initialQuote.text}”
-            </blockquote>
-            <figcaption class="flex flex-wrap items-baseline gap-x-2 gap-y-1 pt-1 text-sm">
-              <cite data-quote-author class="font-semibold not-italic text-[var(--accent)]">
-                — {initialQuote.author}
-              </cite>
-              <span data-quote-role class="text-[var(--text-muted)]">
-                · {initialQuote.role}
-              </span>
-            </figcaption>
-          </figure>
+              <path d="M19 12H5"></path>
+              <path d="m12 19-7-7 7-7"></path>
+            </svg>
+          </button>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)]/80 pt-4 font-mono text-xs text-[var(--text-muted)]">
-            <span>{hero.role}</span>
-            <span class="text-[var(--accent)]">{hero.terminalStatus}</span>
-          </div>
+          <span
+            data-quote-counter
+            class="min-w-[7ch] text-center font-mono text-xs tabular-nums text-[var(--text-muted)]"
+            aria-label={`${hero.quoteCounterPrefix} 1 / ${quotes.length}`}
+          >
+            1 / {quotes.length}
+          </span>
+
+          <button
+            type="button"
+            data-quote-next
+            aria-label={hero.nextQuoteLabel}
+            title={hero.nextQuoteLabel}
+            class="touch-target inline-flex cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            <svg
+              class="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14"></path>
+              <path d="m12 5 7 7-7 7"></path>
+            </svg>
+          </button>
         </div>
       </div>
+
+      <figure
+        data-quote-body
+        aria-atomic="true"
+        class="mx-auto w-full max-w-3xl space-y-5 transition-opacity duration-200"
+      >
+        <span
+          class="block font-mono text-5xl leading-none font-bold text-[var(--accent)]/60 select-none"
+          aria-hidden="true"
+        >
+          “
+        </span>
+        <blockquote
+          data-quote-text
+          class="break-words text-[clamp(1.125rem,2.4vw,2.1rem)] leading-snug font-medium text-[var(--text)]"
+        >
+          “{initialQuote.text}”
+        </blockquote>
+        <figcaption class="flex flex-wrap items-baseline gap-x-2 gap-y-1 pt-1 text-sm">
+          <cite data-quote-author class="font-semibold not-italic text-[var(--accent)]">
+            — {initialQuote.author}
+          </cite>
+          <span data-quote-role class="text-[var(--text-muted)]">
+            · {initialQuote.role}
+          </span>
+        </figcaption>
+      </figure>
     </div>
   </div>
 </section>
@@ -466,11 +439,44 @@ const initialQuote = quotes[0];
     );
   }
 
-  /* Safe default states for Stage 2 frame in reduced/off/no-JS/print modes */
   .hero-portrait-frame {
-    opacity: 1;
-    clip-path: none;
-    transform: none;
+    min-block-size: 100svh;
+    background: var(--bg-subtle);
+  }
+
+  .hero-portrait-image {
+    object-position: 50% 30%;
+  }
+
+  .hero-quote-panel {
+    padding: clamp(1.5rem, 5vw, 5rem);
+    border-block-start: 1px solid var(--border);
+  }
+
+  @media screen and (min-width: 1280px) {
+    .hero-opening-gutter {
+      padding-left: var(--pipeline-rail-clearance, 0px);
+    }
+
+    .hero-portrait-caption {
+      padding-left: 9rem;
+    }
+
+    .hero-quote-panel {
+      padding-left: calc(clamp(1.5rem, 5vw, 5rem) + var(--pipeline-rail-clearance, 0px));
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) {
+    .hero-portrait-image {
+      object-position: 50% 20%;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-height: 36rem) {
+    .hero-portrait-image {
+      object-position: 50% 15%;
+    }
   }
 
   /* Hide ambient videos and restore opaque scrim in High Contrast, Reduced, or Motion Off */
@@ -502,6 +508,8 @@ const initialQuote = quotes[0];
     }
 
     .hero-portrait-frame {
+      min-block-size: 0;
+      aspect-ratio: 4 / 3;
       opacity: 1 !important;
       clip-path: none !important;
       transform: none !important;

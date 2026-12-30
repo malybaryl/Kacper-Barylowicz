@@ -1,5 +1,5 @@
 import type Lenis from 'lenis';
-import type { MorphStageController, PortalMode } from './morphStage3d';
+import type { MaterializerStyle, MorphStageController, PortalMode } from './morphStage3d';
 import { getCookie, type MotionMode } from '../utils/cookies';
 
 type CleanupFn = () => void;
@@ -105,27 +105,6 @@ function getLayoutDocTop(el: Element): number {
     : el.getBoundingClientRect().top + window.scrollY;
 }
 
-/**
- * Untransformed document-space X coordinate via offsetParent walk.
- * Immune to active GSAP x/scale/rotateY transforms during ScrollTrigger.refresh().
- */
-function getLayoutDocLeft(el: Element): number {
-  if (!(el instanceof HTMLElement)) {
-    return el.getBoundingClientRect().left + window.scrollX;
-  }
-  let left = 0;
-  let curr: HTMLElement | null = el;
-  while (curr) {
-    left += curr.offsetLeft;
-    if (curr !== el) {
-      left += curr.clientLeft;
-    }
-    curr = curr.offsetParent as HTMLElement | null;
-  }
-  return el.offsetParent !== null || el === document.body || left > 0
-    ? left
-    : el.getBoundingClientRect().left + window.scrollX;
-}
 
 function isBelowInitialFold(el: Element, threshold = 0.92): boolean {
   return getLayoutDocTop(el) > window.innerHeight * threshold;
@@ -750,9 +729,11 @@ function setupProjectCardTilt(
   const cachedRects = new WeakMap<HTMLElement, DOMRect>();
   const pendingRafs = new Map<HTMLElement, number>();
   const perCardCleanups: CleanupFn[] = [];
+  const activeTilts = new Map<HTMLElement, CleanupFn>();
 
   const clearRects = () => {
     cards.forEach((card) => cachedRects.delete(card));
+    activeTilts.forEach((reset) => reset());
   };
 
   window.addEventListener('scroll', clearRects, { passive: true });
@@ -761,6 +742,7 @@ function setupProjectCardTilt(
 
   cards.forEach((card) => {
     const resetCard = () => {
+      activeTilts.delete(card);
       const raf = pendingRafs.get(card);
       if (raf !== undefined) {
         window.cancelAnimationFrame(raf);
@@ -778,6 +760,7 @@ function setupProjectCardTilt(
       if (card.dataset.kbEmerging === 'true' || isTweeningFn(card)) return;
       cachedRects.set(card, card.getBoundingClientRect());
       card.style.willChange = 'transform';
+      activeTilts.set(card, resetCard);
     };
 
     const onMove = (event: PointerEvent) => {
@@ -815,6 +798,7 @@ function setupProjectCardTilt(
       });
 
       pendingRafs.set(card, raf);
+      activeTilts.set(card, resetCard);
     };
 
     card.addEventListener('pointerenter', onEnter);
@@ -1347,7 +1331,45 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     };
 
-    // Helper: tracked bidirectional bespoke 3D scrub entrance with dual-direction portal hooks
+    const addMaterialization = (
+      timeline: gsap.core.Timeline,
+      target: HTMLElement,
+      style: MaterializerStyle
+    ): CleanupFn => {
+      const open = 'inset(0% 0% 0% 0%)';
+      const closed: Record<MaterializerStyle, string> = {
+        'laser-y': 'inset(0% 0% 100% 0%)',
+        'laser-x': 'inset(0% 100% 0% 0%)',
+        'holo-rise': 'inset(100% 0% 0% 0%)',
+        'iris-split': 'inset(0% 50% 0% 50%)',
+        'radial-bloom': 'polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%)',
+        fission: 'inset(50% 50% 50% 50%)',
+        'project-iris': 'inset(35% 38% 35% 38%)',
+        'dock-iris': 'inset(22% 17% 22% 17%)',
+      };
+      const aperture = style === 'radial-bloom'
+        ? 'polygon(50% -50%, 150% 50%, 50% 150%, -50% 50%)'
+        : open;
+      target.dataset.kbMaterializing = '';
+
+      timeline.fromTo(target, { clipPath: closed[style] }, {
+        clipPath: aperture,
+        clearProps: 'clipPath',
+        duration: timeline.duration() || 1,
+        ease: 'none',
+        onUpdate(this: gsap.core.Tween) {
+          morphStage?.setMaterializer(target, this.progress(), style);
+        },
+      }, 0);
+
+      return () => {
+        morphStage?.setMaterializer(target, 0, style);
+        delete target.dataset.kbMaterializing;
+        gsap.set(target, { clearProps: 'clipPath' });
+      };
+    };
+
+    // Helper: tracked bidirectional bespoke 3D scrub entrance with dual-direction portal & live laser materializer hooks
     const createBespokeEntrance = (
       elements: HTMLElement[],
       triggerEl: Element | null,
@@ -1355,6 +1377,10 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         secondaryElements?: HTMLElement[];
         portalTarget?: HTMLElement | null;
         portalMode?: PortalMode;
+        materializer?: {
+          targetEl: HTMLElement;
+          style: MaterializerStyle;
+        };
         solidifyStagger?: number | null;
         start?: string;
         startRatio?: number;
@@ -1372,6 +1398,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         secondaryElements = [],
         portalTarget = null,
         portalMode = 'prism',
+        materializer,
         solidifyStagger = 0,
         start = 'top 89%',
         startRatio = 0.96,
@@ -1415,6 +1442,10 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       let lastPortalMs = 0;
 
       const tl = gsap.timeline({
+        onUpdate(this: gsap.core.Timeline) {
+          const progress = this.progress();
+          setEmergingFlag(elements, progress > 0.005 && progress < 1);
+        },
         scrollTrigger: {
           start: range.start,
           end: range.end,
@@ -1446,28 +1477,27 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             }
           },
           onUpdate: (self) => {
-            const transitioning = self.progress > 0.005 && self.progress < 0.995;
-            setEmergingFlag(elements, transitioning);
             if (self.direction < 0) {
               clearSolidifyFlash(elements);
             }
           },
-          onScrubComplete: (self) => {
-            if (self.progress >= 0.995) {
-              setEmergingFlag(elements, false);
-              gsap.set(allElements, { clearProps: 'transform,clipPath,willChange' });
-            } else if (self.progress <= 0.005) {
-              setEmergingFlag(elements, false);
+          onScrubComplete: () => {
+            if (tl.progress() === 1) {
+              gsap.set(allElements, { clearProps: 'transform,willChange' });
             }
           },
         },
       });
 
       buildScrubTimeline(tl, elements, secondaryElements);
+      const clearMaterialization = materializer
+        ? addMaterialization(tl, materializer.targetEl, materializer.style)
+        : undefined;
 
       const kill = () => {
         tl.scrollTrigger?.kill();
         tl.kill();
+        clearMaterialization?.();
         setEmergingFlag(elements, false);
         clearSolidifyFlash(elements);
         gsap.set(allElements, { clearProps: 'transform,opacity,clipPath,willChange' });
@@ -1475,86 +1505,6 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
       cleanups.push(kill);
       return { kill };
-    };
-
-    // Helper: directional 3D section launch sculpted from the traveling 3D artifact (bidirectional scrub)
-    const emergeFromArtifact = (
-      elements: HTMLElement[],
-      triggerEl: Element | null,
-      options: {
-        portalTarget?: HTMLElement | null;
-        portalMode?: PortalMode;
-        stagger?: number;
-        startRatio?: number;
-        endRatio?: number;
-      } = {}
-    ): { kill: () => void } => {
-      const {
-        stagger = 0.08,
-        startRatio = 0.96,
-        endRatio = 0.62,
-        portalTarget = null,
-        portalMode = 'prism',
-      } = options;
-      const effectiveStagger = Math.min(stagger, 0.35 / Math.max(1, elements.length));
-      const resolvedPortalTarget =
-        portalTarget ?? (triggerEl instanceof HTMLElement ? triggerEl : elements[0] ?? null);
-
-      return createBespokeEntrance(elements, triggerEl, {
-        portalTarget: resolvedPortalTarget,
-        portalMode,
-        solidifyStagger: effectiveStagger,
-        startRatio,
-        endRatio,
-        buildScrubTimeline: (tl, els) => {
-          const isDesktop = window.innerWidth >= 1024;
-          const maxX = isDesktop ? 260 : 76;
-          const maxY = isDesktop ? 110 : 54;
-          const corridorX = window.innerWidth * (isDesktop ? 0.91 : 0.88);
-
-          const computeDelta = (idx: number) => {
-            const el = els[idx];
-            if (!el) return { dx: 0, dy: 44, ry: 0, rz: 0 };
-            const layoutW = el.offsetWidth || el.getBoundingClientRect().width;
-            const cx = getLayoutDocLeft(el) - window.scrollX + layoutW * 0.5;
-            const dx = Math.max(-maxX, Math.min(maxX, corridorX - cx));
-            const dy = Math.max(-maxY, Math.min(maxY, isDesktop ? 74 : 42));
-            const ry = Math.max(-28, Math.min(28, -dx * 0.085));
-            const rz = Math.max(-3.5, Math.min(3.5, dx * 0.012));
-            return { dx, dy, ry, rz };
-          };
-
-          tl.fromTo(
-            els,
-            {
-              x: (idx: number) => computeDelta(idx).dx,
-              y: (idx: number) => computeDelta(idx).dy,
-              scale: isDesktop ? 0.56 : 0.72,
-              rotateY: (idx: number) => computeDelta(idx).ry,
-              rotateX: isDesktop ? 24 : 16,
-              rotateZ: (idx: number) => computeDelta(idx).rz,
-              opacity: 0.06,
-              clipPath: 'inset(20% 16% 20% 16% round 32px)',
-              transformPerspective: 1200,
-              transformOrigin: 'center center',
-            },
-            {
-              x: 0,
-              y: 0,
-              scale: 1,
-              rotateY: 0,
-              rotateX: 0,
-              rotateZ: 0,
-              opacity: 1,
-              clipPath: 'inset(0% 0% 0% 0% round 16px)',
-              duration: 0.85,
-              stagger: effectiveStagger,
-              ease: 'power2.out',
-            },
-            0
-          );
-        },
-      });
     };
 
     // 3. Hero (01 / checkout): Sequential Console Boot + Role Scramble + Split-Word H1
@@ -1750,13 +1700,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       startHeroOpening();
     }
 
-    // 3b. Hero Stage 1 -> Stage 2 Cinematic Portrait Unfold & Quote Slide-In
+    // 3b. Hero opening and full-height portrait aperture
     const heroMedia = document.querySelector<HTMLElement>('[data-hero-media]');
     const heroOpening = document.querySelector<HTMLElement>('[data-hero-opening]');
     const heroContent = document.querySelector<HTMLElement>('[data-hero-content]');
     const heroConsole = document.querySelector<HTMLElement>('[data-hero-console]');
     const heroPortraitFrame = document.querySelector<HTMLElement>('[data-hero-portrait-frame]');
-    const heroQuoteCard = document.querySelector<HTMLElement>('[data-hero-quote-card]');
 
     if (heroOpening) {
       const openingTl = gsap.timeline({
@@ -1796,77 +1745,26 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
     }
 
-    if (heroPortraitFrame) {
-      gsap.fromTo(
-        heroPortraitFrame,
-        {
-          clipPath: 'inset(18% 14% 18% 14% round 34px)',
-          scale: 0.72,
-          ...(enable3DSpatial
-            ? {
-                transformPerspective: 1200,
-                rotateX: 22,
-                rotateY: -8,
-                transformOrigin: 'center bottom',
-              }
-            : {}),
+    if (heroPortraitFrame && enable3DSpatial) {
+      // Start when the portrait's center aperture reaches the viewport and finish before it fills the screen.
+      const portraitRange = getSafeScrubRange(heroPortraitFrame, 0.65, 0.24);
+      const portraitTimeline = gsap.timeline({
+        scrollTrigger: {
+          start: portraitRange.start,
+          end: portraitRange.end,
+          scrub: true,
+          invalidateOnRefresh: true,
         },
-        {
-          clipPath: 'inset(0% 0% 0% 0% round 20px)',
-          scale: 1,
-          ...(enable3DSpatial
-            ? { transformPerspective: 1200, rotateX: 0, rotateY: 0 }
-            : {}),
-          ease: 'none',
-          scrollTrigger: {
-            trigger: heroPortraitFrame,
-            start: 'top 92%',
-            end: 'top 28%',
-            scrub: 0.6,
-          },
-        }
-      );
-
-      // Fire bidirectional 3D prism portal burst on enter (down) and reverse gather on leaveBack (up)
-      if (enable3DSpatial && isBelowInitialFold(heroPortraitFrame, 0.92)) {
-        ScrollTrigger.create({
-          trigger: heroPortraitFrame,
-          start: 'top 92%',
-          onEnter: () => {
-            if (heroPortraitFrame.getBoundingClientRect().bottom >= 0) {
-              morphStage?.triggerSectionPortal(heroPortraitFrame, 'prism', false);
-              triggerSolidifyFlash([heroPortraitFrame], 0);
-            }
-          },
-          onLeaveBack: () => {
-            clearSolidifyFlash([heroPortraitFrame]);
-            morphStage?.triggerSectionPortal(heroPortraitFrame, 'prism', true);
-          },
-        });
-      }
+      });
+      const clearPortrait = addMaterialization(portraitTimeline, heroPortraitFrame, 'project-iris');
+      cleanups.push(() => {
+        portraitTimeline.scrollTrigger?.kill();
+        portraitTimeline.kill();
+        clearPortrait();
+      });
     }
 
-    if (heroQuoteCard) {
-      const isDesktopQuote = window.matchMedia('(min-width: 1024px)').matches;
-      gsap.fromTo(
-        heroQuoteCard,
-        isDesktopQuote ? { x: 36, opacity: 0.2 } : { y: 24, opacity: 0.2 },
-        {
-          x: 0,
-          y: 0,
-          opacity: 1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: heroPortraitFrame ?? heroQuoteCard,
-            start: 'top 86%',
-            end: 'top 30%',
-            scrub: 0.6,
-          },
-        }
-      );
-    }
-
-    const aboutHandoff = document.querySelector<HTMLElement>('[data-about-handoff]');
+    const aboutHandoff = document.querySelector<HTMLElement>('[data-about-handoff] > header');
     if (aboutHandoff) {
       gsap.fromTo(
         aboutHandoff,
@@ -2120,37 +2018,18 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       }
     }
 
-    // 5b. About Console Window: Bidirectional Holographic Blueprint Roll-Down + 'scan' Portal + Scrubbed Typewriter & Bio/Metrics
+    // 5b. About Console Window: Bidirectional Top-to-Bottom 3D Laser Print ('laser-y') + Scrubbed Typewriter & Bio/Metrics
     const aboutConsole = document.querySelector<HTMLElement>('[data-about-console]');
     if (aboutConsole) {
       createBespokeEntrance([aboutConsole], aboutConsole, {
         portalTarget: aboutConsole,
         portalMode: 'scan',
+        materializer: { targetEl: aboutConsole, style: 'laser-y' },
         solidifyStagger: 0,
         startRatio: 0.96,
         endRatio: 0.62,
         buildScrubTimeline: (tl, els) => {
-          const isDesktop = window.innerWidth >= 1024;
-          tl.fromTo(
-            els,
-            {
-              scaleY: isDesktop ? 0.34 : 0.54,
-              rotateX: isDesktop ? 26 : 16,
-              clipPath: 'inset(0% 0% 72% 0% round 20px)',
-              opacity: 0.14,
-              transformPerspective: 1200,
-              transformOrigin: 'top center',
-            },
-            {
-              scaleY: 1,
-              rotateX: 0,
-              clipPath: 'inset(0% 0% 0% 0% round 16px)',
-              opacity: 1,
-              duration: 0.9,
-              ease: 'power2.out',
-            },
-            0
-          );
+          tl.fromTo(els, { opacity: 0.36 }, { opacity: 1, duration: 1, ease: 'none' }, 0);
         },
       });
     }
@@ -2201,8 +2080,8 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     const aboutParas = Array.from(document.querySelectorAll<HTMLElement>('[data-about-para]'));
     if (aboutParas.length > 0) {
       revealStagger(aboutParas, aboutConsole ?? aboutParas[0], {
-        x: -10,
-        y: 18,
+        x: 0,
+        y: 16,
         stagger: 0.08,
         startRatio: 0.95,
         endRatio: 0.6,
@@ -2351,20 +2230,21 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
     const skillsGrid = skillCards[0]?.parentElement ?? null;
     const skillPills = Array.from(document.querySelectorAll<HTMLElement>('#skills article li'));
     if (skillsGrid && skillCards.length > 0) {
-      // Bidirectional 4-Way Mitosis Split from Center synced with 'split' 3D portal + scrubbed pill cascade
+      // Bidirectional Object-Core Fission Split from central 3D DNA Helix synced 1:1 with live 'fission' conduits
       createBespokeEntrance(skillCards, skillsGrid, {
         secondaryElements: skillPills,
         portalTarget: skillsGrid,
         portalMode: 'split',
+        materializer: { targetEl: skillsGrid, style: 'fission' },
         solidifyStagger: 0.055,
         startRatio: 0.96,
         endRatio: 0.62,
         buildScrubTimeline: (tl, els, pills) => {
           const isWideGrid = window.innerWidth >= 768;
           const isDesktop = window.innerWidth >= 1024;
-          const fromX = isDesktop ? 64 : isWideGrid ? 34 : 18;
-          const fromY = isDesktop ? 28 : isWideGrid ? 18 : 22;
-          const fromRotY = isDesktop ? 28 : isWideGrid ? 20 : 12;
+          const fromX = isDesktop ? 68 : isWideGrid ? 36 : 16;
+          const fromY = isDesktop ? 32 : isWideGrid ? 20 : 22;
+          const fromRotY = isDesktop ? 26 : isWideGrid ? 18 : 10;
 
           tl.fromTo(
             els,
@@ -2372,7 +2252,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
               x: (idx: number) => (idx % 2 === 0 ? fromX : -fromX),
               y: (idx: number) => (isWideGrid ? (idx < 2 ? fromY : -fromY) : fromY),
               rotateY: (idx: number) => (idx % 2 === 0 ? fromRotY : -fromRotY),
-              scale: isWideGrid ? 0.5 : 0.76,
+              scale: isWideGrid ? 0.44 : 0.72,
               opacity: 0.08,
               transformPerspective: 1200,
               transformOrigin: 'center center',
@@ -2383,8 +2263,8 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
               rotateY: 0,
               scale: 1,
               opacity: 1,
-              duration: 0.75,
-              stagger: 0.06,
+              duration: 0.78,
+              stagger: 0.055,
               ease: 'power2.out',
             },
             0
@@ -2459,29 +2339,12 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
         createBespokeEntrance([card], item, {
           portalTarget: card,
           portalMode: 'ripple',
+          materializer: { targetEl: card, style: 'laser-x' },
           solidifyStagger: 0,
           startRatio: 0.96,
           endRatio: 0.64,
           buildScrubTimeline: (tl, els) => {
-            const isDesktop = window.innerWidth >= 1024;
-            tl.fromTo(
-              els,
-              {
-                rotateY: isDesktop ? -42 : -22,
-                scaleX: isDesktop ? 0.86 : 0.92,
-                opacity: 0.08,
-                transformPerspective: 1400,
-                transformOrigin: 'left center',
-              },
-              {
-                rotateY: 0,
-                scaleX: 1,
-                opacity: 1,
-                duration: 0.85,
-                ease: 'power2.out',
-              },
-              0
-            );
+            tl.fromTo(els, { opacity: 0.32 }, { opacity: 1, duration: 1, ease: 'none' }, 0);
           },
         });
       }
@@ -2510,33 +2373,24 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       let filterRefreshRaf = 0;
 
       if (flagshipCard) {
-        flagshipEmergence = emergeFromArtifact([flagshipCard], flagshipCard, {
+        flagshipEmergence = createBespokeEntrance([flagshipCard], flagshipCard, {
           portalTarget: flagshipCard,
           portalMode: 'prism',
+          materializer: { targetEl: flagshipCard, style: 'project-iris' },
           startRatio: 0.96,
           endRatio: 0.62,
+          buildScrubTimeline: (tl, els) => {
+            tl.fromTo(els, { opacity: 0.28 }, { opacity: 1, duration: 1, ease: 'none' }, 0);
+          },
         });
       }
 
       if (regularCards.length > 0) {
         const isDesktopMosaic = window.innerWidth >= 1024;
-        const isTabletMosaic = window.innerWidth >= 768 && !isDesktopMosaic;
 
         if (enable3DSpatial) {
-          regularCards.forEach((card, gridIdx) => {
+          regularCards.forEach((card) => {
             if (!isBelowInitialFold(card, 0.92)) return;
-
-            const colRotY = isDesktopMosaic
-              ? gridIdx % 3 === 0
-                ? -11
-                : gridIdx % 3 === 2
-                  ? 11
-                  : 0
-              : isTabletMosaic
-                ? gridIdx % 2 === 0
-                  ? -7
-                  : 7
-                : 0;
 
             const range = getSafeScrubRange(card, 0.96, 0.66);
             const cardTl = gsap.timeline({
@@ -2560,24 +2414,23 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
               },
             });
 
+            // Radial Z-depth crystallization (zero side-slide)
             cardTl.fromTo(
               card,
               {
-                opacity: 0.06,
-                y: isDesktopMosaic ? 42 : 28,
-                scale: isDesktopMosaic ? 0.85 : 0.91,
+                opacity: 0.08,
+                scale: isDesktopMosaic ? 0.8 : 0.86,
+                clipPath: 'inset(12% 10% 12% 10% round 28px)',
                 transformPerspective: 1200,
-                rotateX: isDesktopMosaic ? 22 : 14,
-                rotateY: colRotY,
-                transformOrigin: 'center bottom',
+                rotateX: isDesktopMosaic ? 16 : 10,
+                transformOrigin: 'center center',
               },
               {
                 opacity: 1,
-                y: 0,
                 scale: 1,
+                clipPath: 'inset(0% 0% 0% 0% round 16px)',
                 transformPerspective: 1200,
                 rotateX: 0,
-                rotateY: 0,
                 duration: 0.85,
                 ease: 'power2.out',
               },
@@ -2667,34 +2520,98 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
-    // 9. Education (06 / build): Bidirectional 3D Mechanical Flip-Board from bottom hinge
+    // 9. Education (06 / build): Bidirectional Bottom-to-Top Holographic Strata ('holo-rise')
     const educationCards = Array.from(document.querySelectorAll<HTMLElement>('#education article'));
     const educationList = document.querySelector<HTMLElement>('#education ol');
     if (educationList && educationCards.length > 0) {
       createBespokeEntrance(educationCards, educationList, {
         portalTarget: null,
-        solidifyStagger: 0.1,
+        materializer: { targetEl: educationList, style: 'holo-rise' },
+        solidifyStagger: 0.08,
         startRatio: 0.96,
         endRatio: 0.64,
         buildScrubTimeline: (tl, els) => {
-          const isDesktop = window.innerWidth >= 1024;
+          const perCardStagger =
+            els.length > 1 ? Math.min(0.24, 0.36 / (els.length - 1)) : 0;
+          const cardDuration = Math.max(0.55, 1 - perCardStagger * Math.max(0, els.length - 1));
           tl.fromTo(
             els,
             {
-              rotateX: isDesktop ? -42 : -24,
-              y: isDesktop ? 38 : 24,
-              scale: 0.89,
-              opacity: 0.06,
-              transformPerspective: 1200,
+              y: 22,
+              opacity: 0.14,
               transformOrigin: 'center bottom',
             },
             {
-              rotateX: 0,
               y: 0,
+              opacity: 1,
+              duration: cardDuration,
+              stagger: { each: perCardStagger, from: 'end' },
+              ease: 'none',
+            },
+            0
+          );
+        },
+      });
+    }
+
+    // 9b. Articles: Bidirectional Symmetrical Center-Outward Camera Shutter ('iris-split', zero left-slide)
+    const articleCards = Array.from(document.querySelectorAll<HTMLElement>('#articles article'));
+    const articlesGrid = articleCards[0]?.parentElement ?? null;
+    if (articlesGrid && articleCards.length > 0) {
+      const artStagger = Math.min(0.06, 0.16 / Math.max(1, articleCards.length));
+      createBespokeEntrance(articleCards, articlesGrid, {
+        portalTarget: null,
+        materializer: { targetEl: articlesGrid, style: 'iris-split' },
+        solidifyStagger: artStagger,
+        startRatio: 0.96,
+        endRatio: 0.64,
+        buildScrubTimeline: (tl, els) => {
+          tl.fromTo(
+            els,
+            {
+              scale: 0.94,
+              opacity: 0.14,
+              transformOrigin: 'center center',
+            },
+            {
               scale: 1,
               opacity: 1,
-              duration: 0.78,
-              stagger: 0.1,
+              duration: 0.84,
+              stagger: artStagger,
+              ease: 'none',
+            },
+            0
+          );
+        },
+      });
+    }
+
+    // 9c. Certificates: Bidirectional Center-Outward Radial Diamond Crystallization ('radial-bloom', zero left-slide)
+    const certCards = Array.from(document.querySelectorAll<HTMLElement>('#certificates article'));
+    const certsGrid = certCards[0]?.parentElement ?? null;
+    if (certsGrid && certCards.length > 0) {
+      const certStagger = Math.min(0.06, 0.18 / Math.max(1, certCards.length));
+      createBespokeEntrance(certCards, certsGrid, {
+        portalTarget: null,
+        materializer: { targetEl: certsGrid, style: 'radial-bloom' },
+        solidifyStagger: certStagger,
+        startRatio: 0.96,
+        endRatio: 0.64,
+        buildScrubTimeline: (tl, els) => {
+          tl.fromTo(
+            els,
+            {
+              scale: 0.84,
+              rotateZ: -2.5,
+              opacity: 0.12,
+              transformOrigin: 'center center',
+            },
+            {
+              scale: 1,
+              rotateZ: 0,
+              opacity: 1,
+              duration: 0.82,
+              stagger: certStagger,
               ease: 'power2.out',
             },
             0
@@ -2703,51 +2620,7 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
       });
     }
 
-    // 9b. Articles & Certificates: Bidirectional Editorial Diagonal Curtain Unveil
-    const editorialCurtainUnveil = (cards: HTMLElement[], container: Element | null) => {
-      if (!container || cards.length === 0) return;
-      const stagger = Math.min(0.08, 0.32 / Math.max(1, cards.length));
-      createBespokeEntrance(cards, container, {
-        portalTarget: null,
-        solidifyStagger: stagger,
-        startRatio: 0.96,
-        endRatio: 0.64,
-        buildScrubTimeline: (tl, els) => {
-          const isDesktop = window.innerWidth >= 1024;
-          tl.fromTo(
-            els,
-            {
-              clipPath: 'polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)',
-              rotateY: isDesktop ? 16 : 8,
-              x: isDesktop ? -30 : -14,
-              opacity: 0.12,
-              transformPerspective: 1200,
-              transformOrigin: 'left center',
-            },
-            {
-              clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)',
-              rotateY: 0,
-              x: 0,
-              opacity: 1,
-              duration: 0.75,
-              stagger,
-              ease: 'power2.out',
-            },
-            0
-          );
-        },
-      });
-    };
-
-    const articleCards = Array.from(document.querySelectorAll<HTMLElement>('#articles article'));
-    const articlesGrid = articleCards[0]?.parentElement ?? null;
-    editorialCurtainUnveil(articleCards, articlesGrid);
-
-    const certCards = Array.from(document.querySelectorAll<HTMLElement>('#certificates article'));
-    const certsGrid = certCards[0]?.parentElement ?? null;
-    editorialCurtainUnveil(certCards, certsGrid);
-
-    // 10. PortfolioEvolution (v1 -> v2 -> v3): Scrubbed 3D Time-Tunnel Fan-Out + Bidirectional 'scan' Sweep + Flow Arrows
+    // 10. PortfolioEvolution (v1 -> v2 -> v3): Scrubbed 3D Time-Tunnel Fan-Out + Live 'laser-x' Sweep + Flow Arrows
     const evolutionGrid = document.querySelector<HTMLElement>('[data-evolution-grid]');
     const evolutionCards = Array.from(
       document.querySelectorAll<HTMLElement>('[data-evolution-card]')
@@ -2758,19 +2631,23 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
     if (evolutionGrid && evolutionCards.length > 0) {
       evolutionGrid.dataset.evoSettled = 'false';
-      cleanups.push(() => {
-        delete evolutionGrid.dataset.evoSettled;
-      });
-
-      const evoRange = getSafeScrubRange(evolutionGrid, 0.92, 0.42);
+      const evoRange = getSafeScrubRange(evolutionGrid, 0.92, 0.58);
       const evoTl = gsap.timeline({
+        onUpdate(this: gsap.core.Timeline) {
+          const settled = this.progress() >= 0.995 ? 'true' : 'false';
+          if (evolutionGrid.dataset.evoSettled !== settled) {
+            evolutionGrid.dataset.evoSettled = settled;
+          }
+        },
         scrollTrigger: {
           start: evoRange.start,
           end: evoRange.end,
           scrub: 0.55,
           invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            evolutionGrid.dataset.evoSettled = self.progress > 0.985 ? 'true' : 'false';
+          onScrubComplete: () => {
+            if (evoTl.progress() === 1) {
+              gsap.set(evolutionCards, { clearProps: 'transform,willChange' });
+            }
           },
         },
       });
@@ -2847,6 +2724,13 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
             );
           }
         }
+      });
+      const clearEvolution = enable3DSpatial
+        ? addMaterialization(evoTl, evolutionGrid, 'laser-x')
+        : undefined;
+      cleanups.push(() => {
+        clearEvolution?.();
+        delete evolutionGrid.dataset.evoSettled;
       });
     }
 
@@ -3125,43 +3009,20 @@ async function setupFullMode(myGen: number, cleanups: CleanupFn[]): Promise<void
 
     // 12. Contact (08 / deploy): Reachable Bidirectional Astrolabe Convergence Iris Finale + 'finale' Burst
     if (deployFinale) {
-      const isDesktopDeploy = window.innerWidth >= 1024;
-      const deployRange = getSafeScrubRange(deployFinale, 0.96, 0.58);
-      gsap.fromTo(
-        deployFinale,
-        {
-          clipPath: isDesktopDeploy
-            ? 'inset(14% 10% 14% 10% round 44px)'
-            : 'inset(9% 6% 9% 6% round 34px)',
-          scale: isDesktopDeploy ? 0.76 : 0.86,
-          opacity: 0.12,
-          ...(enable3DSpatial
-            ? {
-                transformPerspective: 1200,
-                rotateX: isDesktopDeploy ? 16 : 10,
-                transformOrigin: 'center center',
-              }
-            : {}),
-        },
-        {
-          clipPath: 'inset(0% 0% 0% 0% round 24px)',
-          scale: 1,
-          opacity: 1,
-          ...(enable3DSpatial ? { transformPerspective: 1200, rotateX: 0 } : {}),
-          ease: 'none',
+      if (enable3DSpatial) {
+        const deployRange = getSafeScrubRange(deployFinale, 0.96, 0.68);
+        const deployTimeline = gsap.timeline({
           scrollTrigger: {
             start: deployRange.start,
             end: deployRange.end,
-            scrub: 0.5,
+            scrub: 0.48,
             invalidateOnRefresh: true,
-            onScrubComplete: (self) => {
-              if (self.progress >= 0.995) {
-                gsap.set(deployFinale, { clearProps: 'transform,clipPath,willChange' });
-              }
-            },
           },
-        }
-      );
+        });
+        deployTimeline.fromTo(deployFinale, { opacity: 0.35 }, { opacity: 1, ease: 'none' });
+        const clearDeploy = addMaterialization(deployTimeline, deployFinale, 'dock-iris');
+        cleanups.push(clearDeploy);
+      }
 
       ScrollTrigger.create({
         trigger: deployFinale,

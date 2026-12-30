@@ -321,7 +321,12 @@ html[data-contrast="high"] .global-3d-front {
    ========================================================= */
 @media (min-width: 1280px) {
   main[data-has-pipeline-rail] > section {
-    padding-left: clamp(0px, calc(128px - (100% - 80rem) * 0.5), 128px);
+    --pipeline-rail-clearance: clamp(0px, calc(128px - (100% - 80rem) * 0.5), 128px);
+    padding-left: var(--pipeline-rail-clearance);
+  }
+
+  main[data-has-pipeline-rail] > #hero {
+    padding-left: 0;
   }
 }
 
@@ -393,6 +398,14 @@ html[data-contrast="high"] .global-3d-front {
 /* Prevent CSS hover transform transitions from competing with active GSAP 3D entrances */
 html[data-motion="full"][data-contrast="normal"] [data-kb-emerging="true"] {
   transition: none !important;
+}
+
+/* Keep a focused control visible even when scroll has paused inside its aperture. */
+html[data-motion="full"] :is([data-kb-materializing], [data-project-card], [data-video-materialize]):focus-within,
+html[data-motion="full"] [data-kb-materializing] :is(article, [data-contact-card], [data-evolution-card]):focus-within {
+  clip-path: none !important;
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 /* Interactive Desktop 3D Glass Tilt smoothing (applied ONLY while actively hovering/settling) */

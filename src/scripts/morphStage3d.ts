@@ -25,12 +25,26 @@
  */
 
 export type PortalMode = 'prism' | 'split' | 'scan' | 'ripple' | 'finale';
+export type MaterializerStyle =
+  | 'laser-y'
+  | 'laser-x'
+  | 'holo-rise'
+  | 'iris-split'
+  | 'radial-bloom'
+  | 'fission'
+  | 'project-iris'
+  | 'dock-iris';
 export type StageFrameKind = 'default' | 'projects-grid' | 'grid-2x2' | 'timeline' | 'video';
 export type StageDepthMode = 'front-weave' | 'behind-flight' | 'screen-under';
 
 export interface MorphStageController {
   setScrollState: (progress: number, velocity: number, allPassed: boolean) => void;
   setPinnedShowcaseProgress: (progress: number, active: boolean) => void;
+  setMaterializer: (
+    targetEl: HTMLElement,
+    progress: number,
+    style: MaterializerStyle
+  ) => void;
   refreshTargets: () => void;
   getArtifactOrigin: () => { x: number; y: number };
   triggerSectionPortal: (targetEl: HTMLElement, mode?: PortalMode, reverse?: boolean) => void;
@@ -99,6 +113,20 @@ interface PortalSlot {
   ringTiltX: number;
   ringTiltZ: number;
   spinOffset: number;
+}
+
+interface MaterializerSlot {
+  active: boolean;
+  visible: boolean;
+  el: HTMLElement | null;
+  docLeft: number;
+  docTop: number;
+  width: number;
+  height: number;
+  radius: number;
+  progress: number;
+  style: MaterializerStyle;
+  isVideoExclude: boolean;
 }
 
 interface StageFrameEntry {
@@ -1062,6 +1090,7 @@ export function initMorphStage3D(
     return {
       setScrollState: () => {},
       setPinnedShowcaseProgress: () => {},
+      setMaterializer: () => {},
       refreshTargets: () => {},
       getArtifactOrigin: () => ({ x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 }),
       triggerSectionPortal: () => {},
@@ -1158,6 +1187,9 @@ export function initMorphStage3D(
       spinOffset: 0,
     },
   ];
+
+  // Reuse measured geometry while a target is materializing. Grow only when effects overlap.
+  const materializerSlots: MaterializerSlot[] = [];
 
   // Pre-allocated 2-slot pool for simultaneous entering/departing 3-Act stage frames (zero GC)
   const lifecycleSlots: [ActiveLifecycleSlot, ActiveLifecycleSlot] = [
@@ -1353,6 +1385,7 @@ export function initMorphStage3D(
     artifactSpin: 0,
     scrollVelocity: 0,
     lastPortalReverse: false,
+    activeMaterializerCount: 0,
   };
 
   // Tier 2 live FPS monitor state (zero allocations, zero extra RAF loops)
@@ -1672,6 +1705,71 @@ export function initMorphStage3D(
         }
       }
     }
+
+    // 5. Refresh untransformed layout rects for any currently active live materializer slots
+    for (let m = 0; m < materializerSlots.length; m += 1) {
+      const slot = materializerSlots[m];
+      if (!slot.active || !slot.el) continue;
+      if (!cacheMaterializerRect(slot, slot.el)) {
+        slot.active = false;
+        slot.el = null;
+        slot.progress = 0;
+      }
+    }
+  }
+
+  function cacheMaterializerRect(slot: MaterializerSlot, targetEl: HTMLElement): boolean {
+    if (targetEl.offsetParent === null || targetEl.offsetWidth <= 0 || targetEl.offsetHeight <= 0) {
+      return false;
+    }
+
+    for (let i = 0; i < stageFrames.length; i += 1) {
+      const f = stageFrames[i];
+      if (f.el === targetEl) {
+        slot.docLeft = f.docLeft;
+        slot.docTop = f.docTop;
+        slot.width = f.width;
+        slot.height = f.height;
+        slot.radius = f.radius;
+        slot.isVideoExclude = f.isVideoExclude || targetEl.hasAttribute('data-video-exclude');
+        return true;
+      }
+    }
+
+    for (let i = 0; i < wrapTargets.length; i += 1) {
+      const t = wrapTargets[i];
+      if (t.el === targetEl) {
+        slot.docLeft = t.left;
+        slot.docTop = t.top;
+        slot.width = t.width;
+        slot.height = t.height;
+        slot.radius = t.radius;
+        slot.isVideoExclude = t.isVideoExclude || targetEl.hasAttribute('data-video-exclude');
+        return true;
+      }
+    }
+
+    for (let i = 0; i < videoExcludeTargets.length; i += 1) {
+      const vt = videoExcludeTargets[i];
+      if (vt.el === targetEl) {
+        slot.docLeft = vt.left;
+        slot.docTop = vt.top;
+        slot.width = vt.width;
+        slot.height = vt.height;
+        slot.radius = vt.radius;
+        slot.isVideoExclude = true;
+        return true;
+      }
+    }
+
+    const rect = getLayoutDocumentRect(targetEl);
+    slot.docLeft = rect.left;
+    slot.docTop = rect.top;
+    slot.width = rect.width;
+    slot.height = rect.height;
+    slot.radius = 16;
+    slot.isVideoExclude = targetEl.hasAttribute('data-video-exclude');
+    return true;
   }
 
   function scheduleRefreshTargets(): void {
@@ -2834,7 +2932,8 @@ export function initMorphStage3D(
     dt: number,
     scrollX: number,
     scrollY: number,
-    isDesktop: boolean
+    isDesktop: boolean,
+    materializerEnvelope: number
   ): void {
     const damp = 1 - Math.exp(-8.5 * dt);
     if (!hasSmoothInit || needsSmoothSnap) {
@@ -2925,8 +3024,10 @@ export function initMorphStage3D(
     const pulseScale = pulsePhase > 0 ? 1 + Math.sin(pulsePhase * Math.PI) * 0.16 : 1;
     const surgeEnvelope = portalSurge > 0 ? Math.sin(Math.pow(portalSurge, 0.55) * Math.PI) : 0;
     const surgeScale = 1 + surgeEnvelope * 0.2;
+    const materializerScale = 1 + materializerEnvelope * 0.12;
     const baseArtSize = isDesktop ? Math.min(width, height) * 0.125 : Math.min(34, width * 0.085);
-    const artRadius = baseArtSize * smoothArtScale * pulseScale * surgeScale * breathScale;
+    const artRadius =
+      baseArtSize * smoothArtScale * pulseScale * surgeScale * breathScale * materializerScale;
 
     // Text-Safe Proximity Repulsion & Auto-Ghosting (O(N) zero-GC scan over cached [data-text-safe] boxes)
     const textPad = isDesktop ? 18 : 10;
@@ -4180,6 +4281,362 @@ export function initMorphStage3D(
     }
   }
 
+  function getMaterializerEnvelope(scrollX: number, scrollY: number): number {
+    const focused = document.activeElement;
+    let envelope = 0;
+
+    for (let m = 0; m < materializerSlots.length; m += 1) {
+      const slot = materializerSlots[m];
+      slot.visible = false;
+      if (!slot.active || slot.width <= 0 || slot.height <= 0) continue;
+      // The focused target's aperture is open, so there is no seam to illuminate.
+      if (slot.el?.contains(focused)) continue;
+
+      const pad = slot.isVideoExclude ? 8 : 0;
+      const vx = slot.docLeft - scrollX - pad;
+      const vy = slot.docTop - scrollY - pad;
+      const w = slot.width + pad * 2;
+      const h = slot.height + pad * 2;
+      if (vy + h < -60 || vy > height + 60 || vx + w < -60 || vx > width + 60) {
+        continue;
+      }
+
+      slot.visible = true;
+      envelope = Math.max(envelope, Math.sin(slot.progress * Math.PI));
+    }
+
+    return envelope;
+  }
+
+  /** Draw the conduits behind the scene and the aperture edges in the clipped foreground. */
+  function drawActiveMaterializers(
+    scrollX: number,
+    scrollY: number,
+    isDesktop: boolean,
+    envelope: number
+  ): number {
+    if (envelope === 0) return 0;
+
+    let activeCount = 0;
+    const ox = hasArtifactFrame ? lastArtCenterX : width * 0.5;
+    const oy = hasArtifactFrame ? lastArtCenterY : height * 0.5;
+
+    // Batched Draw Call 1 (backCtx z-0): live energy beams, conduits & architectural scaffolds
+    ctx!.beginPath();
+    for (let m = 0; m < materializerSlots.length; m += 1) {
+      const slot = materializerSlots[m];
+      if (!slot.visible) continue;
+      activeCount += 1;
+      const p = slot.progress;
+
+      const pad = slot.isVideoExclude ? 8 : 0;
+      const vx = slot.docLeft - scrollX - pad;
+      const vy = slot.docTop - scrollY - pad;
+      const w = slot.width + pad * 2;
+      const h = slot.height + pad * 2;
+      const env = Math.sin(p * Math.PI);
+
+      const r = slot.radius + pad * 0.5;
+      const cx = vx + w * 0.5;
+      const cy = vy + h * 0.5;
+      const arm = Math.min(isDesktop ? 16 : 11, w * 0.14, h * 0.14) * (0.45 + 0.55 * env);
+
+      switch (slot.style) {
+        case 'laser-y': {
+          const sy = vy + h * p;
+          // Twin laser beams from 3D artifact to moving horizontal cut seam
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(vx, sy);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(vx + w, sy);
+          // Blueprint outline scaffold
+          roundedRectPath(ctx!, vx, vy, w, h, r);
+          break;
+        }
+        case 'laser-x': {
+          const sx = vx + w * p;
+          const echoX = vx + Math.max(0, w * (p - 0.075));
+          // Twin laser beams from 3D artifact to moving vertical forge seam
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(sx, vy);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(sx, vy + h);
+          // Vertical echo guide + forged top/bottom rails
+          ctx!.moveTo(echoX, vy + 4);
+          ctx!.lineTo(echoX, vy + h - 4);
+          ctx!.moveTo(vx, vy);
+          ctx!.lineTo(sx, vy);
+          ctx!.moveTo(vx, vy + h);
+          ctx!.lineTo(sx, vy + h);
+          break;
+        }
+        case 'holo-rise': {
+          const sy = vy + h * (1 - p);
+          // 3 converging holographic projection rays from 3D artifact to rising strata seam
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(vx, sy);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(cx, sy);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(vx + w, sy);
+          // Rising base bracket anchoring materialized foundation
+          ctx!.moveTo(vx, vy + h - arm);
+          ctx!.lineTo(vx, vy + h);
+          ctx!.lineTo(vx + w, vy + h);
+          ctx!.lineTo(vx + w, vy + h - arm);
+          break;
+        }
+        case 'iris-split': {
+          const lx = cx - w * 0.5 * p;
+          const rx = cx + w * 0.5 * p;
+          // Twin beams from 3D artifact hitting opposing center-outward shutter edges
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(lx, cy);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(rx, cy);
+          // Horizontal center aperture guide + top/bottom aperture rails
+          ctx!.moveTo(lx, cy);
+          ctx!.lineTo(rx, cy);
+          ctx!.moveTo(lx, vy);
+          ctx!.lineTo(rx, vy);
+          ctx!.moveTo(lx, vy + h);
+          ctx!.lineTo(rx, vy + h);
+          break;
+        }
+        case 'radial-bloom': {
+          const dx = w * p;
+          const dy = h * p;
+          // 4 diagonal energy rays from 3D artifact to expanding diamond vertices
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(cx, cy - dy);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(cx + dx, cy);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(cx, cy + dy);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(cx - dx, cy);
+          // Subtle outer diamond echo guide
+          const ex = Math.min(w * 0.5, dx * 1.14);
+          const ey = Math.min(h * 0.5, dy * 1.14);
+          ctx!.moveTo(cx, cy - ey);
+          ctx!.lineTo(cx + ex, cy);
+          ctx!.lineTo(cx, cy + ey);
+          ctx!.lineTo(cx - ex, cy);
+          ctx!.closePath();
+          break;
+        }
+        case 'fission': {
+          const qx0 = cx - w * 0.5 * p;
+          const qx1 = cx + w * 0.5 * p;
+          const qy0 = cy - h * 0.5 * p;
+          const qy1 = cy + h * 0.5 * p;
+          // 4 radial conduits shooting from 3D DNA Helix outward into the 4 quadrant corners
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(qx0, qy0);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(qx1, qy0);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(qx1, qy1);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(qx0, qy1);
+          // Central fission ring
+          const ringR = Math.min(w, h) * 0.16 * (0.35 + 0.65 * p);
+          ctx!.moveTo(cx + ringR, cy);
+          ctx!.arc(cx, cy, ringR, 0, TAU);
+          break;
+        }
+        case 'project-iris': {
+          const insetX = w * 0.38 * (1 - p);
+          const insetY = h * 0.35 * (1 - p);
+          const px = vx + insetX;
+          const py = vy + insetY;
+          const pw = w - insetX * 2;
+          const ph = h - insetY * 2;
+          // 4 holographic pyramid projection beams from 3D object to expanding corners
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(px, py);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(px + pw, py);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(px + pw, py + ph);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(px, py + ph);
+          break;
+        }
+        case 'dock-iris': {
+          const inv = 1 - p;
+          const insetX = w * 0.17 * inv;
+          const insetY = h * 0.22 * inv;
+          // Project the expanding contact aperture from the artifact core.
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(vx + insetX, vy + insetY);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(vx + w - insetX, vy + insetY);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(vx + w - insetX, vy + h - insetY);
+          ctx!.moveTo(ox, oy);
+          ctx!.lineTo(vx + insetX, vy + h - insetY);
+          // Outer astrolabe compass ring converging inward
+          const compR = Math.min(w, h) * (0.46 + 0.34 * inv);
+          ctx!.moveTo(cx + compR, cy);
+          ctx!.arc(cx, cy, compR, 0, TAU);
+          break;
+        }
+      }
+    }
+    ctx!.globalAlpha = (isLightTheme ? 0.44 : 0.58) * envelope;
+    ctx!.strokeStyle = colors.ribbonPrimary;
+    ctx!.lineWidth = isDesktop ? 1.45 : 1.15;
+    ctx!.stroke();
+    ctx!.globalAlpha = 1;
+
+    // Batched Draw Call 2 (frontCtx z-20, strictly inside evenodd video clip): crisp laser edges & locks
+    if (frontCtx) {
+      frontCtx.beginPath();
+      for (let m = 0; m < materializerSlots.length; m += 1) {
+        const slot = materializerSlots[m];
+        if (!slot.visible) continue;
+        const p = slot.progress;
+
+        const pad = slot.isVideoExclude ? 8 : 0;
+        const vx = slot.docLeft - scrollX - pad;
+        const vy = slot.docTop - scrollY - pad;
+        const w = slot.width + pad * 2;
+        const h = slot.height + pad * 2;
+        const env = Math.sin(p * Math.PI);
+
+        const cx = vx + w * 0.5;
+        const cy = vy + h * 0.5;
+        const tick = (isDesktop ? 8 : 5) * (0.4 + 0.6 * env);
+        const arm = Math.min(isDesktop ? 16 : 11, w * 0.14, h * 0.14) * (0.45 + 0.55 * env);
+
+        switch (slot.style) {
+          case 'laser-y': {
+            const sy = vy + h * p;
+            // Razor-sharp horizontal laser scanline + twin contact crosses
+            frontCtx.moveTo(vx - 6, sy);
+            frontCtx.lineTo(vx + w + 6, sy);
+            frontCtx.moveTo(vx, sy - tick);
+            frontCtx.lineTo(vx, sy + tick);
+            frontCtx.moveTo(vx + w, sy - tick);
+            frontCtx.lineTo(vx + w, sy + tick);
+            break;
+          }
+          case 'laser-x': {
+            const sx = vx + w * p;
+            // Crisp vertical laser scanline + top/bottom contact ticks
+            frontCtx.moveTo(sx, vy - 6);
+            frontCtx.lineTo(sx, vy + h + 6);
+            frontCtx.moveTo(sx - tick, vy);
+            frontCtx.lineTo(sx + tick, vy);
+            frontCtx.moveTo(sx - tick, vy + h);
+            frontCtx.lineTo(sx + tick, vy + h);
+            break;
+          }
+          case 'holo-rise': {
+            const sy = vy + h * (1 - p);
+            // Crisp rising horizontal laser bar + downward strata calipers
+            frontCtx.moveTo(vx - 5, sy);
+            frontCtx.lineTo(vx + w + 5, sy);
+            frontCtx.moveTo(vx, sy);
+            frontCtx.lineTo(vx, sy + arm);
+            frontCtx.moveTo(vx + w, sy);
+            frontCtx.lineTo(vx + w, sy + arm);
+            frontCtx.moveTo(cx, sy - tick * 0.65);
+            frontCtx.lineTo(cx, sy + tick * 0.65);
+            break;
+          }
+          case 'iris-split': {
+            const lx = cx - w * 0.5 * p;
+            const rx = cx + w * 0.5 * p;
+            // Twin opposing vertical laser shutter bars opening from center
+            frontCtx.moveTo(lx, vy - 5);
+            frontCtx.lineTo(lx, vy + h + 5);
+            frontCtx.moveTo(rx, vy - 5);
+            frontCtx.lineTo(rx, vy + h + 5);
+            // Shutter contact ticks at vertical midpoint
+            frontCtx.moveTo(lx - tick * 0.7, cy);
+            frontCtx.lineTo(lx + tick * 0.7, cy);
+            frontCtx.moveTo(rx - tick * 0.7, cy);
+            frontCtx.lineTo(rx + tick * 0.7, cy);
+            break;
+          }
+          case 'radial-bloom': {
+            const dx = w * p;
+            const dy = h * p;
+            frontCtx.moveTo(cx, cy - dy);
+            frontCtx.lineTo(cx + dx, cy);
+            frontCtx.lineTo(cx, cy + dy);
+            frontCtx.lineTo(cx - dx, cy);
+            frontCtx.closePath();
+            // Center lock crosshair
+            frontCtx.moveTo(cx - tick, cy);
+            frontCtx.lineTo(cx + tick, cy);
+            frontCtx.moveTo(cx, cy - tick);
+            frontCtx.lineTo(cx, cy + tick);
+            break;
+          }
+          case 'fission': {
+            const qx0 = cx - w * 0.5 * p;
+            const qy0 = cy - h * 0.5 * p;
+            const qw = w * p;
+            const qh = h * p;
+            // Expanding 4-quadrant split calipers + core lock cross
+            traceCornerRegistrationMarks(frontCtx, qx0, qy0, qw, qh, arm);
+            const coreTick = tick * (1.25 - p * 0.45);
+            frontCtx.moveTo(cx - coreTick, cy);
+            frontCtx.lineTo(cx + coreTick, cy);
+            frontCtx.moveTo(cx, cy - coreTick);
+            frontCtx.lineTo(cx, cy + coreTick);
+            break;
+          }
+          case 'project-iris': {
+            const insetX = w * 0.38 * (1 - p);
+            const insetY = h * 0.35 * (1 - p);
+            const px = vx + insetX;
+            const py = vy + insetY;
+            const pw = w - insetX * 2;
+            const ph = h - insetY * 2;
+            // Expanding luminous frame + 4 crisp target registration marks
+            frontCtx.rect(px, py, pw, ph);
+            traceCornerRegistrationMarks(frontCtx, vx, vy, w, h, arm);
+            break;
+          }
+          case 'dock-iris': {
+            const inv = 1 - p;
+            const padX = (isDesktop ? 54 : 24) * inv;
+            const padY = (isDesktop ? 36 : 18) * inv;
+            const dx0 = vx - padX;
+            const dy0 = vy - padY;
+            const dw = w + padX * 2;
+            const dh = h + padY * 2;
+            const insetX = w * 0.17 * inv;
+            const insetY = h * 0.22 * inv;
+            frontCtx.rect(vx + insetX, vy + insetY, w - insetX * 2, h - insetY * 2);
+            // Outer docking brackets converge around the expanding aperture.
+            traceCornerRegistrationMarks(frontCtx, dx0, dy0, dw, dh, arm * 1.15);
+            frontCtx.moveTo(cx, dy0 - tick * 0.8);
+            frontCtx.lineTo(cx, dy0 + tick * 0.8);
+            frontCtx.moveTo(cx, dy0 + dh - tick * 0.8);
+            frontCtx.lineTo(cx, dy0 + dh + tick * 0.8);
+            frontCtx.moveTo(dx0 - tick * 0.8, cy);
+            frontCtx.lineTo(dx0 + tick * 0.8, cy);
+            frontCtx.moveTo(dx0 + dw - tick * 0.8, cy);
+            frontCtx.lineTo(dx0 + dw + tick * 0.8, cy);
+            break;
+          }
+        }
+      }
+      frontCtx.globalAlpha = (isLightTheme ? 0.68 : 0.86) * envelope;
+      frontCtx.strokeStyle = colors.artifactGyroFront;
+      frontCtx.lineWidth = isDesktop ? 1.7 : 1.3;
+      frontCtx.stroke();
+      frontCtx.globalAlpha = 1;
+    }
+
+    return activeCount;
+  }
+
   function render(now: number): void {
     if (destroyed) return;
     rafId = window.requestAnimationFrame(render);
@@ -4559,13 +5016,22 @@ export function initMorphStage3D(
     drawAmbientConstellation(dt, isDesktop);
 
     // Heroic Traveling Volumetric 3D Faceted Artifact (8 shapes, 3 spatial depth modes, damped C¹ tracking)
-    drawTravelingArtifact(dt, scrollX, scrollY, isDesktop);
+    const materializerEnvelope = getMaterializerEnvelope(scrollX, scrollY);
+    drawTravelingArtifact(dt, scrollX, scrollY, isDesktop, materializerEnvelope);
 
     // Luminous Architectural Screen-Under Mode on backCtx (z-0, About / Recommendations / Contact)
     drawScreenPlateMode(isDesktop);
 
     // Draw subtle batched 3-Act wireframe registration frames & inter-card gutter filaments
     drawStageLifecycle(scrollX, scrollY, isDesktop);
+
+    // Live scrub-synced 3D laser & object materializers (strictly inside evenodd video cutout!)
+    const activeMaterializerCount = drawActiveMaterializers(
+      scrollX,
+      scrollY,
+      isDesktop,
+      materializerEnvelope
+    );
 
     // Active 3D Morph-to-Div Portals & Corner Burst Sparks (strictly inside evenodd video cutout!)
     if (hasActivePortal) {
@@ -4610,6 +5076,7 @@ export function initMorphStage3D(
       debugSnapshot.artifactSpin = artifactSpin;
       debugSnapshot.scrollVelocity = scrollVelocity;
       debugSnapshot.lastPortalReverse = lastPortalReverse;
+      debugSnapshot.activeMaterializerCount = activeMaterializerCount;
       win.__KB_MORPH_DEBUG__ = debugSnapshot;
     }
   }
@@ -4658,6 +5125,43 @@ export function initMorphStage3D(
     setPinnedShowcaseProgress(progress: number, active: boolean): void {
       pinnedShowcaseProgress = clamp(progress, 0, 1);
       pinnedShowcaseActive = active;
+    },
+    setMaterializer(targetEl: HTMLElement, progress: number, style: MaterializerStyle): void {
+      if (destroyed) return;
+      let slot = materializerSlots.find((entry) => entry.el === targetEl);
+      if (!Number.isFinite(progress) || progress <= 0.015 || progress >= 0.985) {
+        if (slot) {
+          slot.active = false;
+          slot.el = null;
+        }
+        return;
+      }
+
+      if (!slot) {
+        slot = materializerSlots.find((entry) => !entry.active);
+        if (!slot) {
+          slot = {
+            active: false,
+            visible: false,
+            el: null,
+            docLeft: 0,
+            docTop: 0,
+            width: 0,
+            height: 0,
+            radius: 16,
+            progress: 0,
+            style,
+            isVideoExclude: false,
+          };
+          materializerSlots.push(slot);
+        }
+        if (!cacheMaterializerRect(slot, targetEl)) return;
+        slot.el = targetEl;
+      }
+
+      slot.active = true;
+      slot.progress = progress;
+      slot.style = style;
     },
     refreshTargets,
     getArtifactOrigin(): { x: number; y: number } {
@@ -4883,6 +5387,7 @@ export function initMorphStage3D(
     },
     destroy(): void {
       destroyed = true;
+      materializerSlots.length = 0;
       portalSlots[0].active = false;
       portalSlots[0].phase = 0;
       portalSlots[1].active = false;

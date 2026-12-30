@@ -131,7 +131,7 @@ const dotTemplate =
         id="recommendations-track"
         data-recommendations-track
         tabindex="0"
-        class="rec-track flex items-stretch gap-6 overflow-x-auto pb-2 focus-visible:outline-2"
+        class="rec-track flex items-stretch gap-6 overflow-x-auto pt-1 pb-2 focus-visible:outline-2"
       >
         {
           RECOMMENDATIONS.map((item) => (
@@ -380,16 +380,18 @@ const dotTemplate =
   }
 
   .rec-card:hover .rec-play-badge,
+  .rec-card:focus-within .rec-play-badge,
   .rec-card[data-gif-playing='true'] .rec-play-badge {
     background-color: var(--accent);
     color: var(--accent-contrast);
   }
 
-  /* Hide GIF play indicator when motion is disabled */
+  /* Hide GIF play indicator and disable hover lift when motion is disabled */
   :global(html[data-motion='off']) .rec-play-badge {
     display: none;
   }
 
+  :global(html[data-motion='off']) .rec-card:hover,
   :global(html[data-motion='off']) .rec-card:hover .rec-avatar-frame,
   :global(html[data-motion='off']) .rec-card:focus-within .rec-avatar-frame {
     transform: none;

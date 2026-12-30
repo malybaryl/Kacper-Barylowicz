@@ -848,6 +848,11 @@ const motionLevels = ['full', 'reduced', 'off'] as const;
   [data-mobile-suite-status][data-all-passed='true'] .mobile-suite-dot {
     background-color: var(--pipeline-passed);
   }
+
+  :global(html[data-motion='off']) #pipeline-progress-track,
+  :global(html[data-motion='off']) [data-mobile-suite-status] {
+    display: none !important;
+  }
 </style>
 
 <script

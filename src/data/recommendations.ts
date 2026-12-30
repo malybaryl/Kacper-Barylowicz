@@ -11,7 +11,6 @@ export interface RecommendationItem {
 }
 
 export interface RecommendationsCopy {
-  stageBadge: string;
   heading: string;
   subtitle: string;
   translationNote?: string;
@@ -25,7 +24,6 @@ export interface RecommendationsCopy {
   showCarouselLabel: string;
   linkedinCta: string;
   linkedinHref: string;
-  countSummary: string;
   pinScrollHint: string;
   pinProgressAriaLabel: string;
 }
@@ -164,7 +162,6 @@ export const RECOMMENDATIONS: readonly RecommendationItem[] = [
 
 const COPY: Record<Locale, RecommendationsCopy> = {
   pl: {
-    stageBadge: '07 / review',
     heading: 'Rekomendacje',
     subtitle:
       'Opinie współpracowników, managerów i osób ze studiów opublikowane na LinkedIn. Dla zachowania prywatności autorów pokazuję wyłącznie ich imiona.',
@@ -180,12 +177,10 @@ const COPY: Record<Locale, RecommendationsCopy> = {
     showCarouselLabel: 'Pokaż jako karuzelę',
     linkedinCta: 'Zobacz wszystkie rekomendacje na LinkedIn',
     linkedinHref: LINKEDIN_RECOMMENDATIONS_URL,
-    countSummary: '6 zweryfikowanych rekomendacji · LinkedIn',
     pinScrollHint: 'Przewijaj w dół, aby przejść przez recenzje',
     pinProgressAriaLabel: 'Postęp przeglądania rekomendacji',
   },
   en: {
-    stageBadge: '07 / review',
     heading: 'Recommendations',
     subtitle:
       'Endorsements from teammates, managers, and university peers on LinkedIn. Only first names are shown to respect each author’s privacy.',
@@ -199,7 +194,6 @@ const COPY: Record<Locale, RecommendationsCopy> = {
     showCarouselLabel: 'Show as carousel',
     linkedinCta: 'View all recommendations on LinkedIn',
     linkedinHref: LINKEDIN_RECOMMENDATIONS_URL,
-    countSummary: '6 verified recommendations · LinkedIn',
     pinScrollHint: 'Scroll down to browse recommendations',
     pinProgressAriaLabel: 'Recommendations scroll progress',
   },

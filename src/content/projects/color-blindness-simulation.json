@@ -1,73 +1,74 @@
 {
   "slug": "color-blindness-simulation",
-  "order": 3,
+  "order": 4,
   "featured": true,
   "category": "qa-engineering",
   "startDate": "2024-10-09",
-  "updatedDate": "2025-01-20",
+  "updatedDate": "2025-02-06",
   "tags": [
     "c#",
     "assembly",
     "x64-simd",
+    "cpp",
     "multithreading",
     "benchmarks",
     "wpf"
   ],
   "title": {
-    "pl": "Symulowanie Daltonizmu (C# + x64 ASM)",
-    "en": "Color Blindness Simulation (C# + x64 ASM)"
+    "pl": "Symulowanie Daltonizmu (C# WPF + x64 MASM SIMD)",
+    "en": "Color Blindness Simulation (C# WPF + x64 MASM SIMD)"
   },
   "brief": {
-    "pl": "Aplikacja desktopowa C# z modułem wektorowego asemblera x64 (DLL) do symulacji deuteranopii, protanopii i tritanopii oraz wielowątkowych benchmarków wydajności C# vs ASM.",
-    "en": "C# desktop application paired with a vectorized x64 Assembly DLL module simulating deuteranopia, protanopia, and tritanopia with multithreaded C# vs ASM performance benchmarks."
+    "pl": "Aplikacja Windows (.NET Framework 4.7.2, WPF) z natywną biblioteką DLL w x64 MASM (SSE/XMM) do symulacji deuteranopii, protanopii i tritanopii oraz wielowątkowych pomiarów wydajności C# kontra asembler.",
+    "en": "Windows WPF app (.NET Framework 4.7.2) paired with a native x64 MASM (SSE/XMM) DLL simulating deuteranopia, protanopia, and tritanopia with multithreaded C# vs Assembly performance benchmarks."
   },
   "description": {
     "pl": {
-      "overview": "Aplikacja inżynierska dla systemu Windows pozwalająca projektantom i testerom dostępności sprawdzić, jak obrazy wyglądają dla osób z deuteranopią, protanopią i tritanopią. Rdzeń obliczeniowy zaimplementowano dwutorowo: w zarządzanym C# oraz w natywnej bibliotece x64 Assembly wykorzystującej instrukcje wektorowe.",
-      "challenge": "Przetwarzanie dużych obrazów piksel po pikselu w kodzie wysokopoziomowym potrafi być wąskim gardłem, a rzetelne porównanie optymalizacji niskopoziomowych wymaga precyzyjnych testów wielowątkowych na tym samym zbiorze danych.",
-      "solution": "Zbudowano interfejs WPF/XAML z wyborem typu ślepoty barw, suwakiem liczby wątków (od 1 do 64) i wbudowanym modułem benchmarków. Obraz dzielony jest na niezależne pasy przetwarzane równolegle, a precyzyjny pomiar czasu pozwala bezpośrednio porównać narzut i przyspieszenie biblioteki ASM względem implementacji w C#.",
-      "architecture": "Warstwa prezentacji i orkiestracji w C# (WPF/XAML) komunikuje się przez P/Invoke z dwiema wymiennymi bibliotekami DLL (zarządzaną C# oraz natywną x64 MASM z operacjami wektorowymi). Przetwarzanie operuje bezpośrednio na buforze bajtów bitmapy w pamięci, eliminując kosztowne alokacje pośrednie.",
+      "overview": "Projekt systemowo-wydajnościowy dla systemu Windows pozwalający sprawdzić, jak grafiki JPEG wyglądają dla osób z deuteranopią, protanopią i tritanopią. Ten sam algorytm transformacji pikseli napisano w dwóch wariantach — zarządzanym C# oraz wektorowym asemblerze x64 (MASM) — aby bezpośrednio mierzyć różnicę czasu wykonania.",
+      "challenge": "Przeliczanie macierzy barw na dużych bitmapach obciąża CPU, a wiarygodne zestawienie wydajności C# z asemblerem wymagało operowania na surowych buforach pamięci w identycznym podziale na wątki.",
+      "solution": "W trzyprojektowym rozwiązaniu Visual Studio (`Projekt.sln`) połączono interfejs WPF/XAML z wymiennymi bibliotekami DLL. Natywny moduł `ModuleAsm.asm` (326 linii) wykorzystuje rejestry wektorowe SSE/XMM (z pętlą skalarną dla końcowych pikseli), a aplikacja pozwala regulować liczbę wątków i mierzyć czasy przetwarzania obu silników.",
+      "architecture": "38 plików (821 linii kodu) w trzech projektach Visual Studio 2022: `Projekt` (interfejs WPF z helperami MVVM `ObservableObject` i `RelayCommand` oraz `System.Drawing.Common`), `ColorBlidnessCS` (równoległa biblioteka w C#) i `ModuleAsm` (natywny wrapper C++ + `ModuleAsm.asm` z wektorową procedurą `DeuteranopiaAsm` obsługującą trzy typy daltonizmu). W repozytorium dołączono także kartę projektu i prezentację z wynikami pomiarów.",
       "highlights": [
-        "Symulacja trzech głównych typów zaburzeń widzenia barw: deuteranopii, protanopii i tritanopii",
-        "Wektorowy rdzeń obliczeniowy w x64 Assembly (DLL) integrowany z C# przez P/Invoke",
-        "Wbudowany harness benchmarkowy porównujący czasy wykonania C# vs ASM przy skalowaniu liczby wątków",
-        "Podgląd obrazu przed i po transformacji oraz obsługa plików JPEG w natywnym interfejsie Windows"
+        "Symulacja deuteranopii, protanopii oraz tritanopii na obrazach JPEG z podglądem przed i po",
+        "Natywna biblioteka x64 MASM (`ModuleAsm.asm`, 326 LOC) używająca instrukcji wektorowych SSE/XMM z obsługą ogona skalarnego",
+        "Przełącznik silnika (zarządzany C# vs natywny ASM przez P/Invoke) oraz wybór liczby wątków roboczych",
+        "Wbudowany pomiar czasu wykonania ułatwiający powtarzalne benchmarki wielowątkowości"
       ],
       "tech": [
-        "C#",
-        "x64 Assembly (MASM)",
-        "SIMD / Vectorized Math",
-        "WPF / XAML",
-        "P/Invoke",
-        "Multithreading"
+        "C# (.NET Framework 4.7.2)",
+        "WPF (XAML / MVVM)",
+        "x64 Assembly (MASM, SSE/XMM)",
+        "C++ (DLL wrapper)",
+        "System.Drawing.Common",
+        "P/Invoke & Multithreading"
       ],
       "outcomes": [
-        "Wyraźne, mierzalne przyspieszenie przetwarzania obrazu dzięki instrukcjom wektorowym ASM oraz równoległości wątków",
-        "Praktyczne narzędzie wspierające testowanie dostępności wizualnej grafik pod kątem użytkowników z daltonizmem"
+        "Mierzalne przyspieszenie przetwarzania dużych obrazów dzięki wektoryzacji SSE/XMM i podziałowi na wątki",
+        "Praktyczne narzędzie wspierające sprawdzanie czytelności grafik dla użytkowników z zaburzeniami widzenia barw"
       ]
     },
     "en": {
-      "overview": "A Windows engineering utility helping designers and accessibility testers evaluate how images appear to people with deuteranopia, protanopia, and tritanopia. The pixel transformation core is implemented twice: once in managed C# and once in a native x64 Assembly library using vectorized instructions.",
-      "challenge": "Per-pixel matrix transforms on high-resolution images quickly become CPU-bound, and objectively evaluating low-level optimizations requires controlled, repeatable multithreaded benchmarks on identical input buffers.",
-      "solution": "Built a WPF/XAML desktop app with color-vision deficiency selection, configurable worker thread counts, and an integrated benchmark suite. Image buffers are partitioned into parallel horizontal slices processed concurrently, timing C# versus x64 Assembly execution under identical workloads.",
-      "architecture": "A C# WPF presentation and orchestration layer invokes interchangeable processing DLLs (managed C# and native x64 MASM) over P/Invoke. Both engines transform raw locked bitmap buffers in place to avoid intermediate memory copies.",
+      "overview": "A Windows systems and performance project that simulates how JPEG images appear with deuteranopia, protanopia, and tritanopia. The pixel-transform core is implemented twice — in managed C# and in native x64 MASM Assembly — to benchmark both side by side.",
+      "challenge": "Running per-pixel color-matrix math across large bitmaps quickly saturates a single CPU core, and comparing managed C# against native Assembly fairly requires identical locked memory buffers and thread partitioning.",
+      "solution": "Built a three-project Visual Studio solution (`Projekt.sln`) connecting a WPF/XAML frontend to swappable processing DLLs. `ModuleAsm.asm` (326 LOC) processes pixels using SSE/XMM vector registers with a scalar tail loop, while the UI exposes thread-count controls and execution-time measurements.",
+      "architecture": "38 files (821 LOC) across three Visual Studio 2022 projects: `Projekt` (WPF UI with `ObservableObject`/`RelayCommand` MVVM helpers and `System.Drawing.Common`), `ColorBlidnessCS` (parallel managed C# library), and `ModuleAsm` (C++ DLL wrapper + `ModuleAsm.asm` implementing the SSE/XMM `DeuteranopiaAsm` procedure for all three deficiencies), plus university project documentation.",
       "highlights": [
-        "Accurate matrix simulation for deuteranopia, protanopia, and tritanopia",
-        "Vectorized x64 Assembly processing DLL bridged into C# via P/Invoke",
-        "Built-in benchmarking suite comparing C# vs ASM timings across varying thread counts",
-        "Side-by-side image inspection with JPEG loading and export on Windows"
+        "Simulates deuteranopia, protanopia, and tritanopia on JPEG images with side-by-side inspection",
+        "Native x64 MASM DLL (`ModuleAsm.asm`, 326 LOC) vectorized with SSE/XMM instructions and a scalar tail loop",
+        "Runtime switch between managed C# and native x64 ASM via P/Invoke with configurable worker thread counts",
+        "Built-in execution timing to benchmark C# against vectorized Assembly across thread scales"
       ],
       "tech": [
-        "C#",
-        "x64 Assembly (MASM)",
-        "SIMD / Vectorized Math",
-        "WPF / XAML",
-        "P/Invoke",
-        "Multithreading"
+        "C# (.NET Framework 4.7.2)",
+        "WPF (XAML / MVVM)",
+        "x64 Assembly (MASM, SSE/XMM)",
+        "C++ (DLL wrapper)",
+        "System.Drawing.Common",
+        "P/Invoke & Multithreading"
       ],
       "outcomes": [
-        "Demonstrated measurable performance speedups from vectorized Assembly routines and multithreaded slice execution",
-        "Delivered a practical visual-accessibility testing utility for checking color-blindness legibility"
+        "Demonstrated measurable speedups on high-resolution images from SSE/XMM vectorization and multithreading",
+        "Produced a useful desktop helper for checking graphic accessibility across color-vision deficiencies"
       ]
     }
   },

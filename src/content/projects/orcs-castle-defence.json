@@ -1,0 +1,86 @@
+{
+  "slug": "orcs-castle-defence",
+  "order": 12,
+  "featured": false,
+  "category": "games-hacks",
+  "startDate": "2026-06-21",
+  "updatedDate": "2026-06-21",
+  "tags": [
+    "python",
+    "pygame",
+    "pyinstaller",
+    "github-actions",
+    "oop",
+    "no-ai",
+    "game"
+  ],
+  "title": {
+    "pl": "Orcs Castle Defence (Pygame, bez użycia AI)",
+    "en": "Orcs Castle Defence (No-AI Pygame)"
+  },
+  "brief": {
+    "pl": "Zręcznościowa gra 2D obrony zamku napisana w Pythonie i Pygame w całości ręcznie bez użycia AI — z modularną hierarchią OOP oraz pipeline'em GitHub Actions budującym binarki na Windows i Linux.",
+    "en": "2D arcade castle-defense game written completely by hand in Python and Pygame without AI assistance, featuring a modular OOP hierarchy and GitHub Actions CI/CD releasing Windows & Linux binaries."
+  },
+  "description": {
+    "pl": {
+      "overview": "No-AI-Used-Orcs-Castle-Defence to gra 2D w Pythonie i Pygame, w której gracz broni murów zamku przed falami nadciągających i ostrzeliwujących się orków. Projekt powstał świadomie bez wspomagania kodem generowanym przez AI — jako ćwiczenie czystego OOP i samodzielnej automatyzacji wydań.",
+      "challenge": "Utrzymanie przejrzystej, rozszerzalnej struktury klas w grze zręcznościowej oraz zautomatyzowanie budowania gotowych plików wykonywalnych dla dwóch systemów operacyjnych przy każdym nowym tagu wersji.",
+      "solution": "Rozdzielono silnik na pakiety `core`, `entities` i `ui` z czytelnym dziedziczeniem (`Entity` → `LivingEntity` → `Player` / `Enemy`) i singletonami do zarządzania zasobami oraz falami przeciwników. Konfiguracja PyInstaller (`build.spec`) i macierzowy workflow GitHub Actions publikują gotowe binarki przy każdym tagu `v*`.",
+      "architecture": "34 pliki (465 linii Pythona w 17 modułach): `main.py` jako punkt wejścia, `src/core/` (`AssetsLoader`, `EnemyManager`, `singleton`, `conts`), `src/entities/` (`Entity`, `LivingEntity`, `Player`, `Enemy`, `Bullet`) oraz `src/ui/` (`Background`). Workflow `.github/workflows/build-executables.yml` buduje w macierzy `ubuntu-latest` i `windows-latest` pojedyncze binarki PyInstaller (`--onefile --nowindowed`) i publikuje GitHub Releases (m.in. v1.4, v1.5).",
+      "highlights": [
+        "100% ręcznie napisany kod bez użycia AI — trening czystej architektury obiektowej w Pythonie",
+        "Hierarchia encji OOP (`Entity` → `LivingEntity` → `Player` / `Enemy`) oraz centralne ładowanie zasobów",
+        "Fale orków poruszających się po ścieżkach i odpowiadających ogniem w stronę murów",
+        "Automatyczny pipeline CI/CD w GitHub Actions kompilujący i publikujący wydania Windows oraz Linux przez PyInstaller"
+      ],
+      "tech": [
+        "Python 3.12",
+        "Pygame 2.6.1",
+        "PyInstaller 6.21",
+        "GitHub Actions CI/CD",
+        "OOP"
+      ],
+      "outcomes": [
+        "Opublikowane, gotowe do pobrania binarki dla Windows i Linuksa w GitHub Releases (v1.4, v1.5)",
+        "Czysta, łatwa w czytaniu baza kodu potwierdzająca warsztat programistyczny bez wsparcia modeli LLM"
+      ]
+    },
+    "en": {
+      "overview": "No-AI-Used-Orcs-Castle-Defence is a 2D Pygame arcade game where you hold castle walls against descending waves of orcs firing back along fixed lanes. Every line was intentionally written by hand without AI code generation to sharpen OOP fundamentals and release automation.",
+      "challenge": "Keeping entity logic modular and readable as wave mechanics grow while automating cross-platform standalone builds whenever a new release tag is pushed.",
+      "solution": "Organized the codebase into `core`, `entities`, and `ui` packages built around an `Entity` → `LivingEntity` → `Player` / `Enemy` class hierarchy plus singleton asset and wave managers. Wired PyInstaller (`build.spec`) into a GitHub Actions matrix workflow to publish ready-to-run executables on `v*` tags.",
+      "architecture": "34 files (465 LOC across 17 Python modules): `main.py`, `src/core/` (`AssetsLoader`, `EnemyManager`, `singleton`, `conts`), `src/entities/` (`Entity`, `LivingEntity`, `Player`, `Enemy`, `Bullet`), and `src/ui/` (`Background`). `.github/workflows/build-executables.yml` builds `--onefile --nowindowed` executables on `ubuntu-latest` and `windows-latest` and publishes them to GitHub Releases (v1.4, v1.5).",
+      "highlights": [
+        "Written entirely by hand without AI code generation",
+        "Modular OOP entity hierarchy (`Entity` → `LivingEntity` → `Player` / `Enemy`) with singleton managers",
+        "Wave-based 2D castle defense with enemies advancing along lanes and firing projectiles back",
+        "Matrix GitHub Actions CI/CD packaging standalone Linux and Windows binaries via PyInstaller"
+      ],
+      "tech": [
+        "Python 3.12",
+        "Pygame 2.6.1",
+        "PyInstaller 6.21",
+        "GitHub Actions CI/CD",
+        "OOP"
+      ],
+      "outcomes": [
+        "Automated GitHub Releases delivering ready-to-play Windows and Linux executables (v1.4, v1.5)",
+        "Compact, readable Python codebase reinforcing manual OOP design and CI/CD packaging"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/orcs-castle-defence/gameplay-0.webp",
+      "alt": {
+        "pl": "Orcs Castle Defence — rozgrywka 2D z falami orków nacierających na mury zamku",
+        "en": "Orcs Castle Defence — 2D gameplay showing waves of orcs marching toward the castle wall"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/No-AI-Used-Orcs-Castle-Defence"
+  }
+}

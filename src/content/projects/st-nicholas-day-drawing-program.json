@@ -1,65 +1,64 @@
 {
   "slug": "st-nicholas-day-drawing-program",
-  "order": 16,
+  "order": 22,
   "featured": false,
   "category": "games-hacks",
   "startDate": "2023-10-11",
   "updatedDate": "2023-10-11",
   "tags": [
     "c++",
+    "cmake",
     "cli",
     "algorithms",
     "console-app"
   ],
   "title": {
-    "pl": "Program do Losowania Mikołajkowego (C++ CLI)",
-    "en": "St. Nicholas Day Drawing Program (C++ CLI)"
+    "pl": "Program do Losowania Mikołajkowego (C++ / CMake)",
+    "en": "St. Nicholas Day Drawing Program (C++ / CMake)"
   },
   "brief": {
-    "pl": "Konsolowe narzędzie C++ do losowania par prezentowych na Mikołajki i Święta z walidacją braku samolosowania (derangement) oraz losową kolejnością ujawniania wyników.",
-    "en": "C++ console utility for gift-exchange pair drawing with strict no-self-assignment validation (derangement) and randomized step-by-step reveal order."
+    "pl": "Kompaktowy program konsolowy w C++ budowany przez CMake (167 LOC) do losowania par mikołajkowych z blokadą samolosowania i prywatnym odczytem wyników krok po kroku.",
+    "en": "Compact CMake-built C++ console utility (167 LOC) for Secret Santa / St. Nicholas Day gift pairing with no-self-draw validation and private sequential reveals."
   },
   "description": {
     "pl": {
-      "overview": "St. Nicholas Day Drawing Program automatyzuje tradycyjne losowanie par prezentowych w grupach rodzinnych, szkolnych lub zespołowych. Narzędzie gwarantuje brak wylosowania samego siebie i prowadzi uczestników przez czytelny proces ujawniania par.",
-      "challenge": "Zapewnienie losowej permutacji bez punktów stałych (żaden uczestnik nie może wylosować samego siebie) oraz prywatnego odczytu wyników na jednym urządzeniu bez podglądania cudzych par.",
-      "solution": "Zaimplementowano w C++ algorytm losowania z walidacją ograniczeń oraz sekwencyjnym, losowym odsłanianiem wyniku dla każdej osoby z czyszczeniem ekranu pomiędzy kolejnymi uczestnikami.",
-      "architecture": "Lekka aplikacja konsolowa C++ oparta na bibliotece standardowej, wykorzystująca generator liczb pseudolosowych i krokowy przepływ interakcji w terminalu.",
+      "overview": "St. Nicholas Day Drawing Program to wczesne, niewielkie narzędzie terminalowe w C++ automatyzujące losowanie prezentów w grupie na jednym komputerze. Każda osoba podchodzi po kolei do ekranu i widzi wyłącznie wylosowanego odbiorcę, bez ryzyka wylosowania samej siebie.",
+      "challenge": "Wygenerowanie losowego przypisania par bez samolosowania (derangement) oraz zaprojektowanie prostego przepływu w konsoli, który chroni prywatność wyników między kolejnymi osobami.",
+      "solution": "Program podzielono na małe moduły (`addName`, `drawNames`, `printList`) spięte w `main.cpp` i konfigurację CMake obsługującą kompilację zarówno na Linuksie/Ubuntu, jak i Windows (MinGW64).",
+      "architecture": "10 plików (167 linii kodu w 4 plikach `.cpp` i 3 nagłówkach `.h`): `main.cpp`, `addName`, `drawNames`, `printList` oraz `CMakeLists.txt` (`CMake >= 3.10`).",
       "highlights": [
-        "Gwarancja braku przypisania uczestnika do samego siebie",
-        "Losowa kolejność wywoływania osób i sekwencyjne, prywatne wyświetlanie wyników",
-        "Prosty interfejs krok po kroku gotowy do użycia w dowolnej grupie"
+        "Wprowadzanie listy uczestników i losowanie par prezentowych z wykluczeniem samolosowania",
+        "Prywatne, sekwencyjne ujawnianie wylosowanych osób dla całej grupy na jednym terminalu",
+        "Czysta konfiguracja CMake (`>= 3.10`) przetestowana na Ubuntu oraz Windows MinGW64"
       ],
       "tech": [
         "C++",
-        "STL",
-        "CLI",
-        "Combinatorics / Derangement"
+        "CMake >= 3.10",
+        "CLI"
       ],
       "outcomes": [
-        "Praktyczne narzędzie konsolowe automatyzujące grupowe losowanie prezentów",
-        "Ćwiczenie algorytmów losowych i ergonomii aplikacji terminalowych w C++"
+        "Proste narzędzie konsolowe gotowe do szybkiego losowania par w grupie lub rodzinie",
+        "Wczesne ćwiczenie dzielenia projektu C++ na nagłówki, implementacje i konfigurację CMake"
       ]
     },
     "en": {
-      "overview": "St. Nicholas Day Drawing Program automates gift-exchange name drawing for families, classrooms, or teams. It guarantees zero self-matches and guides participants through a clean, private reveal session.",
-      "challenge": "Generating a valid random derangement (no participant assigned to themselves) while allowing everyone to privately view their match on a single shared terminal.",
-      "solution": "Implemented constraint-checked random pairing in C++ paired with a randomized, step-by-step reveal flow that clears screen output between participants.",
-      "architecture": "Lightweight C++ CLI executable built on the standard library with pseudo-random shuffling and interactive terminal prompts.",
+      "overview": "St. Nicholas Day Drawing Program is a small early C++ console tool that runs Secret Santa gift draws on a single shared computer. Participants step up one by one to see only their assigned recipient, with zero chance of drawing themselves.",
+      "challenge": "Generating a valid derangement (no self-assignments) while keeping the shared-terminal reveal flow private between turns.",
+      "solution": "Split the utility into small C++ units (`addName`, `drawNames`, `printList`) orchestrated from `main.cpp` with a CMake setup targeting both Linux/Ubuntu and Windows MinGW64.",
+      "architecture": "10 files (167 LOC across 4 `.cpp` and 3 `.h` files): `main.cpp`, `addName`, `drawNames`, `printList`, and `CMakeLists.txt` (`CMake >= 3.10`).",
       "highlights": [
-        "Strict constraint validation preventing any participant from drawing themselves",
-        "Randomized reveal order with step-by-step private result display",
-        "Clear, minimal terminal workflow usable by any group size"
+        "Interactive participant entry and randomized gift pairing preventing self-draws",
+        "Sequential private reveal flow so each person only sees their own match",
+        "Cross-platform CMake (`>= 3.10`) build targeting Ubuntu and Windows MinGW64"
       ],
       "tech": [
         "C++",
-        "STL",
-        "CLI",
-        "Combinatorics / Derangement"
+        "CMake >= 3.10",
+        "CLI"
       ],
       "outcomes": [
-        "Shipped a practical console utility for group gift exchanges",
-        "Practiced randomized algorithms and terminal UX ergonomics in C++"
+        "Lightweight CLI utility for quick family or team gift exchanges",
+        "Early hands-on practice structuring multi-file C++ programs with CMake"
       ]
     }
   },

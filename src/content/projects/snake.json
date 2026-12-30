@@ -1,64 +1,61 @@
 {
   "slug": "snake",
-  "order": 14,
+  "order": 21,
   "featured": false,
   "category": "games-hacks",
-  "startDate": "2024-06-12",
+  "startDate": "2024-06-11",
   "updatedDate": "2025-01-24",
   "tags": [
     "python",
-    "customtkinter",
     "tkinter",
     "desktop-app",
     "game"
   ],
   "title": {
-    "pl": "Snake (Python + CustomTkinter)",
-    "en": "Snake (Python + CustomTkinter)"
+    "pl": "Snake (Python + Tkinter)",
+    "en": "Snake (Python + Tkinter)"
   },
   "brief": {
-    "pl": "Desktopowa wersja klasycznej gry Snake w Pythonie z interfejsem CustomTkinter, kilkoma poziomami trudności i stabilną pętlą zdarzeń.",
-    "en": "Python desktop version of the classic Snake game built with CustomTkinter, selectable difficulty levels, and a reliable event loop."
+    "pl": "Klasyczna gra desktopowa Snake w Pythonie i Tkinterze z ekranem menu, trzema poziomami trudności (v0.1–v0.4) oraz udokumentowaną paczką do pobrania.",
+    "en": "Classic desktop Snake game built with Python and Tkinter featuring a difficulty menu (v0.1–v0.4) and a downloadable executable build."
   },
   "description": {
     "pl": {
-      "overview": "Desktopowa implementacja klasycznego Snake'a w Pythonie z przejrzystym interfejsem CustomTkinter, responsywnym sterowaniem i kilkoma poziomami prędkości.",
-      "challenge": "Zapewnienie płynnego rysowania na płótnie Tkinter oraz zapobieganie błędom kolizji przy bardzo szybkim wciskaniu dwóch klawiszy kierunku w obrębie jednego kroku gry.",
-      "solution": "Wdrożono buforowanie kierunku ruchu w ramach pojedynczego tyknięcia zegara, czytelne plansze i ekran wyboru trudności w CustomTkinter, gwarantując przewidywalne zachowanie na Windows, macOS i Linux.",
-      "architecture": "Aplikacja Python oparta o CustomTkinter/Tkinter rozdzielająca konfigurację trudności, stan planszy, pętlę czasową oraz renderowanie interfejsu.",
+      "overview": "Desktopowa wersja klasycznej gry Snake napisana w Pythonie z biblioteką Tkinter, rozwijana iteracyjnie w wydaniach v0.1–v0.4. Uwaga dotycząca repozytorium: na GitHubie opublikowana jest wyłącznie dwujęzyczna dokumentacja (README z listą zmian) oraz link do pobrania paczki — kod źródłowy nie został tam zacommitowany.",
+      "challenge": "Zbudowanie lekkiej gry arcade bez zewnętrznych silników graficznych, z czytelnym ekranem menu, wyborem prędkości rozgrywki oraz płynnym powrotem do menu po przegranej.",
+      "solution": "W kolejnych wersjach od v0.1 do v0.4 dodano ekran startowy z trzema poziomami trudności (łatwy, normalny, trudny), losowy punkt startowy węża na planszy oraz spójny ekran końca gry z szybkim restartem.",
+      "architecture": "Zgodnie z opisem repozytorium aplikacja powstała w Pythonie z interfejsem opartym o Tkinter i jest dystrybuowana jako gotowa paczka wykonywalna pod linkiem w README (samo repozytorium GitHub pełni funkcję karty projektu i changelogu, bez opublikowanego kodu źródłowego).",
       "highlights": [
-        "Czytelny interfejs desktopowy w CustomTkinter",
-        "Wiele poziomów trudności regulujących tempo rozgrywki",
-        "Stabilna obsługa wejścia eliminująca przypadkowe samokolizje przy szybkich zwrotach"
+        "Menu główne z wyborem poziomu trudności (easy, normal, hard)",
+        "Losowe pojawianie się węża na starcie oraz powrót do menu po zakończeniu podejścia (v0.4)",
+        "Dwujęzyczny changelog PL/EN i paczka do pobrania udostępniona w README (kod źródłowy nie znajduje się w repozytorium)"
       ],
       "tech": [
         "Python",
-        "CustomTkinter",
         "Tkinter"
       ],
       "outcomes": [
-        "Lekka, wieloplatformowa gra desktopowa gotowa do uruchomienia bez ciężkich bibliotek graficznych",
-        "Praktyczne dopracowanie obsługi zdarzeń klawiatury i pętli czasowej w GUI Pythona"
+        "Kompletna, lekka gra desktopowa rozwijana przez cztery iteracje wydań (v0.1–v0.4)",
+        "Wczesny projekt ćwiczący pętlę gry i obsługę zdarzeń GUI w Pythonie"
       ]
     },
     "en": {
-      "overview": "A modernized desktop rendition of the timeless Snake arcade formula pairing a clean CustomTkinter interface with responsive keyboard handling and multiple speed tiers.",
-      "challenge": "Delivering smooth canvas updates in Tkinter while preventing accidental self-collision bugs caused by rapid double-key direction presses within a single game tick.",
-      "solution": "Implemented single-tick input locking alongside a polished CustomTkinter difficulty menu and crisp board rendering that runs smoothly across Windows, macOS, and Linux.",
-      "architecture": "Python application using CustomTkinter/Tkinter separating difficulty presets, grid state logic, tick scheduler, and UI rendering.",
+      "overview": "A desktop take on the classic Snake arcade game built with Python and Tkinter across versions v0.1–v0.4. Repository note: the public GitHub repo hosts only the bilingual README, changelog, and Google Drive download link — source code is not committed there.",
+      "challenge": "Building a crisp arcade game without external game engines while providing a clean menu screen, selectable speed tiers, and smooth game-over restarts.",
+      "solution": "Iterated from v0.1 to v0.4 to add a main menu with easy, normal, and hard difficulty modes, randomized starting positions on the board, and a return-to-menu game-over flow.",
+      "architecture": "Documented in the repository description as a Python + Tkinter desktop application distributed as a pre-built download via Google Drive. The GitHub repository itself contains only documentation and release notes (no committed source files).",
       "highlights": [
-        "Clean desktop UI built with CustomTkinter",
-        "Multiple selectable difficulty speeds for casual or fast-paced runs",
-        "Reliable tick-locked input handling preventing rapid-turn glitches"
+        "Main menu screen offering easy, normal, and hard difficulty tiers",
+        "Randomized snake spawn location and return-to-menu game-over flow added in v0.4",
+        "Bilingual PL/EN README and downloadable build link (note: repository hosts docs/download only, without source code)"
       ],
       "tech": [
         "Python",
-        "CustomTkinter",
         "Tkinter"
       ],
       "outcomes": [
-        "Lightweight cross-platform desktop game requiring minimal dependencies",
-        "Refined event-loop timing and keyboard input safety in Python GUIs"
+        "Shipped a compact desktop arcade game iterated across four releases (v0.1–v0.4)",
+        "Early hands-on practice with Python GUI event loops and game state flow"
       ]
     }
   },
@@ -73,8 +70,8 @@
     {
       "src": "/img/projects/snake/game-screenshot-1.png",
       "alt": {
-        "pl": "Snake — ekran menu głównego z wyborem poziomu trudności w CustomTkinter",
-        "en": "Snake — CustomTkinter main menu with difficulty selection"
+        "pl": "Snake — ekran menu głównego z wyborem poziomu trudności",
+        "en": "Snake — main menu with difficulty selection"
       }
     },
     {
@@ -87,6 +84,7 @@
   ],
   "showThesisDiagram": false,
   "links": {
-    "github": "https://github.com/malybaryl/Snake"
+    "github": "https://github.com/malybaryl/Snake",
+    "download": "https://drive.google.com/drive/folders/1vZn0zCFkUq48Q8wcSZTOFf37SWBKKMMr?usp=sharing"
   }
 }

@@ -1,0 +1,86 @@
+{
+  "slug": "page-tracker",
+  "order": 8,
+  "featured": false,
+  "category": "qa-engineering",
+  "startDate": "2026-03-19",
+  "updatedDate": "2026-03-21",
+  "tags": [
+    "python",
+    "flask",
+    "sqlite",
+    "matplotlib",
+    "privacy",
+    "analytics",
+    "systemd"
+  ],
+  "title": {
+    "pl": "PageTracker — Lekka Analityka Self-Hosted bez Cookies",
+    "en": "PageTracker — Lightweight Cookie-Free Self-Hosted Analytics"
+  },
+  "brief": {
+    "pl": "Własne mikro-API analityczne (Flask + SQLite + matplotlib) zliczające odsłony i unikalnych odwiedzających przez hashowanie SHA-256 adresów IP oraz wysyłające miesięczne raporty wykresów na e-mail.",
+    "en": "Self-hosted analytics micro-API (Flask + SQLite + matplotlib) counting page views and unique visitors via SHA-256 IP hashing and emailing automated monthly chart reports."
+  },
+  "description": {
+    "pl": {
+      "overview": "PageTracker to niewielka, self-hosted alternatywa dla ciężkich narzędzi analitycznych, zbudowana z myślą o prostych stronach statycznych (w tym komercyjnej stronie PROSZ-MET). Nie zapisuje żadnych ciasteczek śledzących i nie wysyła danych użytkowników do firm trzecich.",
+      "challenge": "Uzyskanie podstawowych statystyk ruchu (odsłony, unikalne wizyty w miesiącu, najpopularniejsze podstrony) bez naruszania prywatności odwiedzających i bez utrzymywania rozbudowanego panelu webowego.",
+      "solution": "W `app.py` zaimplementowano dwa endpointy: `POST /v1/track` z walidacją nagłówków `Origin`/`Referer`, autoryzacją tokenem i hashowaniem IP algorytmem SHA-256 przed zapisem do SQLite oraz `GET /v1/stats` zwracający zagregowany JSON. Skrypt `send_report.py` raz w miesiącu usuwa hashe IP starsze niż 30 dni i wysyła raport HTML przez SMTP z trzema wykresami matplotlib.",
+      "architecture": "8 plików (408 linii kodu): backend Flask (`app.py`, gdzie znajduje się również `init_db()` i tabele `page_views` oraz `ip_log`), generator raportów `send_report.py` (240 linii), lekki skrypt klienta `tracker.js` (341 bajtów) oraz jednostka `tracker.service` dla systemd + Gunicorn. Uwaga z audytu: `app.py` importuje `flask_cors`, którego należy doinstalować obok pakietów z `requirements.txt`.",
+      "highlights": [
+        "Brak cookies i zewnętrznych trackerów — unikalne wizyty liczone przez miesięczne hashe SHA-256 adresów IP",
+        "Walidacja `Origin`/`Referer` oraz autoryzacja tokenem na endpointach zliczania i statystyk",
+        "Miesięczne raporty e-mail (SMTP) z 3 wykresami matplotlib (ruch dzienny, trend 12-miesięczny, top podstrony) i automatycznym czyszczeniem hashy po 30 dniach",
+        "Minimalny klient JS (341 bajtów) i gotowa konfiguracja usługi systemd z Gunicorn"
+      ],
+      "tech": [
+        "Python",
+        "Flask 3+",
+        "flask-cors",
+        "SQLite",
+        "matplotlib",
+        "Gunicorn",
+        "Vanilla JavaScript",
+        "SMTP",
+        "systemd"
+      ],
+      "outcomes": [
+        "Działające w praktyce, lekkie rozwiązanie analityczne wdrożone przy minimalnym zużyciu zasobów serwera",
+        "Pełna kontrola nad retencją danych i zgodność z podejściem privacy-first"
+      ]
+    },
+    "en": {
+      "overview": "PageTracker is a minimal self-hosted alternative to third-party web analytics, built for static sites (including the PROSZ-MET corporate site). It sets zero tracking cookies and keeps all traffic data on your own server.",
+      "challenge": "Collecting essential traffic metrics (page views, unique monthly visitors, top pages) without compromising visitor privacy or maintaining a heavy analytics dashboard.",
+      "solution": "Built a compact Flask API in `app.py` with `POST /v1/track` (Origin/Referer checks, token authentication, and SHA-256 IP hashing into SQLite) and `GET /v1/stats` for JSON summaries. A companion script (`send_report.py`) purges IP hashes older than 30 days and emails monthly HTML reports with three embedded matplotlib charts.",
+      "architecture": "8 files (408 LOC): Flask server (`app.py`, also housing `init_db()` and the `page_views` and `ip_log` SQLite tables), `send_report.py` (240 LOC), a 341-byte `tracker.js` beacon, and a `tracker.service` systemd unit running Gunicorn. Audit note: `app.py` imports `flask_cors`, which should be installed alongside `requirements.txt`.",
+      "highlights": [
+        "Cookie-free, privacy-first page view and monthly unique visitor tracking via SHA-256 IP hashing",
+        "Origin/Referer validation and token authentication guarding tracking and stats routes",
+        "Automated monthly SMTP HTML emails with 3 matplotlib charts (daily views, 12-month trend, top pages) and 30-day IP hash cleanup",
+        "341-byte JavaScript client snippet paired with a Gunicorn systemd deployment unit"
+      ],
+      "tech": [
+        "Python",
+        "Flask 3+",
+        "flask-cors",
+        "SQLite",
+        "matplotlib",
+        "Gunicorn",
+        "Vanilla JavaScript",
+        "SMTP",
+        "systemd"
+      ],
+      "outcomes": [
+        "Practical self-hosted analytics footprint running cleanly on a small Linux host",
+        "Full ownership of traffic data with automatic 30-day IP hash retention limits"
+      ]
+    }
+  },
+  "images": [],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/PageTracker"
+  }
+}

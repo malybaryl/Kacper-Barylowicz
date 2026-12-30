@@ -1,70 +1,82 @@
 {
   "slug": "windy-weather",
-  "order": 13,
+  "order": 19,
   "featured": false,
   "category": "games-hacks",
   "startDate": "2024-09-08",
   "updatedDate": "2024-09-11",
   "tags": [
-    "html",
-    "css",
+    "html5-canvas",
     "javascript",
+    "es-modules",
+    "css",
     "pixel-art",
-    "web-game"
+    "game-jam"
   ],
   "title": {
-    "pl": "Windy Weather",
-    "en": "Windy Weather"
+    "pl": "Windy Weather (Brackeys Game Jam 2024)",
+    "en": "Windy Weather (Brackeys Game Jam 2024)"
   },
   "brief": {
-    "pl": "Przeglądarkowy endless runner w estetyce pixel-art napisany w czystym HTML, CSS i JavaScript — z warstwowym tłem parallax, responsywnym sterowaniem i walką o najlepszy wynik.",
-    "en": "Browser-based pixel-art endless runner written in pure HTML, CSS, and JavaScript featuring layered parallax backgrounds, responsive controls, and high-score chasing."
+    "pl": "Przeglądarkowa gra pixel-art na HTML5 Canvas (400×320, 60 FPS) w czystym JavaScript (ES Modules) bez żadnych frameworków — stworzona w 4 dni na Brackeys Game Jam 2024 ze scenkami przerywnikowymi i audio.",
+    "en": "Zero-dependency HTML5 Canvas (400×320, 60 FPS) pixel-art browser game written in Vanilla JS ES Modules for Brackeys Game Jam 2024, complete with cutscenes, parallax layers, and audio."
   },
   "description": {
     "pl": {
-      "overview": "Windy Weather to lekka gra przeglądarkowa typu endless runner stworzona w czystym HTML, CSS i JavaScript bez zewnętrznych silników. Gracz biegnie przez wietrzne miasto, omija przeszkody i zbiera punkty w klasycznej pętli arcade.",
-      "challenge": "Uzyskanie płynnej animacji wielowarstwowego tła (parallax), precyzyjnej detekcji kolizji i natychmiastowej reakcji na wejście gracza bezpośrednio w przeglądarce bez frameworków.",
-      "solution": "Zaimplementowano lekką pętlę gry opartą o requestAnimationFrame, warstwowe przewijanie tła w stylu pixel-art oraz zoptymalizowane sprawdzanie kolizji. Gra działa bezpośrednio w przeglądarce i jest dostępna na itch.io.",
-      "architecture": "Statyczna aplikacja webowa w czystym JavaScript, HTML5 i CSS obsługująca pętlę renderowania, generowanie przeszkód, zliczanie punktów oraz obsługę klawiatury.",
+      "overview": "Windy Weather to gra przeglądarkowa stworzona w cztery dni na Brackeys Game Jam 2024 wyłącznie w czystym HTML5 Canvas, CSS3 i JavaScript (ES Modules) — bez żadnych zewnętrznych silników ani bibliotek. Gracz przemierza wietrzne miasto w stylu pixel-art, omija przeszkody i bije swój najlepszy wynik.",
+      "challenge": "Zbudowanie kompletnej pętli gry 60 FPS z przerywnikami animowanymi, warstwowym tłem parallax, efektami dźwiękowymi i zapisem rekordu wyłącznie na natywnym API `<canvas>` w krótkim czasie jamu.",
+      "solution": "Całą logikę gry — obsługę klatek animacji, scenek wprowadzających, przeszkód, licznika najlepszego/ostatniego wyniku (`HS` / `LS`) oraz odtwarzania ścieżek MP3 — zamknięto w lekkim module `js/game.js` renderującym na ostrym płótnie pixel-art `400×320` z czcionką `Pixelify Sans`.",
+      "architecture": "203 pliki (1 188 linii kodu, w tym `js/game.js` liczący 1 143 LOC), 193 klatki PNG sprite'ów i cutscenek oraz 4 pliki audio MP3. Działa bezpośrednio z dowolnego serwera statycznego lub w przeglądarce na itch.io.",
       "highlights": [
-        "100% czysty HTML, CSS i Vanilla JavaScript — zero zewnętrznych silników i zależności",
-        "Warstwowe tło pixel-art z efektem głębi i dynamiczną pętlą rozgrywki",
-        "Natychmiastowe uruchamianie w przeglądarce na platformie itch.io"
+        "Zero zewnętrznych zależności — czysty HTML5 Canvas (`400×320`, 60 FPS) i Vanilla JavaScript (ES Modules)",
+        "193 ręcznie przygotowane klatki sprite'ów i cutscenek, warstwowe tło parallax oraz 4 ścieżki audio MP3",
+        "Licznik najlepszego i ostatniego wyniku (HS / LS) w retro stylu z czcionką Pixelify Sans",
+        "Stworzona w 4 dni na Brackeys Game Jam 2024 i udostępniona do gry w przeglądarce na itch.io"
       ],
       "tech": [
-        "HTML5",
+        "HTML5 Canvas",
+        "JavaScript (ES Modules)",
         "CSS3",
-        "Vanilla JavaScript",
+        "Pixelify Sans",
         "Pixel Art"
       ],
       "outcomes": [
-        "Kompaktowa, grywalna produkcja webowa opublikowana na itch.io",
-        "Szybka realizacja od pomysłu do publikacji w zaledwie kilka dni"
+        "Opublikowana, natychmiast grywalna gra webowa na itch.io bez żadnego kroku instalacji",
+        "Praktyczne sprawdzenie natywnej pętli renderowania Canvas i zarządzania stanami gry w czystym JS"
       ]
     },
     "en": {
-      "overview": "Windy Weather is a lightweight browser endless runner built in pure HTML, CSS, and Vanilla JavaScript with zero external game engines. Players sprint through a gusty pixel-art city, dodging hazards and chasing high scores.",
-      "challenge": "Delivering smooth multi-layer parallax scrolling, accurate hitbox checks, and crisp input latency directly inside the browser without relying on a framework.",
-      "solution": "Implemented a compact requestAnimationFrame loop, layered pixel-art scenery, and responsive obstacle spawning. Published directly to itch.io for instant browser play.",
-      "architecture": "Static web game in Vanilla JavaScript, HTML5, and CSS handling the render loop, obstacle pool, scoring system, and keyboard input.",
+      "overview": "Windy Weather is a browser pixel-art game built in four days for Brackeys Game Jam 2024 using only HTML5 Canvas, CSS3, and Vanilla JavaScript (ES Modules) — no engines or runtime dependencies. Players dash through a gusty city, dodge hazards, and chase high scores.",
+      "challenge": "Shipping a 60 FPS game loop with animated cutscenes, parallax city layers, audio tracks, and high-score tracking directly on raw `<canvas>` inside a jam deadline.",
+      "solution": "Implemented rendering, cutscene playback, obstacle dodging, high/last score HUD (`HS` / `LS`), and MP3 audio inside `js/game.js` targeting a crisp `400×320` pixel-art canvas paired with the `Pixelify Sans` typeface.",
+      "architecture": "203 files (1,188 LOC total; `js/game.js` at 1,143 LOC), 193 PNG sprite and cutscene frames, and 4 MP3 audio tracks. Runs directly from any static server or embedded on itch.io.",
       "highlights": [
-        "Pure HTML, CSS, and Vanilla JavaScript with zero external dependencies",
-        "Layered pixel-art parallax backdrop with tight arcade pacing",
-        "Instant play directly in any modern browser on itch.io"
+        "Zero dependencies — pure HTML5 Canvas (`400×320`, 60 FPS) and Vanilla JavaScript (ES Modules)",
+        "193 pixel-art sprite and cutscene frames, parallax scenery, and 4 MP3 audio tracks",
+        "Retro HUD tracking high score and last score (`HS` / `LS`) with Pixelify Sans",
+        "Built in 4 days for Brackeys Game Jam 2024 and playable directly in the browser on itch.io"
       ],
       "tech": [
-        "HTML5",
+        "HTML5 Canvas",
+        "JavaScript (ES Modules)",
         "CSS3",
-        "Vanilla JavaScript",
+        "Pixelify Sans",
         "Pixel Art"
       ],
       "outcomes": [
-        "Published a compact, playable browser arcade game on itch.io",
-        "Shipped from concept to release in just a few days"
+        "Shipped an instant-play web arcade entry on itch.io with zero install friction",
+        "Sharpened raw Canvas rendering, animation frame sequencing, and state management in plain JS"
       ]
     }
   },
   "images": [
+    {
+      "src": "/img/projects/windy-weather/game-canvas.webp",
+      "alt": {
+        "pl": "Windy Weather — ekran startowy gry renderowany na żywo w przeglądarce (HTML5 Canvas 400×320)",
+        "en": "Windy Weather — live browser start screen rendered on HTML5 Canvas (400×320)"
+      }
+    },
     {
       "src": "/img/projects/windy-weather/game-logo.png",
       "alt": {

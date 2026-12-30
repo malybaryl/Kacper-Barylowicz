@@ -55,7 +55,7 @@ Versions **v1.0** and **v2.0** were written completely by hand without AI. Versi
 - **Dual Dark & Light themes:** Instant anti-FOUC theme switching with optional functional cookie persistence (`kb_theme`, `kb_motion`, `kb_a11y`, `kb_lang`) and zero third-party ad trackers.
 - **3D morphing scroll stage & motion control:** Pure HTML5 Canvas 3D wireframe backdrop driven by scroll progress, paired with a 3-level motion toggle (`Full` / `Reduced` / `Off`) that respects `prefers-reduced-motion`.
 - **Pipeline Run progress rail:** CI/CD-themed 8-stage section progress indicator (`01 checkout` → `08 deploy`) on desktop with a compact status bar on mobile.
-- **16 projects with dedicated pages:** Typed Astro 5 Content Collections powering bilingual project detail pages, lightbox image galleries, a custom engineering thesis architecture diagram, and tag-matched *Similar Projects*.
+- **22 audited projects (49 static pages):** Typed Astro 5 Content Collections powering bilingual project detail pages, lightbox image galleries, a custom engineering thesis architecture diagram, and tag-matched *Similar Projects*.
 - **Technical articles:** Featured guides written for the Devesol blog with bespoke WebP cover artwork.
 - **LinkedIn recommendations & reference letters:** Original LinkedIn endorsements with single-play card-hover GIF avatars (respecting motion preferences) alongside downloadable reference letters.
 - **Accessibility & polish:** Floating WCAG 2.2 AA accessibility panel (font scaling, high contrast, Atkinson Hyperlegible dyslexia mode, forced link underlines, motion control), GDPR privacy & cookies policy, printable CV stylesheet (`print.css`), and a test-failed `404` page.
@@ -85,7 +85,7 @@ Versions **v1.0** and **v2.0** were written completely by hand without AI. Versi
 ├── src/
 │   ├── assets/                    # Source portrait image
 │   ├── components/                # Shared UI chrome and homepage sections
-│   ├── content/projects/          # 16 typed JSON project entries
+│   ├── content/projects/          # 22 typed JSON project entries
 │   ├── data/                      # Typed bilingual data modules (experience, skills, articles, etc.)
 │   ├── i18n/ui.ts                 # UI dictionary (PL & EN) and social links
 │   ├── layouts/BaseLayout.astro   # Meta, OG, JSON-LD, anti-FOUC bootstrap, layout shell

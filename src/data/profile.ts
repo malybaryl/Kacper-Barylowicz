@@ -141,7 +141,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
         },
         {
           id: 'projects',
-          target: 15,
+          target: 20,
           suffix: '+',
           label: 'projektów',
           detail: 'wdrożeń komercyjnych, open-source i akademickich',
@@ -229,7 +229,7 @@ export const PROFILE_DATA: Record<Locale, ProfileContent> = {
         },
         {
           id: 'projects',
-          target: 15,
+          target: 20,
           suffix: '+',
           label: 'shipped projects',
           detail: 'commercial, open-source, and academic systems',

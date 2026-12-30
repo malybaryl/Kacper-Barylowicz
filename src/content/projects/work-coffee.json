@@ -1,0 +1,106 @@
+{
+  "slug": "work-coffee",
+  "order": 6,
+  "featured": false,
+  "category": "qa-engineering",
+  "startDate": "2026-03-05",
+  "updatedDate": "2026-03-05",
+  "tags": [
+    "python",
+    "flask",
+    "postgresql",
+    "sqlalchemy",
+    "flask-migrate",
+    "docker",
+    "gunicorn"
+  ],
+  "title": {
+    "pl": "Work & Coffee — Katalog Kawiarni do Pracy Zdalnej",
+    "en": "Work & Coffee — Remote-Work Cafe Directory"
+  },
+  "brief": {
+    "pl": "Skonteneryzowana aplikacja webowa w Flask, SQLAlchemy i PostgreSQL 15 z migracjami Flask-Migrate, serwerem Gunicorn i szablonami Jinja2 do katalogowania kawiarni przyjaznych pracy zdalnej.",
+    "en": "Dockerized Flask, SQLAlchemy, and PostgreSQL 15 web app with Flask-Migrate, Gunicorn, and Jinja2 templates for cataloging remote-work-friendly cafes."
+  },
+  "description": {
+    "pl": {
+      "overview": "Work & Coffee to prosta, skonteneryzowana aplikacja webowa służąca do zbierania i przeglądania kawiarni odpowiednich do pracy zdalnej — z opisem atmosfery, tagami, zdjęciem oraz informacją o szybkości Wi-Fi.",
+      "challenge": "Przygotowanie lekkiej aplikacji Flask z trwałą bazą PostgreSQL, wersjonowanymi migracjami schematu oraz gotowym uruchamianiem przez Gunicorn w Dockerze zamiast serwera deweloperskiego.",
+      "solution": "Zdefiniowano model `Cafeterias` w Flask-SQLAlchemy z migracjami przez Flask-Migrate oraz trzy widoki serwerowe Jinja2 (lista kawiarni, karta szczegółowa i formularz dodawania nowego lokalu). Całość spięto w Docker Compose ze skryptem uruchomieniowym `./run.sh`.",
+      "architecture": "14 plików (797 linii kodu) i dwukontenerowy stos Docker Compose: baza `postgres:15-alpine` oraz kontener aplikacyjny na `python:3.14-slim` z Gunicorn nasłuchującym na porcie 8000. `app.py` obsługuje trasy `GET /`, `GET/POST /add_cafeteria` i `GET /cafeteria/<int:cafe_id>`, korzystając z modelu w `scripts/Cafeterias.py` oraz szablonów w `templates/`.",
+      "highlights": [
+        "Przegląd kawiarni z kartami, zdjęciami, tagami (np. cisza, Wi-Fi) oraz oceną szybkości łącza",
+        "Dedykowana strona szczegółów lokalu i formularz dodawania nowych miejsc do bazy PostgreSQL",
+        "Zarządzanie schematem bazy przez Flask-SQLAlchemy i Flask-Migrate",
+        "Gotowa konfiguracja produkcyjna z serwerem WSGI Gunicorn i Docker Compose"
+      ],
+      "tech": [
+        "Python 3.14",
+        "Flask 2.3.3",
+        "Flask-SQLAlchemy 3.1.1",
+        "Flask-Migrate 4.1.0",
+        "PostgreSQL 15",
+        "Gunicorn 25.1.0",
+        "Jinja2",
+        "Docker & Docker Compose"
+      ],
+      "outcomes": [
+        "Spójny, skonteneryzowany szablon aplikacji Flask + PostgreSQL + Gunicorn gotowy do dalszej rozbudowy",
+        "Przejrzysty, estetyczny interfejs renderowany po stronie serwera bez zbędnego JavaScriptu"
+      ]
+    },
+    "en": {
+      "overview": "Work & Coffee is a containerized web application for collecting and browsing cafes suited to remote work, highlighting tags, atmosphere notes, photos, and Wi-Fi speed ratings.",
+      "challenge": "Setting up a clean Flask application backed by PostgreSQL with schema migrations and a proper Gunicorn WSGI server inside Docker rather than Flask's dev server.",
+      "solution": "Modeled `Cafeterias` in Flask-SQLAlchemy with Flask-Migrate migrations and built three server-rendered Jinja2 views: catalog home, cafe detail view, and submission form. Packaged both app and database in Docker Compose with a `./run.sh` helper.",
+      "architecture": "14 files (797 LOC) running on a two-service Docker Compose stack (`postgres:15-alpine` + `python:3.14-slim` serving Gunicorn on `:8000`). `app.py` routes `GET /`, `GET/POST /add_cafeteria`, and `GET /cafeteria/<int:cafe_id>` against `scripts/Cafeterias.py` and `templates/`.",
+      "highlights": [
+        "Browsable cafe directory featuring photos, tags, and Wi-Fi speed indicators",
+        "Individual cafe detail view and submission form backed by PostgreSQL",
+        "Schema migrations handled via Flask-SQLAlchemy and Flask-Migrate",
+        "Containerized Gunicorn WSGI setup orchestrated with Docker Compose"
+      ],
+      "tech": [
+        "Python 3.14",
+        "Flask 2.3.3",
+        "Flask-SQLAlchemy 3.1.1",
+        "Flask-Migrate 4.1.0",
+        "PostgreSQL 15",
+        "Gunicorn 25.1.0",
+        "Jinja2",
+        "Docker & Docker Compose"
+      ],
+      "outcomes": [
+        "Clean containerized Flask + PostgreSQL + Gunicorn baseline that spins up predictably anywhere",
+        "Lightweight server-rendered UI with zero heavy client-side dependencies"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/work-coffee/home.webp",
+      "alt": {
+        "pl": "Work & Coffee — strona główna z kartami kawiarni, tagami i opisami do pracy zdalnej",
+        "en": "Work & Coffee — homepage listing remote-work cafes with tags and previews"
+      }
+    },
+    {
+      "src": "/img/projects/work-coffee/details.webp",
+      "alt": {
+        "pl": "Work & Coffee — widok szczegółowy wybranej kawiarni z adresem i informacją o Wi-Fi",
+        "en": "Work & Coffee — detail page for a selected cafe showing address and Wi-Fi info"
+      }
+    },
+    {
+      "src": "/img/projects/work-coffee/add-cafe.webp",
+      "alt": {
+        "pl": "Work & Coffee — formularz dodawania nowej kawiarni do bazy PostgreSQL",
+        "en": "Work & Coffee — form for submitting a new cafe into PostgreSQL"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/Work-Coffee"
+  }
+}

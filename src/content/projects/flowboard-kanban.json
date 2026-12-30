@@ -1,0 +1,126 @@
+{
+  "slug": "flowboard-kanban",
+  "order": 5,
+  "featured": false,
+  "category": "qa-engineering",
+  "startDate": "2026-03-07",
+  "updatedDate": "2026-03-08",
+  "tags": [
+    "python",
+    "flask",
+    "sqlalchemy",
+    "sqlite",
+    "javascript",
+    "es-modules",
+    "kanban",
+    "rest-api"
+  ],
+  "title": {
+    "pl": "FlowBoard Kanban — Tablica Zadań (Flask + ES Modules)",
+    "en": "FlowBoard Kanban — Task Board (Flask + ES Modules)"
+  },
+  "brief": {
+    "pl": "Lokalna aplikacja Kanban MVP w ciemnym motywie: backend Flask 3.1 z 15 endpointami REST CRUD i SQLAlchemy/SQLite oraz modularny frontend w czystym JavaScript (ES Modules).",
+    "en": "Dark-UI Kanban MVP built with a Flask 3.1 backend exposing 15 REST CRUD endpoints over SQLAlchemy/SQLite and a modular Vanilla JavaScript (ES Modules) frontend."
+  },
+  "description": {
+    "pl": {
+      "overview": "FlowBoard Kanban to lokalne narzędzie do zarządzania zadaniami i kolumnami pracy bez zewnętrznych frameworków frontendowych. Łączy interaktywną tablicę w ciemnym motywie, wskaźniki KPI sprintu, zarządzanie członkami zespołu i pełne API CRUD w Pythonie.",
+      "challenge": "Zbudowanie responsywnego interfejsu tablicy Kanban z wyszukiwaniem, filtrami priorytetu i wieloosobowym przypisywaniem zadań wyłącznie w czystym JavaScript, przy zachowaniu czytelnej separacji danych między zadaniami, pipeline'ami i zespołem.",
+      "solution": "W backendzie Flask 3.1 utworzono modele SQLAlchemy (`Pipeline`, `Task`, `User`) oraz 15 endpointów JSON obsługujących dodawanie, edycję, usuwanie i pobieranie zasobów. Po stronie przeglądarki kod rozbito na niezależne moduły ES (`main.js`, `Tasks.js`, `Users.js`, `Pipelines.js`), które aktualizują widok tablicy, listy członków i liczników bez przeładowania strony.",
+      "architecture": "20 plików (2 665 linii kodu). `app.py` serwuje główny szablon `templates/index.html` i udostępnia grupy endpointów `/v1/task/*`, `/v1/pipeline/*` oraz `/v1/user/*` nad bazą SQLite. Modele ORM znajdują się w katalogu `scripts/`, a klient webowy w `static/js/`. Projekt jest celowo oznaczony jako lokalne MVP bez warstwy uwierzytelniania.",
+      "highlights": [
+        "Ciemny interfejs tablicy z kartami KPI (wszystkie, ukończone, zaległe, wysoki priorytet, zespół)",
+        "15 endpointów JSON CRUD dla zadań, kolumn/pipeline'ów oraz członków zespołu",
+        "Wyszukiwanie zadań, filtrowanie po statusie i priorytecie, tagi, terminy i pasek postępu",
+        "Modularny frontend w Vanilla JS (ES Modules) bez ciężkich bundlerów ani zależności npm"
+      ],
+      "tech": [
+        "Python",
+        "Flask 3.1.3",
+        "Flask-SQLAlchemy 3.1.1",
+        "SQLite",
+        "Vanilla JavaScript (ES Modules)",
+        "HTML5",
+        "CSS3"
+      ],
+      "outcomes": [
+        "Działające full-stackowe MVP (2 665 LOC) gotowe do lokalnego planowania sprintów",
+        "Praktyczne sprawdzenie architektury REST + ES Modules bez użycia frameworków SPA"
+      ]
+    },
+    "en": {
+      "overview": "FlowBoard Kanban is a local-first Kanban board built without any frontend framework. It pairs a dark task board, sprint KPI counters, pipeline configuration, and team member views with a Python REST API.",
+      "challenge": "Building an interactive board with live search, priority filters, due dates, progress tracking, and multi-assignee tasks in plain JavaScript while keeping tasks, pipelines, and members cleanly separated.",
+      "solution": "Modeled `Pipeline`, `Task`, and `User` entities in Flask 3.1 + SQLAlchemy and exposed 15 JSON CRUD endpoints. On the client side, split UI state and API calls into ES Modules (`main.js`, `Tasks.js`, `Users.js`, `Pipelines.js`) so board updates happen cleanly without page reloads.",
+      "architecture": "20 files (2,665 LOC). `app.py` renders `templates/index.html` and serves `/v1/task/*`, `/v1/pipeline/*`, and `/v1/user/*` endpoints backed by SQLite, with ORM models under `scripts/` and browser modules under `static/js/`. Explicitly scoped as a local MVP without authentication.",
+      "highlights": [
+        "Dark Kanban board featuring live sprint KPI cards (total, completed, overdue, high priority, team size)",
+        "15 REST JSON endpoints covering full CRUD for tasks, pipelines, and team members",
+        "Search bar, priority and status filters, custom tags, due dates, and task progress tracking",
+        "Framework-free Vanilla JavaScript (ES Modules) frontend with zero npm build overhead"
+      ],
+      "tech": [
+        "Python",
+        "Flask 3.1.3",
+        "Flask-SQLAlchemy 3.1.1",
+        "SQLite",
+        "Vanilla JavaScript (ES Modules)",
+        "HTML5",
+        "CSS3"
+      ],
+      "outcomes": [
+        "Delivered a working 2,665-LOC local Kanban MVP covering end-to-end task and team workflows",
+        "Validated a clean Flask REST + native ES Modules architecture with minimal moving parts"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/flowboard-kanban/board-home.webp",
+      "alt": {
+        "pl": "FlowBoard Kanban — główny widok tablicy z kartami KPI, kolumnami zadań i filtrami",
+        "en": "FlowBoard Kanban — main dark board view with KPI cards, columns, and task filters"
+      }
+    },
+    {
+      "src": "/img/projects/flowboard-kanban/add-task.webp",
+      "alt": {
+        "pl": "FlowBoard Kanban — formularz tworzenia zadania z priorytetem, tagami i terminem",
+        "en": "FlowBoard Kanban — new task modal with priority, tags, and due date fields"
+      }
+    },
+    {
+      "src": "/img/projects/flowboard-kanban/pipelines-list.webp",
+      "alt": {
+        "pl": "FlowBoard Kanban — lista zdefiniowanych tablic i pipeline'ów roboczych",
+        "en": "FlowBoard Kanban — overview of configured boards and workflow pipelines"
+      }
+    },
+    {
+      "src": "/img/projects/flowboard-kanban/add-pipeline.webp",
+      "alt": {
+        "pl": "FlowBoard Kanban — widok dodawania nowego pipeline'u roboczego",
+        "en": "FlowBoard Kanban — creating a new workflow pipeline"
+      }
+    },
+    {
+      "src": "/img/projects/flowboard-kanban/team-members.webp",
+      "alt": {
+        "pl": "FlowBoard Kanban — zakładka członków zespołu przypisywanych do zadań",
+        "en": "FlowBoard Kanban — team members directory view"
+      }
+    },
+    {
+      "src": "/img/projects/flowboard-kanban/add-member.webp",
+      "alt": {
+        "pl": "FlowBoard Kanban — formularz dodawania nowego członka zespołu",
+        "en": "FlowBoard Kanban — form for adding a new team member"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/FlowBoard-Kanban"
+  }
+}

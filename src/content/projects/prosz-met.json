@@ -1,0 +1,100 @@
+{
+  "slug": "prosz-met",
+  "order": 7,
+  "featured": false,
+  "category": "qa-engineering",
+  "startDate": "2026-03-06",
+  "updatedDate": "2026-10-06",
+  "tags": [
+    "html",
+    "css",
+    "javascript",
+    "i18n",
+    "github-actions",
+    "github-pages",
+    "commercial"
+  ],
+  "title": {
+    "pl": "PROSZ-MET — Wielojęzyczna Strona Firmowa (7 Języków)",
+    "en": "PROSZ-MET — Multilingual Corporate Website (7 Locales)"
+  },
+  "brief": {
+    "pl": "Publiczna strona komercyjna dla firmy przemysłowej PROSZ-MET Sp. z o.o. z własnym mechanizmem i18n w 7 językach (JSON), galerią realizacji, formularzem ofertowym oraz automatycznym wdrożeniem przez GitHub Actions.",
+    "en": "Production corporate website for industrial manufacturer PROSZ-MET Sp. z o.o. featuring custom 7-language JSON i18n, a project showcase gallery, quote form, and GitHub Actions deployment."
+  },
+  "description": {
+    "pl": {
+      "overview": "Komercyjna strona wizerunkowa zbudowana dla firmy PROSZ-MET Sp. z o.o., producenta osłon radiologicznych oraz wyrobów z ołowiu i cynku dla szpitali, laboratoriów i przemysłu jądrowego w Polsce i Europie. Projekt stawia na szybkość ładowania, czytelny katalog realizacji i natychmiastowe przełączanie między siedmioma językami.",
+      "challenge": "Dostarczenie lekkiej, taniej w utrzymaniu strony firmowej bez backendu CMS, która obsługuje klientów międzynarodowych w 7 językach (PL, EN, DE, CS, SK, FR, ES) oraz pozwala łatwo aktualizować ofertę i zdjęcia produktów.",
+      "solution": "Zbudowano statyczną stronę w czystym HTML5, CSS3 i Vanilla JavaScript z autorskim loaderem tłumaczeń opartym o siedem plików JSON w katalogu `locales/`. Wdrożono interaktywną galerię realizacji przemysłowych, formularz zapytania ofertowego (FormSubmit), politykę prywatności oraz lekki moduł statystyk oparty na własnym PageTrackerze.",
+      "architecture": "42 pliki (2 933 linie kodu): `index.html`, `privacy.html`, arkusz `static/css/style.css`, skrypt `static/js/main.js` (391 linii sterujących przełączaniem języków i galerią), 7 słowników `locales/*.json` oraz 26 zdjęć produktowych. Automatyczne publikowanie na GitHub Pages realizuje workflow `.github/workflows/static.yml` po każdym pushu na `main`.",
+      "highlights": [
+        "Własny system lokalizacji w 7 językach (PL, EN, DE, CS, SK, FR, ES) oparty na plikach JSON",
+        "Przejrzysta prezentacja produktów przemysłowych (osłony radiologiczne, cegły i płyty ołowiane, odlewy, sita)",
+        "Formularz zapytania ofertowego przez FormSubmit, mapa dojazdu, informacja o cookies i strona prywatności",
+        "Automatyczne wdrożenie przez GitHub Actions na GitHub Pages z podpiętą domeną klienta"
+      ],
+      "tech": [
+        "HTML5",
+        "CSS3",
+        "Vanilla JavaScript",
+        "Custom JSON i18n (7 locales)",
+        "FormSubmit",
+        "Font Awesome 6.5",
+        "GitHub Actions",
+        "GitHub Pages"
+      ],
+      "outcomes": [
+        "Wdrożona produkcyjnie, wielojęzyczna wizytówka firmy przemysłowej bez kosztów hostingu backendowego",
+        "Prosta struktura plików JSON ułatwiająca późniejsze dopisywanie tłumaczeń i nowych realizacji"
+      ]
+    },
+    "en": {
+      "overview": "Commercial company website built for PROSZ-MET Sp. z o.o., a manufacturer of radiological shielding and lead/zinc components serving hospitals, laboratories, and nuclear facilities across Poland and Europe. Focused on fast loading, clear product presentation, and instant 7-language switching.",
+      "challenge": "Delivering a fast, low-maintenance corporate site without a heavy CMS that still serves international industrial buyers in 7 languages (PL, EN, DE, CS, SK, FR, ES) and keeps product galleries simple to update.",
+      "solution": "Built a static HTML5, CSS3, and Vanilla JavaScript site powered by a custom JSON i18n loader reading from `locales/`. Added a responsive product showcase gallery, quote request form via FormSubmit, dedicated privacy page, and privacy-friendly PageTracker integration.",
+      "architecture": "42 files (2,933 LOC): `index.html`, `privacy.html`, `static/css/style.css`, `static/js/main.js` (391 LOC handling locale switching and gallery data), 7 translation files in `locales/`, and 26 product photos. Deployed automatically to GitHub Pages via `.github/workflows/static.yml` on pushes to `main`.",
+      "highlights": [
+        "Custom 7-language JSON localization (PL, EN, DE, CS, SK, FR, ES) with instant switching",
+        "Industrial product showcase covering radiological shields, lead bricks, plates, containers, and castings",
+        "Quote inquiry form via FormSubmit, embedded map, cookie notice, and dedicated privacy policy page",
+        "Automated GitHub Actions CI/CD deploying to GitHub Pages with custom client domain"
+      ],
+      "tech": [
+        "HTML5",
+        "CSS3",
+        "Vanilla JavaScript",
+        "Custom JSON i18n (7 locales)",
+        "FormSubmit",
+        "Font Awesome 6.5",
+        "GitHub Actions",
+        "GitHub Pages"
+      ],
+      "outcomes": [
+        "Shipped a fast, zero-server-cost multilingual corporate site for a real industrial client",
+        "Clean JSON locale layout keeps future copy updates and product additions straightforward"
+      ]
+    }
+  },
+  "images": [
+    {
+      "src": "/img/projects/prosz-met/home.webp",
+      "alt": {
+        "pl": "PROSZ-MET — sekcja hero strony głównej z przełącznikiem 7 języków w nawigacji",
+        "en": "PROSZ-MET — homepage hero section featuring the 7-language switcher in the navigation bar"
+      }
+    },
+    {
+      "src": "/img/projects/prosz-met/logo.webp",
+      "alt": {
+        "pl": "Znak firmowy PROSZ-MET użyty w identyfikacji wizualnej strony",
+        "en": "PROSZ-MET brand logo used in the website header"
+      }
+    }
+  ],
+  "showThesisDiagram": false,
+  "links": {
+    "github": "https://github.com/malybaryl/prosz-met",
+    "demo": "https://www.prosz-met.pl"
+  }
+}

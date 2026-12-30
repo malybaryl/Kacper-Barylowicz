@@ -1,6 +1,6 @@
 {
   "slug": "the-recursive-robot",
-  "order": 7,
+  "order": 15,
   "featured": false,
   "category": "games-hacks",
   "startDate": "2024-11-29",
@@ -17,19 +17,19 @@
     "en": "The Recursive Robot (BIT Festival 2024)"
   },
   "brief": {
-    "pl": "Logiczna platformówka w Unity/C# z mechaniką „ducha” odtwarzającego poprzednie ruchy gracza; powstała w 24 godziny na Bitfestival Hackathon 2024 i zdobyła wyróżnienie jury.",
-    "en": "Puzzle platformer in Unity/C# built around a 'ghost' replaying your prior movements; created in 24 hours at Bitfestival Hackathon 2024 and awarded a jury distinction."
+    "pl": "Platformówka logiczna w Unity/C# z mechaniką „ducha” odtwarzającego poprzednie ruchy gracza; powstała w 24 godziny w 4-osobowym zespole na BIT Festival 2024 i zdobyła wyróżnienie jury.",
+    "en": "Unity/C# puzzle platformer built around a ghost replaying your previous run; created in 24 hours by a 4-person team at BIT Festival 2024 and awarded a jury distinction."
   },
   "description": {
     "pl": {
-      "overview": "The Recursive Robot to platformówka logiczna stworzona przez czteroosobowy zespół podczas 24-godzinnego Bitfestival Hackathon 2024. Główną mechaniką jest nagrywanie własnych ruchów i późniejsza współpraca z ich rekurencyjnym „duchem”, który odtwarza zarejestrowaną sekwencję, pozwalając aktywować przełączniki i pokonywać przeszkody.",
-      "challenge": "Zaprojektowanie i zaimplementowanie deterministycznego nagrywania oraz odtwarzania ruchu fizycznego w Unity w zaledwie 24 godziny, przy jednoczesnym zbudowaniu czytelnych, satysfakcjonujących zagadek poziomowych.",
-      "solution": "Wdrożono lekki rejestrator klatek wejściowych/pozycji zsynchronizowany z pętlą fizyki Unity (FixedUpdate), co pozwoliło na płynne odtwarzanie poprzednich przebiegów przez ducha robota. Poziomy stopniowo wprowadzają gracza w coraz bardziej złożone sekwencje współpracy z samym sobą.",
-      "architecture": "Projekt oparty o Unity i C# z oddzielonym kontrolerem gracza, modułem nagrywania i odtwarzania sekwencji (Ghost Recorder/Replayer) oraz reużywalnymi komponentami zagadek (przyciski, drzwi, platformy).",
+      "overview": "The Recursive Robot powstało podczas 24-godzinnego hackathonu BIT Festival 2024 w czteroosobowym zespole. Gra opiera się na nagrywaniu własnej ścieżki i późniejszej współpracy z rekurencyjnym „duchem”, który powtarza wcześniejszy przebieg, żeby wspólnie naciskać przyciski i otwierać przejścia.",
+      "challenge": "Zaimplementowanie przewidywalnego nagrywania i odtwarzania ruchu w fizyce 2D Unity w zaledwie 24 godziny oraz zaprojektowanie poziomów, które od razu tłumaczą mechanikę bez długich samouczków.",
+      "solution": "Stworzono rejestrator stanów zsynchronizowany z pętlą fizyki (`FixedUpdate`), dzięki czemu duch odtwarza trasę bez rozjeżdżania się w czasie. Kolejne pokoje stopniowo zwiększają stopień synchronizacji wymaganej między graczem a jego poprzednimi kopiami.",
+      "architecture": "Projekt Unity/C# rozdzielający sterowanie postacią, bufor nagrywania i odtwarzania ducha oraz reużywalne elementy zagadek (płyty naciskowe, drzwi, ruchome platformy).",
       "highlights": [
-        "Wyróżnienie jury podczas Bitfestival Hackathon 2024 (opisane w aktualnościach Politechniki Śląskiej)",
-        "Oryginalna mechanika rekurencyjnej współpracy z „duchem” odtwarzającym poprzednie ruchy gracza",
-        "Kompletna, grywalna gra ze spójnym level designem zrealizowana w 24 godziny w 4-osobowym zespole"
+        "Wyróżnienie jury na BIT Festival 2024 (wzmianka w aktualnościach Politechniki Śląskiej)",
+        "Rekurencyjna mechanika współpracy z „duchem” powtarzającym poprzednie ruchy gracza",
+        "Kompletna, grywalna wersja z kilkoma poziomami zbudowana w 24 godziny przez 4-osobowy zespół"
       ],
       "tech": [
         "Unity",
@@ -39,19 +39,19 @@
         "Git"
       ],
       "outcomes": [
-        "Zdobycie wyróżnienia jury na Bitfestival Hackathon 2024",
-        "Potwierdzenie umiejętności szybkiego prototypowania, pracy pod presją czasu i koordynacji w zespole"
+        "Zdobyte wyróżnienie jury podczas BIT Festival Hackathon 2024",
+        "Sprawdzian szybkiego prototypowania mechanik i koordynacji w zespole pod presją czasu"
       ]
     },
     "en": {
-      "overview": "The Recursive Robot is a puzzle platformer built by a four-person team during the 24-hour Bitfestival Hackathon 2024. Its core mechanic records your actions and spawns a recursive 'ghost' replaying your prior run so you can cooperate with yourself to trigger switches and traverse obstacles.",
-      "challenge": "Designing and implementing deterministic movement recording and playback inside Unity within a strict 24-hour deadline while crafting readable, rewarding puzzle levels.",
-      "solution": "Built a lightweight frame recorder synchronized to Unity's physics step (FixedUpdate), enabling reliable ghost replay of prior runs. Levels progressively introduce timing and synchronization puzzles built around self-cooperation.",
-      "architecture": "Unity and C# codebase separating the player controller, Ghost Recorder/Replayer state buffers, and reusable puzzle triggers (pressure plates, doors, moving platforms).",
+      "overview": "The Recursive Robot was built by a four-person team during the 24-hour BIT Festival 2024 hackathon. Its core loop records your run and spawns a recursive ghost replaying those exact actions so you can team up with past copies of yourself to trigger switches and open doors.",
+      "challenge": "Making movement recording and playback deterministic inside Unity's 2D physics within 24 hours while designing levels that teach the mechanic visually.",
+      "solution": "Synchronized a lightweight state recorder with `FixedUpdate` so ghost replays stay consistent across runs, then layered pressure plates, gates, and moving platforms into increasingly tight timing puzzles.",
+      "architecture": "Unity/C# project cleanly separating the player controller, ghost record/replay buffers, and reusable puzzle triggers (switches, doors, moving platforms).",
       "highlights": [
-        "Awarded a jury distinction at Bitfestival Hackathon 2024 (featured by Silesian University of Technology)",
-        "Signature recursive ghost mechanic replaying prior player runs for puzzle solving",
-        "Complete playable build with progressive level design shipped in 24 hours by a 4-person team"
+        "Awarded a jury distinction at BIT Festival 2024 (featured in Silesian University of Technology news)",
+        "Core recursive ghost mechanic replaying past player runs to solve cooperative solo puzzles",
+        "Playable multi-level build delivered in 24 hours by a 4-person hackathon team"
       ],
       "tech": [
         "Unity",
@@ -61,8 +61,8 @@
         "Git"
       ],
       "outcomes": [
-        "Earned a jury distinction at Bitfestival Hackathon 2024",
-        "Demonstrated rapid mechanics prototyping, time-boxed delivery, and tight team collaboration"
+        "Earned a jury distinction at BIT Festival Hackathon 2024",
+        "Validated rapid gameplay prototyping and tight 24-hour team delivery"
       ]
     }
   },
@@ -70,15 +70,15 @@
     {
       "src": "/img/projects/the-recursive-robot/award.jpg",
       "alt": {
-        "pl": "Dyplom i wyróżnienie jury dla zespołu The Recursive Robot na Bitfestival Hackathon 2024",
-        "en": "Jury distinction award for The Recursive Robot team at Bitfestival Hackathon 2024"
+        "pl": "Dyplom i wyróżnienie jury dla zespołu The Recursive Robot na BIT Festival 2024",
+        "en": "Jury distinction award for The Recursive Robot team at BIT Festival 2024"
       }
     },
     {
       "src": "/img/projects/the-recursive-robot/scores.png",
       "alt": {
-        "pl": "Zestawienie wyników i punktacji z Bitfestival Hackathon 2024",
-        "en": "Scores and standings from Bitfestival Hackathon 2024"
+        "pl": "Zestawienie wyników i punktacji z BIT Festival 2024",
+        "en": "Scores and standings from BIT Festival 2024"
       }
     },
     {

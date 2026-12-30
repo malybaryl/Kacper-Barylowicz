@@ -1,70 +1,76 @@
 {
   "slug": "recrawler",
-  "order": 10,
+  "order": 11,
   "featured": false,
   "category": "games-hacks",
-  "startDate": "2023-12-04",
-  "updatedDate": "2024-06-13",
+  "startDate": "2023-12-01",
+  "updatedDate": "2026-02-26",
   "tags": [
     "python",
     "pygame",
+    "pyinstaller",
+    "docker",
+    "github-actions",
     "roguelite",
-    "desktop-app",
-    "game"
+    "pixel-art"
   ],
   "title": {
-    "pl": "Recrawler (Dungeon Crawler)",
-    "en": "Recrawler (Dungeon Crawler)"
+    "pl": "Recrawler — Proceduralny Dungeon Crawler (Pygame + CI/CD)",
+    "en": "Recrawler — Procedural Dungeon Crawler (Pygame + CI/CD)"
   },
   "brief": {
-    "pl": "Klasyczny dungeon crawler typu roguelite w Pythonie i Pygame z proceduralnie generowanymi lochami, walką, ekwipunkiem i rozwojem bohatera.",
-    "en": "Classic Python and Pygame roguelite dungeon crawler featuring procedural dungeon layouts, real-time combat, loot drops, and character progression."
+    "pl": "Mój największy projekt w Pythonie (10 012 LOC, 880 plików): proceduralny dungeon crawler w Pygame 2.6 z miastem-hubem, kartami ulepszeń, autorskim pixel-artem, Dockerem, CI/CD GitHub Actions i wydaniem na itch.io.",
+    "en": "My largest Python codebase (10,012 LOC across 880 files): a Pygame 2.6 procedural dungeon crawler with a town hub, upgrade cards, original pixel art, Docker, GitHub Actions binary releases, and an itch.io build."
   },
   "description": {
     "pl": {
-      "overview": "Recrawler to gra akcji typu dungeon crawler stworzona w Pythonie z biblioteką Pygame. Łączy proceduralnie generowane układy komnat, walkę z różnorodnymi przeciwnikami, zbieranie przedmiotów oraz lekką progresję bohatera w czytelnej oprawie pixel-art.",
-      "challenge": "Zbudowanie kompletnej pętli roguelite od zera w Pygame: płynnych animacji poklatkowych, kolizji opartych o tilemapy, zachowań przeciwników oraz wyważonego balansu krótkich sesji gry.",
-      "solution": "Zastosowano architekturę obiektową z osobnymi klasami dla encji, broni, przedmiotów i generatora poziomów. Wyraźny feedback trafień, obrażeń i dropów nadaje rozgrywce dynamikę, a gotowy pakiet opublikowano na itch.io.",
-      "architecture": "Aplikacja desktopowa Python/Pygame wykorzystująca modułowe tilemapy, system zarządzania stanami gry (menu, rozgrywka, pauza, ekran końca), detekcję kolizji prostokątnych i animowane arkusze sprite'ów.",
+      "overview": "Recrawler to rozbudowany roguelite dungeon crawler rozwijany od 2023 do 2026 roku w Pythonie 3.11 i Pygame 2.6.1. Łączy proceduralnie generowane lochy, miasto wypadowe, system kart ulepszeń, różne rodzaje broni, cząsteczki i autorską oprawę graficzną tworzoną w Aseprite, Krita i Tiled.",
+      "challenge": "Utrzymanie ponad 10 tysięcy linii kodu gry 2D w czystym Pygame bez gotowego silnika (jak Godot czy Unity), przy jednoczesnym zapewnieniu powtarzalnego pakowania gotowych paczek dla graczy na Windows i Ubuntu.",
+      "solution": "Rozbito grę na 21 modułów Pythona w katalogu `scripts/` (m.in. osobne systemy dla wrogów, generatora lochów, miasta, broni, kart i HUD), dodano `Dockerfile` ze skryptem `run.sh` oraz spięto budowanie binarek w GitHub Actions (PyInstaller `--onefile --windowed`) publikujące paczki ZIP przy każdym tagu `v*`.",
+      "architecture": "880 plików, 10 012 linii kodu w 21 modułach (`main.py` oraz `scripts/enemies.py` 1 907 LOC, `world.py` 1 728 LOC, `town.py` 1 412 LOC, `weapon.py` 1 211 LOC, `generete.py` 1 021 LOC, `menu.py`, `HUD.py`, `character.py`, `cards_system.py`, `particles.py`, `music.py`, `damageText.py`). Zasoby obejmują 629 grafik PNG, 110 plików Aseprite, 31 źródeł Krita, mapy Tiled (CSV/TSX) i 12 ścieżek audio. Workflow `.github/workflows/build.yml` publikuje wydania na Windows i Ubuntu (najnowsze: v0.1.5).",
       "highlights": [
-        "Losowo generowane lochy i rozmieszczenie przeciwników zapewniające wysoką regrywalność",
-        "System ulepszeń bohatera, ekwipunku i przedmiotów wypadających z przeciwników",
-        "Czytelna grafika pixel-art z animacjami poklatkowymi i responsywnym sterowaniem",
-        "Opublikowana grywalna wersja na itch.io oraz otwarty kod źródłowy na GitHub"
+        "10 012 linii kodu Python/Pygame podzielonych na 21 wyspecjalizowanych modułów (lochy, miasto, karty, bronie, wrogowie, HUD)",
+        "Autorska oprawa graficzna i mapy stworzone w Aseprite (110 źródeł), Krita (31 źródeł) oraz Tiled",
+        "Automatyczne wydania GitHub Actions (`windows-latest` i `ubuntu-latest`) pakowane przez PyInstaller do gotowych paczek ZIP",
+        "Wsparcie dla uruchamiania w kontenerze Docker (`Dockerfile` + `run.sh`) oraz publiczna strona gry na itch.io"
       ],
       "tech": [
-        "Python",
-        "Pygame",
-        "OOP",
-        "Tilemaps",
-        "Pixel Art"
+        "Python 3.11",
+        "Pygame 2.6.1",
+        "PyInstaller",
+        "Docker",
+        "GitHub Actions CI/CD",
+        "Aseprite & Krita",
+        "Tiled"
       ],
       "outcomes": [
-        "Kompletna, grywalna produkcja 2D opublikowana na platformie itch.io",
-        "Praktyczne utrwalenie programowania obiektowego, pętli zdarzeń i detekcji kolizji w Pythonie"
+        "Grywalna, rozwijana przez ponad dwa lata produkcja indie opublikowana na itch.io i GitHub Releases (v0.1.5)",
+        "Praktyczna szkoła utrzymywania większej bazy kodu w Pythonie oraz automatyzacji wieloplatformowych wydań"
       ]
     },
     "en": {
-      "overview": "Recrawler is a Python/Pygame roguelite dungeon crawler combining procedurally arranged dungeon floors, fast-paced combat, loot drops, and hero upgrades wrapped in readable pixel art.",
-      "challenge": "Implementing a complete roguelite loop from scratch in Pygame — including sprite-sheet animations, tilemap collision detection, enemy AI routines, and snappy session pacing.",
-      "solution": "Structured an object-oriented engine separating entities, weapons, loot tables, and dungeon rooms. Tuned hit feedback, damage indicators, and item drops for brisk replayable runs, and published a playable release on itch.io.",
-      "architecture": "Desktop Python/Pygame architecture built around reusable tilemap loaders, explicit game state management, bounding-box collision handlers, and frame-based sprite animation controllers.",
+      "overview": "Recrawler is an indie roguelite dungeon crawler developed between 2023 and 2026 in Python 3.11 and Pygame 2.6.1. It pairs procedural dungeon floors, a town hub, card upgrades, varied weapons, particles, and original artwork authored in Aseprite, Krita, and Tiled.",
+      "challenge": "Growing a pure-Pygame project past 10,000 lines of code without an off-the-shelf engine while automating repeatable standalone builds for both Windows and Linux players.",
+      "solution": "Modularized the codebase across 21 Python scripts under `scripts/` (enemies, world, town, weapons, procedural generator, cards, HUD, particles, audio), added a `Dockerfile` + `run.sh`, and automated Windows/Ubuntu ZIP releases in GitHub Actions via PyInstaller (`--onefile --windowed`) triggered on `v*` tags.",
+      "architecture": "880 files, 10,012 LOC across 21 Python modules (`main.py` plus `scripts/enemies.py` 1,907 LOC, `world.py` 1,728 LOC, `town.py` 1,412 LOC, `weapon.py` 1,211 LOC, `generete.py` 1,021 LOC, `menu.py`, `HUD.py`, `character.py`, `cards_system.py`, `particles.py`, `music.py`, `damageText.py`), backed by 629 PNGs, 110 Aseprite files, 31 Krita sources, Tiled CSV/TSX maps, and 12 audio tracks. `.github/workflows/build.yml` ships cross-platform GitHub Releases (latest: v0.1.5).",
       "highlights": [
-        "Randomized dungeon layouts and enemy encounters for high replayability",
-        "Hero progression, equipment pickups, and enemy loot drops",
-        "Crisp pixel-art visuals with responsive combat and collision feedback",
-        "Published release on itch.io alongside open-source repository on GitHub"
+        "10,012 LOC Python/Pygame codebase split into 21 focused modules covering dungeons, town hub, card upgrades, weapons, and HUD",
+        "Original pixel-art assets and tilemaps authored in Aseprite (110 files), Krita (31 files), and Tiled",
+        "Automated GitHub Actions matrix (`windows-latest` & `ubuntu-latest`) packaging PyInstaller ZIP releases",
+        "Dockerized launch support (`Dockerfile` + `run.sh`) alongside a public itch.io release"
       ],
       "tech": [
-        "Python",
-        "Pygame",
-        "OOP",
-        "Tilemaps",
-        "Pixel Art"
+        "Python 3.11",
+        "Pygame 2.6.1",
+        "PyInstaller",
+        "Docker",
+        "GitHub Actions CI/CD",
+        "Aseprite & Krita",
+        "Tiled"
       ],
       "outcomes": [
-        "Shipped a complete playable 2D dungeon crawler on itch.io",
-        "Deepened hands-on Python OOP, game-loop engineering, and collision physics skills"
+        "Shipped a multi-year playable indie dungeon crawler on itch.io and GitHub Releases (v0.1.5)",
+        "Built real-world experience scaling a larger Python codebase and maintaining cross-platform CI/CD builds"
       ]
     }
   },
@@ -72,49 +78,56 @@
     {
       "src": "/img/projects/recrawler/game-logo.png",
       "alt": {
-        "pl": "Logo gry Recrawler w stylu pixel-art",
-        "en": "Recrawler pixel-art title logo"
+        "pl": "Ekran tytułowy gry Recrawler (wersja 0.1.5)",
+        "en": "Recrawler title screen (v0.1.5)"
+      }
+    },
+    {
+      "src": "/img/projects/recrawler/menu-background.webp",
+      "alt": {
+        "pl": "Recrawler — autorska grafika tła menu głównego z rycerzem przed wejściem do lochu",
+        "en": "Recrawler — original menu key art showing the knight at the dungeon archway"
       }
     },
     {
       "src": "/img/projects/recrawler/game-screenshot-1.png",
       "alt": {
-        "pl": "Recrawler — ekran startowy i eksploracja pierwszej komnaty lochu",
-        "en": "Recrawler — starting screen and first dungeon chamber exploration"
+        "pl": "Recrawler — eksploracja pierwszej komnaty proceduralnego lochu",
+        "en": "Recrawler — exploring the opening procedural dungeon room"
       }
     },
     {
       "src": "/img/projects/recrawler/game-screenshot-2.jpg",
       "alt": {
-        "pl": "Recrawler — walka z przeciwnikami w korytarzach lochu",
-        "en": "Recrawler — real-time combat against enemies in dungeon corridors"
+        "pl": "Recrawler — walka w czasie rzeczywistym w korytarzach lochu",
+        "en": "Recrawler — real-time combat inside dungeon corridors"
       }
     },
     {
       "src": "/img/projects/recrawler/game-screenshot-3.jpg",
       "alt": {
-        "pl": "Recrawler — zbieranie przedmiotów i mikstur w trakcie rozgrywki",
+        "pl": "Recrawler — zbieranie przedmiotów i mikstur w trakcie podejścia",
         "en": "Recrawler — collecting loot items and potions during a run"
       }
     },
     {
       "src": "/img/projects/recrawler/game-screenshot-4.jpg",
       "alt": {
-        "pl": "Recrawler — starcie z silniejszym przeciwnikiem na niższym poziomie",
-        "en": "Recrawler — battle against stronger enemies on a deeper floor"
+        "pl": "Recrawler — starcie z przeciwnikami na niższym poziomie lochu",
+        "en": "Recrawler — fighting enemies on a deeper dungeon floor"
       }
     },
     {
       "src": "/img/projects/recrawler/game-screenshot-5.jpg",
       "alt": {
-        "pl": "Recrawler — podsumowanie statystyk i interfejs bohatera",
-        "en": "Recrawler — hero HUD and dungeon encounter overview"
+        "pl": "Recrawler — widok interfejsu bohatera i statystyk podczas rozgrywki",
+        "en": "Recrawler — hero HUD and encounter view during gameplay"
       }
     }
   ],
   "showThesisDiagram": false,
   "links": {
-    "github": "https://github.com/malybaryl/DungeonCrawler",
+    "github": "https://github.com/malybaryl/Recrawler",
     "itchio": "https://sipmleecodee.itch.io/recrawler"
   }
 }

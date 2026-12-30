@@ -1,6 +1,6 @@
 {
   "slug": "warehouse-management-support-system",
-  "order": 4,
+  "order": 9,
   "featured": false,
   "category": "qa-engineering",
   "startDate": "2024-10-12",
@@ -14,24 +14,24 @@
     "rest-api"
   ],
   "title": {
-    "pl": "System Wspierania Pracy Magazynu",
-    "en": "Warehouse Management Support System"
+    "pl": "System Wspierania Pracy Magazynu (Java + Spring Boot)",
+    "en": "Warehouse Management Support System (Java + Spring Boot)"
   },
   "brief": {
-    "pl": "Webowy system magazynowy w Javie i Spring Boot z bazą MySQL, czteropoziomowym modelem ról RBAC, kontrolą stanów i blokad towarów oraz generowaniem raportów.",
-    "en": "Java and Spring Boot web warehouse management system backed by MySQL with 4-tier RBAC roles, stock and lock workflows, and report generation."
+    "pl": "Webowy prototyp systemu magazynowego w Javie, Spring Boot i MySQL z 4 rolami RBAC (administrator, kierownik, magazynier, użytkownik), blokadami towarów i eksportem raportów tekstowych.",
+    "en": "Java, Spring Boot, and MySQL web warehouse prototype with 4 RBAC roles (admin, manager, warehouse worker, user), stock lock workflows, and text report generation."
   },
   "description": {
     "pl": {
-      "overview": "Lokalny system webowy wspierający codzienną pracę na magazynie: rejestracja przyjęć i wydań towarów, kontrola stanów, blokady jakościowe oraz generowanie tekstowych zestawień.",
-      "challenge": "Różne stanowiska w magazynie (administrator, kierownik, magazynier, użytkownik) wymagają ściśle rozdzielonych uprawnień oraz spójnego stanu danych przy równoczesnych operacjach na towarach.",
-      "solution": "Zaprojektowano wielowarstwową aplikację w Javie ze Spring Boot i relacyjną bazą MySQL. Interfejs oparto o Bootstrap z komunikacją JSON między frontendem i backendem, zapewniając walidację uprawnień dla każdej roli oraz eksport raportów stanów.",
-      "architecture": "Klasyczna architektura warstwowa Spring Boot (kontrolery REST, serwisy domenowe, repozytoria danych, warstwa bezpieczeństwa ról) połączona z bazą MySQL oraz widokami webowymi opartymi o Bootstrap.",
+      "overview": "Lokalny system webowy wspierający codzienny obieg towarów na magazynie: ewidencję przyjęć i wydań, pilnowanie stanów ilościowych, nakładanie blokad jakościowych oraz generowanie tekstowych podsumowań magazynu.",
+      "challenge": "Oddzielenie widoków i uprawnień dla czterech różnych stanowisk w firmie przy zachowaniu spójnych stanów magazynowych w relacyjnej bazie danych.",
+      "solution": "Zbudowano warstwowy backend w Javie ze Spring Boot i bazą MySQL, wystawiający endpointy JSON dla interfejsu webowego w Bootstrapie. Każda akcja (edycja stanów, nakładanie blokad, zarządzanie kontami) weryfikuje rolę zalogowanego użytkownika.",
+      "architecture": "Klasyczny podział warstwowy Spring Boot (kontrolery REST, serwisy domenowe, repozytoria bazy danych oraz reguły dostępu RBAC) spięty z relacyjną bazą MySQL i prostym klientem webowym opartym na Bootstrapie.",
       "highlights": [
-        "Cztery rozdzielone role użytkowników: Administrator, Kierownik, Magazynier i Użytkownik",
-        "Pełny cykl zarządzania towarami: dodawanie, edycja, usuwanie, przyjęcia i zmiany stanów",
-        "Obsługa blokad towarów (np. kwarantanna lub kontrola jakości) zapobiegająca błędnym wydaniom",
-        "Automatyczne generowanie raportów tekstowych ze stanu magazynu"
+        "Cztery rozdzielone role RBAC: Administrator, Kierownik, Magazynier i Użytkownik",
+        "Zarządzanie kartoteką towarów: dodawanie, edycja, usuwanie oraz korekty stanów magazynowych",
+        "Blokady pozycji (np. kwarantanna lub kontrola jakości) chroniące przed przypadkowym wydaniem towaru",
+        "Generowanie tekstowych raportów z aktualnego stanu magazynu"
       ],
       "tech": [
         "Java",
@@ -42,20 +42,20 @@
         "Git"
       ],
       "outcomes": [
-        "Kompletny, działający prototyp systemu WMS z pełnym podziałem uprawnień RBAC",
-        "Utrwalenie praktyk projektowania warstwowego backendu w ekosystemie Java/Spring"
+        "Działający prototyp WMS z pełnym rozdziałem uprawnień dla czterech ról użytkowników",
+        "Praktyczne doświadczenie z warstwową architekturą Spring Boot i modelowaniem relacyjnym w MySQL"
       ]
     },
     "en": {
-      "overview": "A local web application supporting daily warehouse operations: goods receipts, stock updates, quality holds, and text report generation.",
-      "challenge": "Warehouse teams span multiple operational roles (administrator, manager, warehouse worker, user) that demand strict permission boundaries and consistent inventory records during concurrent operations.",
-      "solution": "Engineered a layered Java/Spring Boot application backed by MySQL with a responsive Bootstrap frontend communicating via JSON endpoints. Enforced role-based permissions across every workflow and added one-click text report generation.",
-      "architecture": "Standard layered Spring Boot backend (REST controllers, business services, persistence repositories, role-based access controls) paired with a relational MySQL database and Bootstrap UI.",
+      "overview": "A local web application supporting everyday warehouse workflows: logging goods movements, tracking stock quantities, applying quality holds, and exporting plain-text inventory summaries.",
+      "challenge": "Enforcing clear permission boundaries across four distinct staff roles while keeping relational stock records consistent during inventory updates.",
+      "solution": "Built a layered Java/Spring Boot backend over MySQL exposing JSON endpoints to a Bootstrap frontend. Role guards validate every action across inventory edits, stock holds, and user administration.",
+      "architecture": "Layered Spring Boot backend (REST controllers, business services, persistence repositories, and role-based access rules) paired with a MySQL database and Bootstrap web views.",
       "highlights": [
-        "Four distinct RBAC roles: Administrator, Manager, Warehouse Worker, and User",
-        "End-to-end inventory management: create, update, remove, and adjust stock quantities",
-        "Stock lock states preventing shipment of quarantined or audited items",
-        "On-demand textual inventory report export"
+        "Four separate RBAC roles: Administrator, Manager, Warehouse Worker, and User",
+        "Full inventory workflow: adding, updating, deleting items, and adjusting stock levels",
+        "Stock lock states preventing shipment of quarantined or held items",
+        "On-demand text report export summarizing current warehouse inventory"
       ],
       "tech": [
         "Java",
@@ -66,8 +66,8 @@
         "Git"
       ],
       "outcomes": [
-        "Delivered a full end-to-end WMS prototype enforcing role-based access control",
-        "Strengthened backend architecture and relational data modeling practices in Java/Spring"
+        "Delivered an end-to-end WMS prototype enforcing four-tier role permissions",
+        "Strengthened Java/Spring Boot backend layering and MySQL relational modeling skills"
       ]
     }
   },

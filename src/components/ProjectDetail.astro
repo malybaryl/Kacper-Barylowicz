@@ -49,7 +49,7 @@ const copy =
         youtubePrivacyNote: 'Wideo z YouTube zostanie załadowane dopiero po kliknięciu (youtube-nocookie.com).',
         toggleAmbientPause: 'Wstrzymaj wizualizację',
         toggleAmbientPlay: 'Odtwórz wizualizację',
-        ndaVisualFallback: 'Abstrakcyjna wizualizacja architektury systemów TMS / MES (animacja wyłączona w trybie ograniczonego ruchu lub wysokiego kontrastu).',
+        ndaVisualFallback: 'Wizualizacja projektu (animacja wstrzymana w trybie ograniczonego ruchu lub wysokiego kontrastu).',
         lightboxAria: 'Podgląd galerii zdjęć',
         lightboxPrev: 'Poprzedni obraz',
         lightboxNext: 'Następny obraz',
@@ -89,7 +89,7 @@ const copy =
         youtubePrivacyNote: 'YouTube video loads only after you click play (youtube-nocookie.com).',
         toggleAmbientPause: 'Pause ambient visual',
         toggleAmbientPlay: 'Play ambient visual',
-        ndaVisualFallback: 'Abstract enterprise TMS / MES architecture visual (paused in reduced-motion or high-contrast mode).',
+        ndaVisualFallback: 'Project ambient visual (paused in reduced-motion or high-contrast mode).',
         lightboxAria: 'Project image gallery lightbox',
         lightboxPrev: 'Previous image',
         lightboxNext: 'Next image',
@@ -260,7 +260,7 @@ const resolvedImages = data.images.map((img) => ({
               </video>
               <div class="detail-ambient-fallback hidden h-full w-full flex-col items-center justify-center gap-3 bg-[var(--bg-subtle)] p-8 text-center">
                 <span class="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-1.5 font-mono text-xs font-bold text-[var(--accent)]">
-                  TMS · MES · Zero-Downtime CI/CD
+                  {detail.tech.slice(0, 3).join(' · ')}
                 </span>
                 <p class="max-w-md text-sm text-[var(--text-muted)]">
                   {copy.ndaVisualFallback}

@@ -10,6 +10,9 @@ interface Props {
 const { locale } = Astro.props;
 const t = getUi(locale);
 const privacyHref = getLocalePath('/privacy/', locale);
+const ownerName = 'Kacper Baryłowicz';
+const launchYear = 2024;
+const buildYear = String(new Date().getFullYear());
 
 const navLinks = [
   { href: getLocalePath('/#about', locale), label: t.nav.links.about },
@@ -37,13 +40,14 @@ const socialItems = [
       <!-- Column 1: Brand & Copyright -->
       <div class="space-y-3">
         <p class="font-mono text-base font-bold text-[var(--text)]">
-          Kacper Baryłowicz <span class="text-[var(--accent)]">v3.0</span>
+          {ownerName} <span class="text-[var(--accent)]">v3.0</span>
         </p>
         <p class="text-sm leading-relaxed text-[var(--text-muted)]">
           {t.footer.tagline}
         </p>
         <p class="text-xs font-medium text-[var(--text-muted)]">
-          {t.footer.copyright}
+          © <time data-copyright-year datetime={buildYear}>{buildYear}</time> {ownerName}
+          <span class="block">{t.footer.since} <time datetime={String(launchYear)}>{launchYear}</time></span>
         </p>
       </div>
 
@@ -195,6 +199,13 @@ const socialItems = [
 
 <script>
   import { openCookieBanner } from '../utils/cookies';
+
+  const copyrightYear = document.querySelector<HTMLTimeElement>('[data-copyright-year]');
+  if (copyrightYear) {
+    const currentYear = String(new Date().getFullYear());
+    copyrightYear.dateTime = currentYear;
+    copyrightYear.textContent = currentYear;
+  }
 
   document.querySelectorAll<HTMLButtonElement>('[data-open-cookie-banner]').forEach((btn) => {
     btn.addEventListener('click', () => {
